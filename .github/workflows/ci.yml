@@ -63,6 +63,14 @@ jobs:
           godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0
           $GDUNIT -a res://test -c --ignoreHeadlessMode
 
+      - name: Bot playthrough of level 1 (must finish)
+        run: godot --headless --fixed-fps 60 --path . -- --bot=1
+
+      - name: End-to-end run (menu, checkpoint, continue, death, results)
+        run: |
+          godot --headless --fixed-fps 60 --path . -- --e2e | tee e2e.log
+          grep -q "E2E OK" e2e.log
+
       - name: Coverage report (every non-view class has a test)
         run: godot --headless --path . -s res://tools/coverage_report.gd
 

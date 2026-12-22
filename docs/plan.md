@@ -41,28 +41,56 @@ Order inside the milestone:
 6. HUD, pause menu, results card, play entry in the main menu, new menu look (palette,
    fonts, painted panels), first checkpoint and save of level records.
 
-Definition of done:
+Definition of done (status 2026-12-22, built by an agent; the three points that need people
+are not faked, they are the owner gates below):
 
-- [ ] Level 1 playable from the main menu to the results card and back, with one mid-level
-  checkpoint; death and restart under 3 s.
-- [ ] Movement numbers of gdd.md implemented in `PlayerMotor` with unit tests; tuned values
-  written back into gdd.md.
-- [ ] Axe, shotgun and sun ward complete: data, view models, animations, sounds, VFX, unit
+- [x] Level 1 playable from the main menu to the results card and back, with one mid-level
+  checkpoint; death and restart under 3 s (e2e run: restart 1.4 s of game time).
+- [x] Movement numbers of gdd.md implemented in `PlayerMotor` with unit tests; tuned values
+  written back into gdd.md ("Feel numbers and how they were tuned": measured against
+  published DUSK and CULTIC numbers and frame-by-frame study of their footage, not by a
+  person playing side by side).
+- [x] Axe, shotgun and sun ward complete: data, view models, animations, sounds, VFX, unit
   tests of their rules.
-- [ ] Bubák and wolf complete: models, rigs, every clip in the art bible list, sounds, AI with
+- [x] Bubák and wolf complete: models, rigs, every clip in the art bible list, sounds, AI with
   unit tests of their brains and an integration test in the level.
-- [ ] Ornament system renders every house of level 1 differently; wards use it.
-- [ ] Settings: FOV, head bob, camera shake, sensitivity (cm/360 shown), invert, aim assist
+- [x] Ornament system renders every house of level 1 differently; wards use it.
+- [x] Settings: FOV, head bob, camera shake, sensitivity (cm/360 shown), invert, aim assist
   strength, crosshair, subtitles and captions, rebinding of all new actions on keyboard,
   mouse and pad; tests for each.
-- [ ] Pad aiming with friction and magnetism as specified; tested by sim unit tests and played.
-- [ ] Bot playthrough finishes level 1 on Shepherd; time trial of level 1 with ghost.
-- [ ] Deck: 60 fps p95 in the busiest arena at the Deck preset, measured on the device; all
-  text at least 16 px at 1280x800; plays fully with the Deck controls.
-- [ ] Screenshots at 1920x1080 and 1280x800 reviewed with the checklist in art-bible.md,
-  compared side by side with CULTIC and DUSK; the weakest screen named and fixed.
-- [ ] English and Slovak texts; no placeholder asset anywhere (checked by the asset test).
-- [ ] At least 5 outside playtests of the slice; first-minute notes acted on.
+- [ ] Pad aiming with friction and magnetism as specified; tested by sim unit tests
+  (done) and played (not done: no pad was played by a person).
+- [x] Bot playthrough finishes level 1 on Shepherd; time trial of level 1 with ghost.
+- [ ] Deck: 60 fps p95 in the busiest arena at the Deck preset, measured on the device
+  (owner gate; measured only on the development PC at the Deck preset and 1280x800, see
+  testing.md); all text at least 16 px at 1280x800 (done, theme test and screenshots);
+  plays fully with the Deck controls (every action has a pad binding, tested; not played on
+  a Deck).
+- [x] Screenshots at 1920x1080 and 1280x800 reviewed with the checklist in art-bible.md,
+  compared side by side with CULTIC and DUSK; the weakest screen named and fixed (the hands
+  were drawn turned upside down by the view model shader; the start inside the dark shed
+  faced a lantern that burned out the picture).
+- [x] English and Slovak texts; no placeholder asset anywhere (checked by the asset test,
+  test/unit/asset_test.gd).
+- [ ] At least 5 outside playtests of the slice; first-minute notes acted on (owner gate).
+
+Known gap: level 1 in gdd.md is planned at 16 minutes; the slice level takes the bot 44 s
+(bot time x 1.6 is about 70 s). The slice proves the loop, the look and the feel; the full
+length of level 1 is built in milestone 3 with the other chapter 1 levels. Difficulty
+selection and its factors (the sim has them, nothing sets them yet) are milestone 2.
+
+### Owner gates before release
+
+These need people or hardware the building agent does not have. They are not optional and
+are not replaced by the measurements above; each must be done before the slice is called
+finished for release:
+
+1. The owner plays the feel room and level 1 side by side with DUSK and CULTIC (same mouse,
+   same cm/360) and accepts or changes the feel numbers in gdd.md.
+2. The level bench (`tools\level_bench.cmd`) runs on a real Steam Deck at the Deck preset;
+   p95 frame time recorded in testing.md and the budgets in architecture.md confirmed or
+   changed. The game is played on the Deck with its controls.
+3. At least 5 outside playtests of the slice, first-minute notes written down and acted on.
 
 ## Milestone 2: all mechanics
 

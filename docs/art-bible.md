@@ -177,7 +177,7 @@ glyph test checks every font against all characters used in `locale/strings.csv`
 | Use | Font | Status |
 |---|---|---|
 | UI, HUD numbers, subtitles | Outfit (OFL), weights 400 to 800 | in the project (from the template); checked: covers all Slovak letters |
-| Titles, level names, results card | Grenze Gotisch (OFL), a narrow blackletter with Central European flavour | to be added in milestone 1 with its OFL.txt and the glyph test |
+| Titles, level names, results card | Grenze Gotisch (OFL), a narrow blackletter with Central European flavour | in the project with GrenzeGotisch-OFL.txt; the asset test checks the licence and every letter of `locale/strings.csv` in both fonts |
 
 Sizes: body 28 px at 1080p, smallest 24 px (16 px on a Deck); HUD numbers 64 px; titles 96
 to 160 px. Never all caps for sentences; caps only for short labels.

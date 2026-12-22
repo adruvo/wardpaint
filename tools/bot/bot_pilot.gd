@@ -1,0 +1,334 @@
+class_name BotPilot
+extends Node
+## Plays a running level with real input actions (docs/testing.md, "Bot playthroughs"):
+## follows the level's authored route over the navigation mesh, aims at visible creatures
+## with a human-like reaction (180 ms) and turn speed, fights with the best weapon it has,
+## presses use, jump and the ward where the route says. Never teleports.
+
+signal finished(report: BotReport)
+
+const REACTION: float = 0.18
+const TURN_DEGREES_PER_SECOND: float = 540.0
+const SIGHT: float = 30.0
+const ARRIVE: float = 0.7
+const STUCK_SECONDS: float = 0.8
+const GIVE_UP_SECONDS: float = 600.0
+const MOVES: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
+const STICK_ACTIONS: Array[StringName] = [
+	&"move_up",
+	&"move_down",
+	&"move_left",
+	&"move_right",
+	&"look_up",
+	&"look_down",
+	&"look_left",
+	&"look_right",
+]
+
+var runner: LevelRunner
+var report: BotReport = BotReport.new()
+## The e2e run sets this to an encounter id: while it runs the bot stands still, once, so
+## the level kills it and the restart from the checkpoint is measured for real.
+var passive_at: String = ""
+
+var _route: Array[Dictionary] = []
+var _step: int = 0
+var _path: PackedVector3Array = PackedVector3Array()
+var _path_index: int = 0
+var _seen: float = 0.0
+var _target: CreatureState
+var _stuck: float = 0.0
+var _waited: float = 0.0
+var _last_health: float = 0.0
+var _done: bool = false
+var _was_dead: bool = false
+
+
+func start(level_runner: LevelRunner) -> void:
+	runner = level_runner
+	process_physics_priority = -20
+	_mute_sticks()
+	_route = runner.data.items("bot_route")
+	_last_health = runner.session.player.health
+	_resume()
+	runner.loop.player_died.connect(func() -> void: report.deaths += 1)
+
+
+func _physics_process(dt: float) -> void:
+	if runner == null or _done:
+		return
+	report.seconds += dt
+	_track(dt)
+	if runner.state == LevelRunner.State.FINISHED:
+		_finish(true)
+		return
+	if report.seconds > GIVE_UP_SECONDS:
+		report.failure = "time out at route step %d" % _step
+		_finish(false)
+		return
+	var feet: Vector3 = runner.player.global_position
+	if feet.y < _ground(feet).y - 1.0:
+		report.failure = "under the ground at %s, route step %d" % [feet, _step]
+		_finish(false)
+		return
+	if runner.state != LevelRunner.State.PLAYING:
+		_was_dead = _was_dead or runner.state == LevelRunner.State.DEAD
+		_release()
+		return
+	if _was_dead:
+		_was_dead = false
+		passive_at = ""
+		_resume()
+	if _is_passive():
+		_release()
+		return
+	_target = _pick_target()
+	if _target != null:
+		_seen += dt
+		_fight(dt)
+		return
+	_seen = 0.0
+	if _step >= _route.size():
+		_release()
+		return
+	_follow(dt, _route[_step])
+
+
+## The bot owns movement and look: stick axes of a connected pad (a drifting stick on the
+## machine that runs the autoplay) are taken out of the move and look actions.
+static func _mute_sticks() -> void:
+	for action: StringName in STICK_ACTIONS:
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventJoypadMotion:
+				InputMap.action_erase_event(action, event)
+
+
+## Continues the route at the step marked with the run's checkpoint ("resume"), or at the
+## start when the run has none.
+func _resume() -> void:
+	var checkpoint: String = String(runner.session.run.checkpoint)
+	_step = 0
+	for index: int in _route.size():
+		if checkpoint != "" and LevelData.text(_route[index], "resume") == checkpoint:
+			_step = index
+	_waited = 0.0
+	_path = PackedVector3Array()
+	_path_index = 0
+
+
+func _is_passive() -> bool:
+	return not passive_at.is_empty() and runner.session.director.is_running(StringName(passive_at))
+
+
+func _follow(dt: float, step: Dictionary) -> void:
+	_release_fire()
+	if step.has("wait"):
+		var encounter: StringName = StringName(LevelData.text(step, "wait"))
+		_waited += dt
+		if runner.session.director.is_finished(encounter) or _waited > 40.0:
+			_next()
+		return
+	var goal: Vector3 = _ground(LevelData.vec3(step, "to"))
+	var me: Vector3 = runner.player.global_position
+	if _flat(goal - me).length() < ARRIVE:
+		_release()
+		_arrive(step, dt)
+		return
+	if step.has("jump_at") and _flat(LevelData.vec3(step, "jump_at") - me).length() < 1.3:
+		_tap(&"jump")
+	if _path.is_empty():
+		_plan(goal, LevelData.flag(step, "straight", false))
+	var point: Vector3 = _path[mini(_path_index, _path.size() - 1)]
+	if _flat(point - me).length() < 0.45 and _path_index < _path.size() - 1:
+		_path_index += 1
+		point = _path[_path_index]
+	_look_toward(Vector3(point.x, runner.player.eye().y, point.z), dt)
+	_drive(_flat(point - me).normalized())
+	_unstick(dt)
+
+
+## At a waypoint: turns to its look or ward point at the bot's turn speed, then presses
+## use or the ward, then moves on.
+func _arrive(step: Dictionary, dt: float) -> void:
+	var look_key: String = "ward_at" if step.has("ward_at") else "look"
+	if step.has(look_key) and _look_toward(LevelData.vec3(step, look_key), dt) > deg_to_rad(2.0):
+		return
+	if LevelData.flag(step, "use", false):
+		_tap(&"use")
+	if step.has("ward_at"):
+		_tap(&"ward")
+		report.wards += 1
+	_next()
+
+
+func _next() -> void:
+	_step += 1
+	_waited = 0.0
+	_path = PackedVector3Array()
+	_path_index = 0
+	report.steps = _step
+
+
+func _plan(goal: Vector3, straight: bool) -> void:
+	var from: Vector3 = runner.player.global_position
+	if not straight:
+		var map: RID = runner.get_world_3d().navigation_map
+		_path = NavigationServer3D.map_get_path(map, from, goal, true)
+	var reaches: bool = (
+		not _path.is_empty() and _flat(_path[_path.size() - 1] - goal).length() < 1.0
+	)
+	if straight or not reaches:
+		_path = PackedVector3Array([goal])
+	_path_index = 0
+
+
+## Jumps when the bot pushes but does not move (a fence, a step it did not plan for).
+func _unstick(dt: float) -> void:
+	var speed: float = _flat(runner.player.velocity).length()
+	_stuck = _stuck + dt if speed < 0.6 else 0.0
+	if _stuck > STUCK_SECONDS:
+		_tap(&"jump")
+		_stuck = 0.0
+		_path = PackedVector3Array()
+
+
+func _fight(dt: float) -> void:
+	var core: Vector3 = _target.core()
+	var me: Vector3 = runner.player.global_position
+	var distance: float = _flat(core - me).length()
+	var weapon: StringName = _best_weapon()
+	var weapons: WeaponState = runner.session.weapons
+	if weapon != weapons.current and weapons.is_ready():
+		_tap(StringName("weapon_%d" % weapons.defs[weapon].slot))
+	var error: float = _look_toward(core, dt)
+	var away: Vector3 = _flat(me - core).normalized()
+	var side: Vector3 = away.cross(Vector3.UP)
+	if weapon == &"axe":
+		_drive(-away if distance > 1.6 else side)
+	elif distance < 5.0:
+		_drive((away + side * 0.4).normalized())
+	elif distance > 12.0:
+		_drive(-away)
+	else:
+		_drive(side)
+	_unstick(dt)
+	var ready: bool = _seen >= REACTION and error < deg_to_rad(4.0)
+	var in_reach: bool = weapon != &"axe" or distance < 2.4
+	if ready and in_reach:
+		Input.action_press(&"fire")
+		_tap(&"fire")
+	else:
+		_release_fire()
+
+
+func _best_weapon() -> StringName:
+	var player: PlayerState = runner.session.player
+	if player.weapons.has(&"shotgun") and player.ammo_of(&"shells") > 0:
+		return &"shotgun"
+	return &"axe"
+
+
+func _pick_target() -> CreatureState:
+	var best: CreatureState = null
+	var best_distance: float = SIGHT
+	var eye: Vector3 = runner.player.eye()
+	for creature: CreatureState in runner.session.roster.creatures:
+		if not creature.is_alive() or creature.fled:
+			continue
+		var distance: float = eye.distance_to(creature.core())
+		if distance < best_distance and runner.loop.query.line_of_sight(eye, creature.core()):
+			best = creature
+			best_distance = distance
+	return best
+
+
+## Turns toward a point at the bot's turn speed; returns the angle still left.
+func _look_toward(point: Vector3, dt: float) -> float:
+	var wanted: Vector2 = _angles_to(point)
+	var sampler: InputSampler = runner.sampler
+	var step: float = deg_to_rad(TURN_DEGREES_PER_SECOND) * dt
+	var yaw_left: float = wrapf(wanted.x - sampler.yaw, -PI, PI)
+	var pitch_left: float = wanted.y - sampler.pitch
+	var new_yaw: float = sampler.yaw + clampf(yaw_left, -step, step)
+	sampler.set_look(new_yaw, sampler.pitch + clampf(pitch_left, -step, step))
+	return Vector2(wrapf(wanted.x - sampler.yaw, -PI, PI), wanted.y - sampler.pitch).length()
+
+
+func _angles_to(point: Vector3) -> Vector2:
+	var direction: Vector3 = (point - runner.player.eye()).normalized()
+	return Vector2(atan2(-direction.x, -direction.z), asin(clampf(direction.y, -1.0, 1.0)))
+
+
+## Presses the move actions so the player walks along a world direction.
+func _drive(direction: Vector3) -> void:
+	var yaw: float = runner.sampler.yaw
+	var forward: Vector3 = Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var right: Vector3 = Vector3(cos(yaw), 0.0, -sin(yaw))
+	var local: Vector2 = Vector2(direction.dot(right), direction.dot(forward))
+	_axis(&"move_right", &"move_left", local.x)
+	_axis(&"move_up", &"move_down", local.y)
+
+
+func _axis(positive: StringName, negative: StringName, value: float) -> void:
+	if value > 0.05:
+		Input.action_press(positive, clampf(value, 0.0, 1.0))
+		Input.action_release(negative)
+	elif value < -0.05:
+		Input.action_press(negative, clampf(-value, 0.0, 1.0))
+		Input.action_release(positive)
+	else:
+		Input.action_release(positive)
+		Input.action_release(negative)
+
+
+## A press as an input event, so the sampler latches it like a real key.
+func _tap(action: StringName) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventAction = InputEventAction.new()
+		event.action = action
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+func _release_fire() -> void:
+	Input.action_release(&"fire")
+
+
+func _release() -> void:
+	for action: StringName in MOVES:
+		Input.action_release(action)
+	_release_fire()
+
+
+func _track(dt: float) -> void:
+	var player: PlayerState = runner.session.player
+	if player.health < _last_health:
+		report.add_damage(_arena(), _last_health - player.health)
+	_last_health = player.health
+	report.sample(dt, player.ammo_of(&"shells"), player.limewash)
+
+
+func _arena() -> String:
+	for encounter: StringName in runner.session.director.spawned:
+		if runner.session.director.is_running(encounter):
+			return String(encounter)
+	return "route"
+
+
+func _finish(success: bool) -> void:
+	_done = true
+	_release()
+	report.finished = success
+	var run: RunState = runner.session.run
+	report.secrets_missed = LevelRunner.SECRET_TOTAL - run.secrets.size()
+	report.kills = run.kills
+	report.creatures_met = run.creatures_met
+	finished.emit(report)
+
+
+func _ground(at: Vector3) -> Vector3:
+	return Vector3(at.x, runner.world.terrain.height_at(at.x, at.z), at.z)
+
+
+static func _flat(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z)

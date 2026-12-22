@@ -30,15 +30,21 @@ src/data/       Plain data and file formats (exists): GameConfig, SaveStore, Sav
                 SettingsData. Later: content resources (WeaponDef, CreatureDef, WardDef,
                 LevelDef, EncounterDef) and their loaders and validators.
 src/core/       Engine helpers without game rules (exists): ObjectPool, Juice, ScreenShake,
-                HitStop, InputGlyphs, SfxSynth, DevTools.
+                HitStop, InputGlyphs, NodeFind, DevTools.
 src/platform/   PlatformBackend, NullBackend, SteamBackend, PlatformFactory (exists).
 src/store/      Entitlements: full game or demo build (exists).
 src/autoload/   Thin singletons that connect layers to the engine (exists).
-src/ui/         Theme, menus, settings, widgets (exists); later HUD and results card.
+src/ui/         Theme, menus, settings, widgets, HUD, pause menu, results card (exists).
+src/game/       One level from start to results (exists): LevelRunner (scene, pause, death,
+                restart, finish), LevelFlow (pickups, doors, zones, checkpoints, secrets,
+                exit), LevelViews and FeedbackHub (wire rules' signals to view), LevelLaunch,
+                GhostFigure, RunClock.
 src/world/      Adapters from sim to Godot: PlayerBody (CharacterBody3D), physics queries,
                 navigation, creature bodies, projectile rendering. No rules.
-src/level/      Level scene scripts: triggers, doors, keys, checkpoints, secrets, spawners.
-                They only report events to the sim and play the result.
+src/level/      Levels built from JSON layouts (exists): LevelData, LevelBuilder and the
+                builders (terrain, log houses, fences, props, forests), the ornament layout,
+                level nodes (trigger zones, doors, pickups, lanterns, boards). They only
+                report events; LevelFlow and the sim decide.
 src/view/       Presentation: view models, creature animation, VFX, ward rendering,
                 ornament renderer, audio cues, camera.
 content/        Resources: weapons, creatures, wards, levels, encounters.
@@ -244,9 +250,13 @@ Platform code is tested against `NullBackend` and `FakeSteam`, which mirrors the
 
 - Forward+ on Vulkan **(exists in project.godot)**, physics interpolation on, MSAA off, FXAA
   or SMAA as options, FSR 2 upscaling for weak GPUs.
-- Levels are blocked out in Blender by scripts (a grammar for houses, fences and terrain)
-  and finished in Godot scenes. Houses are instanced from a kit of log wall modules, and each
-  house gets its own ornament layout (art-bible.md), so no two houses look the same.
+- Levels are built at load time by GDScript builders from a JSON layout per level
+  (content/levels/README.md) **(exists)**: a height grid terrain, log houses made log by
+  log, fences, props and fir forests as MultiMesh. Each house gets its own ornament layout
+  (OrnamentLayout) written into a small placement texture that the log wall shader reads
+  together with the global SDF atlas of motifs, so no two houses look the same. Wards are
+  drawn by the same shaders through the global `ward_data` texture. Creatures and view
+  models are glTF files built by Blender scripts (art/blender).
 - Occlusion: rooms and yards are separated by occluders (`OccluderInstance3D`) and doors;
   visibility ranges (HLOD) for distant houses on the mountain levels.
 - Lights: one directional moon with 2 to 4 shadow cascades (by preset); lanterns are omni

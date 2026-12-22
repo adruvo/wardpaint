@@ -56,17 +56,17 @@ structure, secrets, a set piece, the exit, the results card (time, kills, secret
 ## Player movement
 
 Units are metres; 1 Godot unit = 1 m. The player capsule is 1.8 m tall with a radius of
-0.35 m; eye height 1.6 m. Numbers are starting values for the feel milestone and are tuned
-side by side with DUSK and CULTIC (plan.md, milestone 1).
+0.35 m; eye height 1.6 m. The numbers below are the tuned values of milestone 1; how they
+were tuned and against what is in "Feel numbers and how they were tuned" below.
 
 | Value | Number | Reason |
 |---|---|---|
 | Ground top speed | 10 m/s | Faster than Quake's 320 u/s (about 6.4 to 8 m/s depending on the scale [S10]), slower than ULTRAKILL's walk (16.5 u/s [S12]) so that horror reads and enemies stay visible in the dark |
-| Ground acceleration | 0 to top speed in 0.10 s | Instant start, the genre standard |
-| Ground stop | top speed to 0 in 0.12 s | Precise strafing around pillars |
-| Air control | 35 % of ground acceleration | Can steer a jump, cannot fly |
+| Ground acceleration | 0 to top speed in 0.10 s | CULTIC about 0.13 s, Quake about 0.1 s [S32][S33] |
+| Ground stop | top speed to 0 in 0.12 s | CULTIC about 0.13 s [S33]; precise strafing around pillars |
+| Air control | 70 % of ground acceleration | DUSK's developer: near ground-level control in the air [S34]; 35 % felt committed like Quake |
 | Strafe-jump gain | up to 12.5 m/s, then capped | Rewards skill for time trials without breaking level scale |
-| Jump height | 1.25 m (clears a 1.0 m fence) | Apex at 0.32 s |
+| Jump height | 1.4 m (clears a 1.0 m fence with room) | Apex at 0.34 s, Quake's apex [S32] |
 | Gravity | 24 m/s² up, 32 m/s² down | Heavier fall feels snappy |
 | Coyote time | 0.10 s | No lost jumps at ledges |
 | Jump buffer | 0.12 s | Jump pressed just before landing still jumps |
@@ -82,6 +82,48 @@ mantling. Health does not regenerate.
 
 Mouse: raw input, no smoothing, no acceleration, sensitivity shown also in cm per 360°.
 Horizontal FOV default 100° at 16:9 (Hor+ on other aspects), range 75° to 120°.
+
+### Feel numbers and how they were tuned
+
+The owner's feel playtest and a side-by-side session with the real games are gates before
+release (plan.md). Until then the numbers were tuned against published facts and frame by
+frame study of 60 fps footage of DUSK and CULTIC: short sections re-encoded near lossless,
+muzzle flash and refire from the brightness of the gun area, camera kick by phase
+correlation on the parts of the picture that are not the gun (checked by eye on cropped
+contact sheets), movement from the flow speed of the floor texture with turning subtracted.
+One frame is 16.7 ms; each value is about plus or minus one frame. Degrees are worked out
+from pixels with an assumed FOV (DUSK 90° horizontal, CULTIC 70° vertical), so they are
+rough. Footage: DUSK weapon showcase and a 60 fps playthrough, CULTIC weapon showcase and a
+60 fps playthrough [S35].
+
+| Measure | DUSK | CULTIC | Quake (source code) | Wardpaint |
+|---|---|---|---|---|
+| 0 to 90 % run speed | 233 ms (183 to 317, n=3) | 133 ms (83 to 150, n=3) | about 100 ms | 100 ms |
+| 90 % to 10 % on stop | 267 ms (150 to 267, n=3) | 133 ms (117 to 133, n=3) | about 540 ms to 0 | 120 ms |
+| Jump apex | not measured | not measured | 0.34 s, 0.81 player heights | 0.34 s, 1.4 m (0.78 heights) |
+| Shotgun refire | 900 ms single, 1450 ms super | 333 to 367 ms semi-auto | 500 ms, 700 ms super | 750 ms |
+| Muzzle flash sprite | 33 ms (n=10) | 100 ms (83 to 133, n=9) | | 33 ms |
+| Muzzle light on the room | 83 ms, fast fade (n=7) | 100 to 133 ms (n=4) | | 90 ms, quadratic fade |
+| Camera pitch kick, shotgun | about 3° on frame +1, rising to about 5.5°, back at 600 ms | about 14° one barrel, back at 350 ms | 2° (4° super), 10°/s back | 2.75°, back in 300 ms |
+| Shot to first reaction on target | 17 ms (n=7) | 17 to 33 ms (n=2) | | next frame |
+| Killing shot to clear death | 83 to 100 ms (n=2) | not measured | | straw burst at once, body gone by 0.55 s |
+
+Results: speeds and stop times match CULTIC, the snappier of the two; jump apex matches
+Quake. The old recoil (0.6°) was 3 to 20 times smaller than every reference, the most likely
+reason shots would feel weak, and was raised. Air control was doubled toward DUSK, whose
+developer describes near full control in the air. Spread is the full cone (6°; DUSK's
+shotgun is 9.7° [S36]). Not measured: run speed and jump height of DUSK and CULTIC (no
+known geometry in clean clips), their FOVs in the footage (kick degrees may be off by up to
+1.5 times), input latency of either game.
+
+Our own clips: the Wardpaint column is the tuned value in code, each one held by a unit
+test. Checked against our 60 fps frame sequences of the bot playing level 1
+(`tools\autoplay.cmd 1920x1080 level`, three shotgun shots): the picture brightness jumps on
+the shot frame and the next (flash sprite, 33 ms), falls on frames +2 and +3 and is back to
+the scene level from frame +4 (muzzle light visible for about 67 ms of its 90 ms quadratic
+fade); the hit reacts on the next frame. The camera kick could not be measured from these
+clips, because the bot keeps turning toward its target while it fires; a still-standing
+recording is part of the owner's feel gate.
 
 ## Health, armour, pickups
 
@@ -128,7 +170,10 @@ play):
   switchable off.
 - The weight of a hit belongs to the target: hit flash, knockback, stagger, part breaking
   off (straw, fur tufts, light motes), hit sound per material.
-- Muzzle flash with a real light for 2 frames.
+- Muzzle flash: the star burst for 33 ms (2 frames at 60 fps), a real light that fades out
+  over 90 ms. Defined in seconds, so it holds at any frame rate.
+- Hits show on the next rendered frame: impact bursts and hit flashes are never delayed by an
+  animation. A kill reads as unmistakable within 100 ms (straw burst, smoke and fur).
 - A short hit pause (40 ms) only on a kill with the shotgun at point blank, at most once a
   second, never on ordinary hits; off with reduced motion.
 
@@ -448,6 +493,11 @@ only". All are earnable in single player without grinding.
 - [S29] How DUSK nails the 90s FPS: https://www.gamedeveloper.com/design/more-than-a-throwback-how-i-dusk-i-nails-the-best-parts-of-90s-fps-games
 - [S30] Lessons from Doom (keys as mid-term goals): https://www.gamespot.com/articles/three-lessons-today-s-shooters-can-learn-from-doom/1100-6419617
 - [S31] Romero's design rules: https://www.doomwiki.org/wiki/John_Romero ; https://www.gamesradar.com/were-still-doomed-how-john-romeros-fps-design-rules-live-on-in-call-of-duty-modern-warfare-3
+- [S32] id Software, Quake source code (GPL): sv_user.c, sv_phys.c, pmove.c, view.c, weapons.qc: https://github.com/id-Software/Quake
+- [S33] Our frame measurements of CULTIC footage (60 fps): CULTIC - All Weapons Showcase, https://www.youtube.com/watch?v=GLSE9OQiAqE ; CULTIC gameplay 1080p 60 fps, https://www.youtube.com/watch?v=0HwqTmHu3LE
+- [S34] DUSK - an interview with David Szymanski, QuakeWorld.nu: https://www.quakeworld.nu/blog/394/dusk-an-interview-with-david
+- [S35] Our frame measurements of DUSK footage (60 fps): Dusk All Weapons Showcase, https://www.youtube.com/watch?v=MnkkZMO0y0w ; Dusk gameplay 1080p 60 fps, https://www.youtube.com/watch?v=Dts5t845yv0 ; and S33
+- [S36] DUSK Wiki (community), Shotguns and Super Shotgun: https://dusk.fandom.com/wiki/Shotguns , https://dusk.fandom.com/wiki/Super_Shotgun
 
 Not verified (could not be read, kept out of the numbers above): HowLongToBeat lengths of
 the comparables, official Deck badges of DUSK, HROT and MULLET MADJACK, Slovak-specific lore

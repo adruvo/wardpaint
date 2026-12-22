@@ -8,15 +8,15 @@ content can be finished and measures length; a bot does not prove fun, people do
 |---|---|---|---|
 | Lint and type check **(exists)** | `tools\lint.cmd` | Format, style, every script compiles with unsafe code as errors | yes |
 | Unit tests **(exists)** | `tools\run_tests.cmd --headless` | Rules: motor, weapons, damage, wards, AI brains, saves, settings, platform | yes |
-| Content validation | same suite | Every weapon, creature, ward, level and encounter resource is valid and its references exist | yes |
-| Integration tests **(exists for menus)** | same suite | Systems together in real scenes: menus, a level loads, spawns reach the player, doors and keys work | yes |
+| Content validation **(exists for level 1)** | same suite | Every weapon, creature, ward, level and encounter resource is valid and its references exist | yes |
+| Integration tests **(exists)** | same suite | Systems together in real scenes: menus, level 1 loads, pickups, the gate and its ward, the locked door and key, checkpoint and continue, a shotgun hit through real physics, the axe breaking boards, the time trial restart | yes |
 | Determinism test | same suite | A recorded input stream re-simulates to the same state hashes | yes |
 | Coverage report **(exists)** | `tools\coverage_report.cmd` | Every non-view class is named in a test | yes |
-| Bot playthroughs | `tools\bot.cmd <level> [difficulty]` | Every level can be finished; time, deaths, ammo and limewash curves | chapter set nightly |
-| End-to-end run | `tools\e2e.cmd` | Menu, new game, level, checkpoint, save, quit, load, continue, finish, results | yes |
-| Visual playtest **(exists)** | `tools\autoplay.cmd [WxH]` | The real game with real input events; screenshots of every screen | yes (informs) |
+| Bot playthroughs **(exists)** | `tools\bot.cmd [level json or trial]` | Every level can be finished; time, deaths, ammo and limewash curves | yes, level 1 |
+| End-to-end run **(exists)** | `tools\e2e.cmd` | Menu, new game, level, checkpoint, save, quit, load, continue, finish, results | yes |
+| Visual playtest **(exists)** | `tools\autoplay.cmd [WxH] [smoke or level]` | The real game with real input events; screenshots of every screen | yes (informs) |
 | Golden UI shots | `tools\golden.cmd` | HUD and menus match approved images within a tolerance | yes, on the CI renderer |
-| Performance bench **(exists as a sprite bench)** | `tools\bench.cmd` | Frame time, draw calls and memory of a fixed scene | trend in CI, budgets on a Deck |
+| Performance bench **(exists)** | `tools\level_bench.cmd [quality] [WxH]`, `tools\bench.cmd` | Frame time, draw calls and memory of a fixed scene | trend in CI, budgets on a Deck |
 
 ## Lint and type check (exists)
 
@@ -82,23 +82,33 @@ rules. A deliberate rule change updates the recording in the same commit, with a
 
 ## Bot playthroughs
 
-`tools/bot.gd` plays a real level scene with real input events (not by teleporting):
+`tools/bot.gd` **(exists)** with `tools/bot/bot_pilot.gd` plays a real level scene with real
+input actions (move actions pressed with strength, presses as input events, never
+teleporting):
 
-- It follows a route of waypoints authored per level (`content/levels/<id>/bot_route.tres`)
-  with the navigation mesh between them, opens doors, picks up keys.
+- It follows the route of waypoints in the level's layout (`bot_route` in
+  content/levels/<id>.json) with navigation mesh paths between them, jumps where the route
+  says (and when it is stuck), opens doors, picks up keys.
 - It aims with a perfect-information aimer limited to human-like turn speed and reaction time
   (180 ms), uses wards at authored choke points and when a pack is near.
 - It reports: finished or not, time, deaths, damage taken per arena, ammo and limewash over
   time, secrets missed. A level that the bot cannot finish on Shepherd fails.
 - Run per level on every difficulty before a chapter milestone; the length table in gdd.md is
-  checked against bot time x 1.6 and against real playtests.
+  checked against bot time x 1.6 and against real playtests. Milestone 1 has only Shepherd
+  (difficulty selection is milestone 2), so the tool takes no difficulty yet.
+- Milestone 1 result, level 1 on Shepherd: finished in 44.3 s of game time, no deaths, 13 of
+  14 creatures killed, one ward painted; time trial 41.6 s. Bot time x 1.6 is about 70 s,
+  far below the 16 minutes gdd.md plans for level 1: the slice level is a short version of
+  level 1 (see plan.md).
 
 ## End-to-end run
 
-`tools/e2e.gd`, headless with `--fixed-fps 60`: main menu, new game on Shepherd, level 1
+`tools/e2e.gd` **(exists)**, headless with `--fixed-fps 60`: main menu, new game on Shepherd, level 1
 start, walk to the first checkpoint with the bot, save, quit to menu, continue, check the
-restored state (health, ammo, opened doors, killed spawns), finish the level, check the
-results card numbers and the save record, quit. Exit code 0 and `E2E OK`.
+restored state (health, ammo, opened doors, killed spawns), one real death (the bot stands
+still in the wolf fight) with the restart from the checkpoint timed (1.4 s of game time,
+limit 3 s), finish the level, check the results card numbers and the save record, quit.
+Exit code 0 and `E2E OK`. Runs in CI.
 
 ## Visual playtest and golden shots
 
@@ -108,6 +118,13 @@ files of every screen to `out/autoplay/` at the size given (`tools\screenshots.c
 (a scripted fight), and frame sequences of the central moment (a ward burning a pack) that a
 person looks at as a contact sheet. A person opens the files and checks them with the
 screenshot checklist in art-bible.md.
+
+The `level` scenario **(exists)** (`tools\autoplay.cmd 1920x1080 level`, fixed 60 fps) starts
+level 1 from the menu with Enter, lets the bot play it in a real window, opens and closes the
+pause menu, and saves a still every 3 s plus frame sequences of every frame after the first
+shots, axe swings, kills, the first ward and the first hit taken. `tools\contact_sheet.py`
+turns a sequence into one sheet. Under a script the mouse is not captured, so the real
+cursor cannot turn the camera.
 
 Golden shots: HUD states and menus rendered at fixed sizes on the CI renderer (lavapipe
 Vulkan under xvfb) and compared with approved images by a per-channel tolerance and a
@@ -120,16 +137,19 @@ Today **(exists)**: `tools/bench.gd` spawns N pooled sprites and prints average,
 worst frame time with draw calls and memory. Reference on a desktop PC with a mid-range GPU,
 5000 objects: about 3.3 ms average (template measurement).
 
-The level bench (milestone 1) replaces the sprite scene with a real one: a fixed camera path
-through the busiest arena of a level with a scripted fight of 24 creatures, 60 s, vsync off.
-It prints average, p95, p99 and worst frame time, CPU and GPU time, draw calls, primitives,
-memory and VRAM, and writes a CSV to `out/bench/`. Budgets are in architecture.md; the
+The level bench **(exists)**, `tools/level_bench.gd`: level 1 at a quality preset, the player
+in the pasture (the busiest arena) with 24 creatures kept alive and alerted around them (wolf
+packs and bubáks, topped up as the shotgun kills them), the camera turning a full circle every
+20 s and the shotgun firing, 5 s warm-up and 60 s measured, vsync off, the player cannot die.
+It prints average, p95, p99 and worst frame time, CPU and GPU render time, draw calls,
+primitives, memory and VRAM, and writes every frame to `out/bench/<quality>.csv`. Budgets are in architecture.md; the
 numbers measured on a Steam Deck are recorded in the table below per milestone. In CI the
 bench runs on a software renderer and only shows a trend.
 
 | Date | Build | Scene | Device | p95 ms | Worst ms | Draw calls | Notes |
 |---|---|---|---|---|---|---|---|
-| | | | | | | | first entry in milestone 1 |
+| 2026-12-22 | milestone 1 | level 1 pasture, 24 creatures | development PC (Ryzen 7 5800X, RTX 3070 Ti), Deck preset, 1280x800 window | 9.12 (avg 6.08, p99 10.60) | 19.57 | 403 | Not a Deck. GPU render 1.76 ms, render CPU 0.82 ms: the rest of the frame is game code and physics, so the Deck's slower CPU is the risk. The device measurement is an owner gate (plan.md). |
+| 2026-12-22 | milestone 1 | same | same PC, High preset, 1920x1080 window | 12.56 (avg 8.50, p99 15.68) | 26.08 | 415 | GPU render 5.36 ms |
 
 ## CI
 

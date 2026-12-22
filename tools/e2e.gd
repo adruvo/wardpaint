@@ -1,0 +1,160 @@
+extends Node
+## End-to-end run (docs/testing.md): main menu, new game, level 1 to its checkpoint with the
+## bot, pause and quit to the menu, continue, check the restored state, one real death and
+## the restart from the checkpoint (under 3 s), the rest of the level, the results card and
+## the save record, back to the menu. Real input events for every menu step.
+##
+## Run: tools\e2e.cmd   (headless, fixed 60 fps). Exit code 0 and "E2E OK".
+
+const SETTINGS_PATH: String = "user://e2e_settings.cfg"
+const SAVE_PATH: String = "user://e2e_save.json"
+const RESTART_LIMIT: float = 3.0
+
+var argument: String = "1"
+var _failed: bool = false
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	for path: String in [SETTINGS_PATH, SAVE_PATH, SAVE_PATH + ".bak"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	Settings.use_path(SETTINGS_PATH)
+	Settings.set_language("en")
+	Save.use_path(SAVE_PATH)
+	await _run()
+	print("E2E OK" if not _failed else "E2E FAILED")
+	await DevTools.settle_audio(get_tree())
+	get_tree().quit(0 if not _failed else 1)
+
+
+func _run() -> void:
+	await _frames(30)
+	_check(_focused() == "Play", "menu focuses New game, got %s" % _focused())
+	await _key(KEY_ENTER)
+	var runner: LevelRunner = await _runner()
+	if runner == null:
+		_check(false, "the level did not start")
+		return
+	var pilot: BotPilot = _pilot(runner)
+	while runner.session.run.checkpoint != &"lodge" and pilot.report.failure.is_empty():
+		await _frames(1)
+	await _frames(30)
+	var saved: Dictionary = Save.data.get("run", {})
+	_check(str(saved.get("checkpoint", "")) == "lodge", "checkpoint written to the save")
+	var health: float = runner.session.player.health
+	await _key(KEY_ESCAPE)
+	_check(get_tree().current_scene.find_child("PauseMenu", true, false) != null, "pause menu open")
+	for step: int in 3:
+		await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _frames(60)
+	_check(get_tree().current_scene.name == "MainMenu", "quit to the menu")
+	_check(_focused() == "Continue", "menu focuses Continue, got %s" % _focused())
+	await _key(KEY_ENTER)
+	runner = await _runner()
+	if runner == null:
+		_check(false, "continue did not start the level")
+		return
+	_check_restored(runner, health)
+	pilot = _pilot(runner)
+	pilot.passive_at = "pack"
+	while (
+		runner.state == LevelRunner.State.PLAYING
+		and pilot.report.seconds < BotPilot.GIVE_UP_SECONDS
+	):
+		await _frames(1)
+	_check(runner.state == LevelRunner.State.DEAD, "the passive bot died in the pack fight")
+	var frames_dead: int = 0
+	while runner.state == LevelRunner.State.DEAD:
+		await _frames(1)
+		frames_dead += 1
+	var restart_seconds: float = frames_dead / 60.0
+	print("E2E restart after death: %.2f s of game time" % restart_seconds)
+	_check(restart_seconds < RESTART_LIMIT, "restart under %.0f s" % RESTART_LIMIT)
+	_check(runner.session.run.checkpoint == &"lodge", "restart at the lodge checkpoint")
+	var report: BotReport = await pilot.finished
+	print(report.text())
+	_check(report.finished, "the bot finished the level")
+	await _frames(300)
+	var card: ResultsCard = get_tree().current_scene.find_child("ResultsCard", true, false)
+	_check(card != null, "results card shown")
+	if card != null:
+		_check_card(card, runner)
+	_check(LevelLaunch.finished(&"last_lantern"), "level record saved as finished")
+	_check(LevelLaunch.saved_run().is_empty(), "finished run cleared from the save")
+	await _key(KEY_ENTER)
+	await _frames(60)
+	_check(get_tree().current_scene.name == "MainMenu", "back to the menu after the results")
+	var trial: Button = get_tree().current_scene.find_child("TimeTrial", true, false)
+	_check(trial != null and trial.visible, "time trial unlocked")
+
+
+func _check_restored(runner: LevelRunner, health: float) -> void:
+	var run: RunState = runner.session.run
+	var player: PlayerState = runner.session.player
+	_check(run.checkpoint == &"lodge", "continued at the lodge")
+	for encounter: StringName in [&"threshold", &"gate", &"yard"]:
+		_check(runner.session.director.is_finished(encounter), "%s stays finished" % encounter)
+	_check(run.opened_doors.has(&"lodge_door"), "the lodge door stays open")
+	_check(player.keys.has(&"iron_key"), "the key is kept")
+	_check(player.weapons.has(&"axe"), "the axe is kept")
+	_check(
+		absf(player.health - health) < 0.01,
+		"health restored (%.1f, %.1f)" % [player.health, health]
+	)
+	var spawn: Vector3 = runner.world.spawn_of(&"lodge")[0]
+	_check(runner.player.global_position.distance_to(spawn) < 1.0, "player at the lodge spawn")
+
+
+func _check_card(card: ResultsCard, runner: LevelRunner) -> void:
+	var deaths: String = str(runner.session.run.deaths)
+	var found: bool = false
+	for row: Array in card.rows:
+		if str(row[0]) == "RESULTS_DEATHS":
+			found = str(row[1]) == deaths
+	_check(found, "results card shows %s deaths" % deaths)
+	_check(runner.session.run.deaths == 1, "one death counted, got %d" % runner.session.run.deaths)
+
+
+func _pilot(runner: LevelRunner) -> BotPilot:
+	var pilot: BotPilot = BotPilot.new()
+	pilot.start(runner)
+	runner.add_child(pilot)
+	return pilot
+
+
+func _runner() -> LevelRunner:
+	for frame: int in 600:
+		await _frames(1)
+		var runner: LevelRunner = get_tree().current_scene as LevelRunner
+		if runner != null and runner.loop != null:
+			return runner
+	return null
+
+
+func _focused() -> String:
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	return String(focused.name) if focused != null else ""
+
+
+func _key(keycode: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.keycode = keycode
+		event.physical_keycode = keycode
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(2)
+	await _frames(6)
+
+
+func _frames(count: int) -> void:
+	for frame: int in count:
+		await get_tree().process_frame
+
+
+func _check(condition: bool, what: String) -> void:
+	if not condition:
+		_failed = true
+		printerr("E2E FAIL: %s" % what)
