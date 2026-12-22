@@ -1,0 +1,327 @@
+# Architecture
+
+Godot 4.7.2 (standard build), GDScript only, statically typed everywhere, Forward+ renderer
+on Vulkan. Started from the shared game template (desktop only: the mobile store, lobbies
+and the item store are removed). This page is the plan for the whole game; what exists
+today is marked **(exists)**, everything else is the design that milestones in
+[plan.md](plan.md) build. Game design: [gdd.md](gdd.md).
+
+## Goals of the architecture
+
+1. Game rules are testable without the engine running a level: damage, ammo, wards, AI
+   decisions, encounter scripts, saves.
+2. Content is data: a new weapon, creature, ward or encounter is a resource file plus art,
+   not new code.
+3. One level runs at 60 fps on a Steam Deck with headroom (budgets below).
+4. A time trial run can be recorded, replayed as a ghost and checked in tests.
+5. No god objects: no file over about 400 lines, one job per class.
+
+## Layers
+
+```
+src/sim/        Rules. RefCounted only: no Node, no autoload, no Input, no Time, no global
+                random. Randomness through SimRng, time through step(dt) at a fixed rate.
+  sim/player/     PlayerMotor (velocity from input), PlayerState (health, armour, ammo, limewash)
+  sim/combat/     WeaponState, DamageEvent, DamageModel (falloff, weak points), Health
+  sim/wards/      WardField (live wards, overlap queries, charges, erase), WardRules
+  sim/ai/         Brain (state machine), states, Perception, AttackTokens, EncounterDirector
+  sim/run/        RunState (level, checkpoint, secrets, timer), TimeTrial, InputRecorder
+src/data/       Plain data and file formats (exists): GameConfig, SaveStore, SaveMigrations,
+                SettingsData. Later: content resources (WeaponDef, CreatureDef, WardDef,
+                LevelDef, EncounterDef) and their loaders and validators.
+src/core/       Engine helpers without game rules (exists): ObjectPool, Juice, ScreenShake,
+                HitStop, InputGlyphs, SfxSynth, DevTools.
+src/platform/   PlatformBackend, NullBackend, SteamBackend, PlatformFactory (exists).
+src/store/      Entitlements: full game or demo build (exists).
+src/autoload/   Thin singletons that connect layers to the engine (exists).
+src/ui/         Theme, menus, settings, widgets (exists); later HUD and results card.
+src/world/      Adapters from sim to Godot: PlayerBody (CharacterBody3D), physics queries,
+                navigation, creature bodies, projectile rendering. No rules.
+src/level/      Level scene scripts: triggers, doors, keys, checkpoints, secrets, spawners.
+                They only report events to the sim and play the result.
+src/view/       Presentation: view models, creature animation, VFX, ward rendering,
+                ornament renderer, audio cues, camera.
+content/        Resources: weapons, creatures, wards, levels, encounters.
+```
+
+Allowed dependencies: `view`, `level`, `world` and `ui` may use everything. `autoload` may
+use `core`, `data`, `platform`, `store`. `sim` uses only `sim` and plain data from `data`.
+Nothing outside `src/platform/steam_backend.gd` calls Steam.
+
+## Sim and view in a shooter
+
+A boomer shooter cannot keep everything engine free: collision, line of sight and navigation
+need Godot's physics and navigation servers. The split is therefore:
+
+| Lives in `sim/` (pure, unit tested) | Lives in `world/` (thin adapter, tested by integration tests) |
+|---|---|
+| What the player wants to do this tick: wish velocity from input, acceleration, friction, air control, jump buffer, coyote time, slide timer | Moving the capsule: `CharacterBody3D.move_and_slide`, step up, floor snap; it reports back grounded, floor normal, hit walls |
+| Weapon state: refire timers, ammo, spread pattern from `SimRng`, pellet directions | Ray and shape casts for hits, returned as `HitInfo` (collider id, point, normal, distance, material) |
+| Damage: falloff by distance, weak point multiplier, armour, stagger thresholds, death | Applying knockback impulses to bodies |
+| Wards: placement validity from a surface report, lifetime, charges, which creatures are inside, burn ticks, erase progress | Projecting the ward onto the surface; overlap shapes that report which creature ids touch which ward |
+| AI decisions: perception memory, state machine, attack tokens, target choice | Navigation paths (`NavigationServer3D`), steering, avoidance, line-of-sight rays |
+| Encounters: waves, spawn conditions, music intensity | Spawning scenes at marker positions from the pool |
+| Run: timer, checkpoints, secrets found, results | Triggers in the level that report "entered", "used", "found" |
+
+The sim never calls the engine. The world layer passes in what it measured through a
+`WorldQuery` interface (`raycast`, `overlap`, `path_to`, `line_of_sight`), implemented by
+`GodotWorldQuery` in the game and by `GridWorldQuery` (a small 3D grid world) in unit tests.
+AI and weapon rules stay testable at thousands of ticks per second.
+
+Fixed rate: physics and sim both step at 60 Hz (`physics/common/physics_ticks_per_second`);
+rendering is interpolated with Godot's physics interpolation so 90, 120 and 144 Hz displays
+look smooth and the Deck at 60 Hz stays exact. Input is sampled into a `TickInput` record
+(move vector, look delta, buttons) once per tick. The look delta is also applied to the
+camera every rendered frame for zero-latency aiming, and the tick consumes the accumulated
+delta.
+
+## Data-driven content
+
+All content is Godot `Resource` files (`.tres`) under `content/`, loaded by id, validated by
+tests. Code reads them; code never holds numbers a designer would tune.
+
+`WeaponDef` (one per weapon):
+
+| Field | Example (shotgun) |
+|---|---|
+| `id`, `slot`, `unlock_level` | `shotgun`, 3, `c1_l1` |
+| `fire_kind` | `HITSCAN_PELLETS` (also `HITSCAN`, `PROJECTILE`, `LOB`, `MELEE`) |
+| `damage`, `pellets`, `spread_degrees` | 8, 10, 6.0 |
+| `falloff_start`, `falloff_end`, `falloff_min` | 8 m, 20 m, 0.5 |
+| `refire_seconds`, `spin_up_seconds` | 0.75, 0 |
+| `ammo_type`, `ammo_per_shot` | `shells`, 1 |
+| `knockback`, `pierce`, `weak_point_multiplier` | 4.0, 0, 1.0 |
+| `projectile_speed`, `splash_radius`, `gravity` | for nails and salt pots |
+| `view_model`, `sounds`, `muzzle_vfx`, `recoil_curve` | scene and stream references |
+
+`CreatureDef`: health, speeds, size class (light, medium, heavy, boss), perception (view
+cone, ranges, hearing), a list of `AttackDef` (wind-up, active and recovery times, damage,
+range, projectile), movement mode (walk, fly, climb), ward reactions (burn multiplier, bind
+multiplier, can be repelled, erases wards, washes wards), weak points, stagger threshold,
+drops, sound families, the scene for its body.
+
+`WardDef`: motif id (shared with the ornament system), shape (disc or line), size, cost,
+lifetime, effect (`BURN`, `BIND`, `REPEL`) and its numbers, surface rules (floor, wall).
+
+`LevelDef`: id (`c1_l1`), chapter, scene, par time, secret ids, sketch id, checkpoint ids,
+music set, unlocks, time trial seed. `EncounterDef`: waves of (creature id, spawn marker,
+difficulty mask, delay, condition).
+
+Validation tests load every resource and check ranges and references (every sound and scene
+exists, every id is unique, every spawn marker named in an encounter exists in the level
+scene), so broken content fails CI before anyone plays it.
+
+## Enemy AI
+
+One structure for all creatures, so a new creature is mostly data:
+
+```
+CreatureBody (world)  ->  perception input  ->  Brain (sim)  ->  intent  ->  CreatureBody
+   NavigationAgent3D       sees player?            state machine     move target,
+   rays, overlaps          heard a shot at P?      + AttackTokens     facing, attack id
+```
+
+- `Brain` is a small finite state machine of reusable states: `Idle`, `Alert`, `Approach`,
+  `Circle` (wolves), `KeepDistance` (striga), `WindUp`, `Attack`, `Recover`, `Stagger`,
+  `Burning`, `Bound`, `Repelled`, `Flee`, plus a few creature specials (`EraseWard`,
+  `PinPlayer`, `WashWard`, `HookPull`). Each state is a class of about 50 to 120 lines; the
+  creature's data lists which states it uses and their parameters.
+- `Perception` keeps a memory of the last seen and heard player position with decay. Sight
+  needs a view cone and a ray; rays are budgeted (at most 24 line-of-sight rays per tick for
+  all creatures together, round robin).
+- `AttackTokens` (sim, per arena): at most 3 creatures attack at once (gdd.md). Tokens go by
+  distance and by how long a creature has waited. Fights stay fair without dumb creatures.
+- Decisions run at 20 Hz, staggered across creatures (each creature thinks every third
+  tick); movement and animation run every tick.
+- Wards are terrain to the AI: navigation costs rise inside live wards for walkers, so they
+  route around when a cheap route exists, and states react when a creature is inside one.
+- Bosses use the same Brain with phase lists in their data; a phase change is an event the
+  view turns into a set piece.
+- `EncounterDirector` (sim) runs the `EncounterDef` of an arena: waves, spawn conditions,
+  and an intensity value from 0 to 1 that the music layers follow.
+
+## Projectiles
+
+Creature and player projectiles are not nodes. `ProjectileSystem` keeps packed arrays
+(position, velocity, owner, def) stepped by the sim at 60 Hz; the world layer runs a shape
+cast per projectile per tick and reports hits; the view draws them with one
+`MultiMeshInstance3D` per projectile kind plus pooled lights for the few that glow. Budget:
+200 live projectiles.
+
+## Save, checkpoints and versioning
+
+Two files in `user://`, both covered by Steam Auto-Cloud (configured in Steamworks, no code):
+
+- `settings.cfg` **(exists)**: `SettingsData`, written when a settings screen closes.
+- `save.json` **(exists)**: `SaveStore` with atomic write, backup, recovery of corrupt files
+  and of files from a newer build, and `SaveMigrations`.
+
+Save format version 1 **(exists)**. The template's v1 to v3 history was reset to one version
+before any release:
+
+```
+{
+  "version": 1,
+  "levels": {
+    "c1_l1": {"finished": true, "best_time_ms": 412300, "secrets": ["c1_l1_s1"],
+              "sketch": true, "best_difficulty": 2, "par_beaten": false}
+  },
+  "run": {}
+}
+```
+
+`run` is the campaign in progress (empty when none). The checkpoint milestone fills it:
+
+```
+"run": {"level": "c1_l2", "checkpoint": "c1_l2_cp1", "difficulty": 1,
+        "player": {"health": 87, "armour": 25, "limewash": 60, "weapons": ["axe", "shotgun"],
+                   "ammo": {"shells": 18}, "wards": ["sun"]},
+        "level_state": {"dead_spawns": [], "taken_items": [], "opened_doors": [],
+                        "found_secrets": []},
+        "elapsed_ms": 734000}
+```
+
+Decisions:
+
+- **Checkpoints, no quicksave** for 1.0. A checkpoint stores ids of what changed (spawns
+  killed, items taken, doors opened), not the whole world; restoring loads the level scene
+  and removes or opens those. Live creatures and wards are not saved: a checkpoint is taken
+  only when the arena is calm (no creature in an alert state). The save stays small, survives
+  level edits (unknown ids are ignored and logged) and is cheap to test.
+- Every level start and one or two calm points per level are checkpoints. Death restarts at
+  the last one in under 3 s.
+- Format change: bump `CURRENT_VERSION`, add one step, one fixture, one test; old steps are
+  never edited **(exists, enforced by `test_every_version_has_a_fixture`)**.
+- Level ids are stable forever; a renamed level keeps its id.
+- The demo writes the same format, so a demo save continues in the full game.
+
+## Determinism and replays
+
+Deterministic: the sim, given the same `TickInput` stream, the same seed and the same
+`WorldQuery` answers. Not deterministic: Godot's physics across machines and builds
+(floating point in the solver). Full re-simulation replays are therefore not promised across
+machines, and the design does not depend on them:
+
+- **Ghosts** for time trials are a recorded pose stream (position, yaw, pitch, weapon,
+  action flags) at 20 Hz, delta-compressed, about 25 KB per 5 minutes. They play back
+  exactly on any machine because nothing is simulated.
+- **Input recordings** (`InputRecorder`) store the `TickInput` stream plus a state hash every
+  60 ticks. On the same build and machine a replay re-simulates the run and must match every
+  hash. This is the determinism test in CI (sim only, with `GridWorldQuery`) and the bug
+  report tool for players ("send the replay file").
+- All sim randomness comes from `SimRng` **(exists)** with the level's seed (time trial) or a
+  seed stored in the run (campaign). View-only randomness (snow, sparks) uses its own
+  generator and never feeds back into the sim.
+- Leaderboard entries carry the build version and difficulty in the details field; a time
+  under a third of par is rejected locally as implausible. No server-side validation (a
+  single player game without an own server).
+
+## Platform layer (exists)
+
+```
+game code  ->  Platform.backend (PlatformBackend)  ->  NullBackend   (local JSON, tests, no Steam)
+                                                   \->  SteamBackend  (GodotSteam via Object.call)
+           ->  Platform.entitlements (Entitlements: full game or demo build)
+```
+
+| Feature | Use in Wardpaint |
+|---|---|
+| Achievements, stats | `unlock_achievement`, `add_stat_int`, `store_stats` at level end and checkpoints |
+| Leaderboards | one board per level, `time_<level id>`, ascending in Steamworks; `submit_score(board, ms, details)` with details [build, difficulty] |
+| Rich presence | "Chapter 1 - The Granary", "Time trial - The Mill" |
+| Cloud | Steam Auto-Cloud of `save.json` and `settings.cfg` |
+| Store page | `open_store_page()` from the demo's end card |
+| Steam Input | the game reads Godot joypad input; Steam Input provides the Deck and gyro layer |
+
+To add for time trials: an ascending sort flag for `NullBackend` boards (today they sort
+descending, as Steam does by default), added with its test by the time trial milestone.
+Platform code is tested against `NullBackend` and `FakeSteam`, which mirrors the GodotSteam
+4.24 signatures. Details: [steam-integration.md](steam-integration.md).
+
+## Rendering and levels
+
+- Forward+ on Vulkan **(exists in project.godot)**, physics interpolation on, MSAA off, FXAA
+  or SMAA as options, FSR 2 upscaling for weak GPUs.
+- Levels are blocked out in Blender by scripts (a grammar for houses, fences and terrain)
+  and finished in Godot scenes. Houses are instanced from a kit of log wall modules, and each
+  house gets its own ornament layout (art-bible.md), so no two houses look the same.
+- Occlusion: rooms and yards are separated by occluders (`OccluderInstance3D`) and doors;
+  visibility ranges (HLOD) for distant houses on the mountain levels.
+- Lights: one directional moon with 2 to 4 shadow cascades (by preset); lanterns are omni
+  lights of which only the nearest few cast shadows (distance fade); fire flicker is done in
+  the view layer only.
+
+## Performance budgets
+
+Target: **Steam Deck, 1280x800, "Deck" preset, 60 fps**, measured in the busiest arena of
+each level by the level bench (testing.md) and on the device. Valve requires only 30 fps at
+800p for Verified [S1]; 60 is our bar because the genre is about speed.
+
+| Budget | Steam Deck (Deck preset) | Desktop reference (GTX 1060 class, High, 1080p) |
+|---|---|---|
+| Frame time | p95 under 16.6 ms, worst under 25 ms in a 60 s run | p95 under 8.3 ms |
+| Main thread CPU | under 8 ms: sim and AI 2 ms, physics 2 ms, scene and scripts 2 ms, render submit 2 ms | under 5 ms |
+| GPU | under 14 ms | under 7 ms |
+| Draw calls (after instancing) | under 1,500 | under 3,000 |
+| Shadowed lights in view | moon (2 cascades, 2048) + 3 omni (1024) | moon (4 cascades, 4096) + 8 omni |
+| Unshadowed lights in view | under 32 | under 64 |
+| Visible triangles | under 1.5 M | under 4 M |
+| Live creatures | 24 typical, 30 hard cap | same |
+| Live projectiles | 200 | same |
+| Particles | 4,000 | 10,000 |
+| SSAO / SSIL / SDFGI / volumetric fog | SSAO half resolution, no SSIL, no SDFGI, fog low | all on except SDFGI |
+| RAM | under 2.5 GB | under 3 GB |
+| VRAM | under 1.5 GB | under 3 GB |
+| Level load | under 8 s | under 4 s |
+| Checkpoint restart | under 3 s | under 1.5 s |
+| Time trial restart | under 0.5 s (no reload) | same |
+| Shader hitches | none over 33 ms after the first load (pipelines warmed during load) | same |
+
+The Deck's GPU is 8 RDNA 2 compute units at up to 1.6 GHz with a 4 to 15 W APU [S5].
+From the Godot docs: real-time lights and shadows are the most expensive part; share
+materials and meshes for automatic instancing, use `MultiMesh` for many objects, and test
+fill rate by shrinking the window [S2][S3]. No measured Godot Forward+ numbers for the Deck
+were found, so milestone 1 measures them on the device before levels are built.
+
+Quality presets: Low, Deck, Medium, High, Ultra, plus custom. The Deck preset is chosen on
+first start on a Steam Deck (the `SteamDeck` environment variable is 1).
+
+## Autoloads (exists)
+
+| Name | Job |
+|---|---|
+| `Events` | Signal bus only: setting changed, toast, input device changed |
+| `Settings` | Loads `user://settings.cfg` into `SettingsData`, applies it |
+| `Platform` | Owns `backend` and `entitlements`, pumps Steam callbacks |
+| `Save` | Holds the save dictionary; files through `SaveStore` |
+| `Audio` | Pooled SFX and UI players, music, automatic button sounds |
+| `InputHints` | Tracks the last used device for glyphs |
+| `SceneRouter` | Scene changes with a fade, toasts, dev tool hook |
+
+None of them contain rules, and the game adds no autoload for rules: the level scene owns
+the sim objects of the run.
+
+## UI (exists, restyled in milestone 1)
+
+Base size 1920x1080, `canvas_items` stretch with `expand`, so 1280x800 and ultrawide get more
+room instead of bars. The smallest theme font is 24 px (16 px on a Deck screen; Valve's limit
+is 9 px [S1]). Every screen works with keyboard, pad and mouse; focus is visible; modals go
+through `UiOverlay`. Texts are keys in `locale/strings.csv` with English and Slovak filled.
+The theme is built in code from `Palette` by `ThemeBuilder`.
+
+The main menu today has Settings and Quit only. The play entry, the pause menu and the HUD
+come with the first level in milestone 1, built whole, not as empty screens.
+
+## Dev tools (exists)
+
+`DevTools` reads arguments after `--`: `--autoplay=smoke` (scripted playtest with
+screenshots) and `--bench=N` (bench). Tools, tests, docs and gdUnit4 are excluded from
+exports.
+
+## Sources
+
+- [S1] Steam Deck compatibility review: https://partner.steamgames.com/doc/steamdeck/compat
+- [S2] Godot docs, optimizing 3D performance: https://docs.godotengine.org/en/stable/tutorials/performance/optimizing_3d_performance.html
+- [S3] Godot docs, GPU optimization: https://docs.godotengine.org/en/stable/tutorials/performance/gpu_optimization.html
+- [S4] Godot docs, renderers (Forward+ features): https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html
+- [S5] Steam Deck hardware: https://www.steamdeck.com/en/tech/deck

@@ -1,0 +1,121 @@
+# Plan to 1.0
+
+Milestones in order. A milestone is done only when every point of its definition of done is
+true, checked by tests, by screenshots that a person looked at, and by playing. The owner's
+plan starts Wardpaint's production after the vertical slice of the other game; milestone 0
+was done before that, on 2026-12-22.
+
+Rules for every milestone (from the owner's brief): no TODO, stubs, placeholder assets or
+disabled tests; a feature is done only when implemented fully, tested, visually finished
+(animation, sound, feedback), documented and played. Anything that cannot be finished whole
+in its milestone is not started. Lint, tests and CI green before anything is merged.
+
+## Milestone 0: design and skeleton (done 2026-12-22)
+
+- [x] Market research and decision ([research.md](research.md), [decision.md](decision.md))
+- [x] [gdd.md](gdd.md), [architecture.md](architecture.md), [art-bible.md](art-bible.md),
+  this plan, [testing.md](testing.md)
+- [x] Project from the template: Steam only, Forward+, mobile store, lobbies, item store and
+  the placeholder game removed; save format reset to version 1
+- [x] Lint and tests green; GitHub Actions workflow for lint, tests, coverage, Windows and
+  Linux export and a visual smoke run
+
+## Milestone 1: vertical slice (feel first)
+
+Goal: one level, "The Last Lantern", in final quality: the axe, the shotgun, the sun ward,
+the bubák and the wolf, tuned until the shotgun and the movement hold up next to DUSK and
+CULTIC. Nothing else is built before this holds up.
+
+Order inside the milestone:
+
+1. Feel room: a graybox yard, the player motor, the shotgun and one bubák. Tuned side by side
+   with DUSK and CULTIC (same mouse, same sensitivity in cm/360, recorded clips compared
+   frame by frame for: time to top speed, jump arc, shot to impact feedback delay, kill
+   readability). Owner plays it. Only then step 2.
+2. Sun ward and the wolf pack in the feel room; the ward reads in one second to a new player.
+3. Steam Deck measurement: the feel room with 24 creatures on a real Deck at the Deck preset;
+   budgets in architecture.md confirmed or changed in writing.
+4. Ornament system: motif data, SDF atlas tool, layout grammar, wall shader, ward projector.
+5. Level 1 built and lit to the art bible; creatures modelled, rigged and animated; all sounds;
+   music layers.
+6. HUD, pause menu, results card, play entry in the main menu, new menu look (palette,
+   fonts, painted panels), first checkpoint and save of level records.
+
+Definition of done:
+
+- [ ] Level 1 playable from the main menu to the results card and back, with one mid-level
+  checkpoint; death and restart under 3 s.
+- [ ] Movement numbers of gdd.md implemented in `PlayerMotor` with unit tests; tuned values
+  written back into gdd.md.
+- [ ] Axe, shotgun and sun ward complete: data, view models, animations, sounds, VFX, unit
+  tests of their rules.
+- [ ] Bubák and wolf complete: models, rigs, every clip in the art bible list, sounds, AI with
+  unit tests of their brains and an integration test in the level.
+- [ ] Ornament system renders every house of level 1 differently; wards use it.
+- [ ] Settings: FOV, head bob, camera shake, sensitivity (cm/360 shown), invert, aim assist
+  strength, crosshair, subtitles and captions, rebinding of all new actions on keyboard,
+  mouse and pad; tests for each.
+- [ ] Pad aiming with friction and magnetism as specified; tested by sim unit tests and played.
+- [ ] Bot playthrough finishes level 1 on Shepherd; time trial of level 1 with ghost.
+- [ ] Deck: 60 fps p95 in the busiest arena at the Deck preset, measured on the device; all
+  text at least 16 px at 1280x800; plays fully with the Deck controls.
+- [ ] Screenshots at 1920x1080 and 1280x800 reviewed with the checklist in art-bible.md,
+  compared side by side with CULTIC and DUSK; the weakest screen named and fixed.
+- [ ] English and Slovak texts; no placeholder asset anywhere (checked by the asset test).
+- [ ] At least 5 outside playtests of the slice; first-minute notes acted on.
+
+## Milestone 2: all mechanics
+
+Goal: every system of 1.0 exists in final quality in a test arena, so the remaining
+milestones are only content.
+
+- [ ] Revolver, nail crank, salt pots, bear rifle: data, art, sound, tests.
+- [ ] Knot and star wards; ward counters (erase, wash, smear).
+- [ ] Bludička, striga, mora, vodník, alpha wolf: art, sound, AI, tests.
+- [ ] Difficulty levels with spawn masks; changeable at any time; tests.
+- [ ] Time trial: par, ghost, input recordings with determinism test, Steam leaderboards
+  (ascending sort added to `NullBackend` with tests), plausibility check.
+- [ ] Achievements and stats wired; rich presence.
+- [ ] Full settings and accessibility list of gdd.md; colour-safe palette; captions.
+- [ ] Performance: the "all creatures" arena within the Deck budgets.
+
+## Milestone 3: chapter 1 and the demo
+
+- [ ] Levels 1 to 3 and the Belfry boss, final quality, each with 3 secrets and a sketch.
+- [ ] Demo build (levels 1 and 2, time trial of level 1), demo save carries over.
+- [ ] Steam store page assets made from the game: capsule, 5 screenshots, a 60 s trailer.
+- [ ] Bot playthroughs of chapter 1 on all difficulties; real playtests (10 players): demo
+  median playtime at least 25 minutes and at least 60 % finishing level 1 (decision.md kill
+  criteria use 15 minutes and 40 %; this is our own higher bar).
+- [ ] Ready for a Steam Next Fest (the date is the owner's decision).
+
+## Milestone 4: chapter 2
+
+- [ ] Levels 4 to 7 and the Mill Pond boss, final quality, secrets and sketches.
+- [ ] Bot playthroughs and playtests; length measured against gdd.md.
+
+## Milestone 5: chapter 3 and the ending
+
+- [ ] Levels 8 to 10 and Morena, final quality, secrets and sketches.
+- [ ] The ending (the first morning), credits, extras page with sketches.
+
+## Milestone 6: release candidate
+
+- [ ] Whole campaign played start to end on every difficulty by people; bots on every level.
+- [ ] Steam Deck: every point of the Verified checklist checked on a device; submitted for
+  review.
+- [ ] Performance budgets met on every level (bench numbers recorded in testing.md).
+- [ ] Localisation complete (English, Slovak), text overflow checked by screenshots.
+- [ ] Save migration from every demo build tested by fixtures.
+- [ ] Crash and error log review: no error in the log of a full playthrough.
+- [ ] Store page final, trailer final, price 14.99 USD set with regional prices.
+
+## Milestone 7: launch 1.0
+
+- [ ] Release build from CI, uploaded with the Steam build scripts in `ci/steam/`.
+- [ ] Launch day watch: crash reports, reviews, Deck reports; a patch process ready.
+
+## Not planned
+
+Everything listed under "Not in 1.0" in gdd.md. Ideas that come up during production go to
+a list in this file below this line and are only taken up after 1.0.

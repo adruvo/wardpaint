@@ -1,0 +1,151 @@
+# Testing
+
+How a shooter is tested here, from fast to slow. What exists today is marked **(exists)**;
+the rest is built with the systems it tests (plan.md). Nothing merges red. A bot proves that
+content can be finished and measures length; a bot does not prove fun, people do.
+
+| Layer | Command | What it proves | In CI |
+|---|---|---|---|
+| Lint and type check **(exists)** | `tools\lint.cmd` | Format, style, every script compiles with unsafe code as errors | yes |
+| Unit tests **(exists)** | `tools\run_tests.cmd --headless` | Rules: motor, weapons, damage, wards, AI brains, saves, settings, platform | yes |
+| Content validation | same suite | Every weapon, creature, ward, level and encounter resource is valid and its references exist | yes |
+| Integration tests **(exists for menus)** | same suite | Systems together in real scenes: menus, a level loads, spawns reach the player, doors and keys work | yes |
+| Determinism test | same suite | A recorded input stream re-simulates to the same state hashes | yes |
+| Coverage report **(exists)** | `tools\coverage_report.cmd` | Every non-view class is named in a test | yes |
+| Bot playthroughs | `tools\bot.cmd <level> [difficulty]` | Every level can be finished; time, deaths, ammo and limewash curves | chapter set nightly |
+| End-to-end run | `tools\e2e.cmd` | Menu, new game, level, checkpoint, save, quit, load, continue, finish, results | yes |
+| Visual playtest **(exists)** | `tools\autoplay.cmd [WxH]` | The real game with real input events; screenshots of every screen | yes (informs) |
+| Golden UI shots | `tools\golden.cmd` | HUD and menus match approved images within a tolerance | yes, on the CI renderer |
+| Performance bench **(exists as a sprite bench)** | `tools\bench.cmd` | Frame time, draw calls and memory of a fixed scene | trend in CI, budgets on a Deck |
+
+## Lint and type check (exists)
+
+`gdformat --check`, `gdlint` (rules in `.gdlintrc`, line length 100) and
+`tools/check_scripts.gd`, which compiles every script with `untyped_declaration`,
+`unsafe_property_access`, `unsafe_method_access`, `unsafe_cast` and `unsafe_call_argument` as
+errors. Needs `pip install "gdtoolkit==4.5.0"`.
+
+## Unit tests (gdUnit4, exists)
+
+```
+tools\run_tests.cmd --headless                              all tests, no window (CI mode)
+tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
+```
+
+Exit code 0 means all passed. Today: 147 tests (template systems: save, settings, platform,
+Steam adapter, input glyphs, theme and locale, menus). Reports go to `reports/`.
+
+What the shooter adds, all against sim classes without a level running:
+
+- `PlayerMotor`: time to top speed, stop time, air control, jump height and apex time,
+  coyote time and jump buffer windows, slide burst and cooldown, strafe-jump cap. Each number
+  in gdd.md has a test that fails when the number drifts.
+- Weapons: pellet count and spread pattern from a seeded `SimRng`, falloff curve, refire,
+  ammo use, weak points, pierce, splash radius.
+- Wards: placement rules, cost and the limewash floor refill, the 3-ward limit, burn ticks,
+  bind slow, star charges, erase and wash, boss half strength.
+- AI: each `Brain` state on its own with a fake perception; the attack token limit (never more
+  than 3 attackers); wolves circle before lunging; the striga chooses the nearest ward; flee
+  thresholds. Runs on `GridWorldQuery`, thousands of ticks per test in milliseconds.
+- Encounters: waves follow difficulty masks; intensity rises and falls.
+- Run: checkpoint snapshot written and restored, unknown ids ignored and logged, timer.
+- Save: every format version has a fixture **(exists)**; migrations tested step by step.
+
+Rules (exists): tests are typed; never touch real user files (`Settings.use_path`,
+`Save.use_path` with a temp dir); scene runner suites set reduced motion; no test is ever
+skipped or weakened to pass.
+
+## Content validation
+
+One suite loads every resource under `content/` and checks: ids unique and stable, numbers
+in range, every referenced scene, sound and motif exists, every encounter's spawn markers
+exist in its level scene, every level has its 3 secrets and a sketch, every translation key
+used by content exists in English and Slovak. A content mistake fails CI, not a playtest.
+
+## Integration tests
+
+Scene runner suites that load real scenes headless:
+
+- Menus **(exists)**: focus order, keyboard and pad navigation, settings apply live,
+  rebinding, the quit dialog.
+- Level smoke per level: the scene loads, the navigation mesh is baked, every spawn marker
+  has a path to the player start, every key opens its door, the exit trigger ends the level.
+- Weapon and ward in a test arena: a scripted player fires at a creature body and the sim
+  receives the hit; a ward painted on a doorway burns a creature that is driven through it.
+
+## Determinism test
+
+`InputRecorder` saves the `TickInput` stream and a state hash every 60 ticks. The test plays a
+recorded sim-only run (fixed seed, `GridWorldQuery`) twice and asserts identical hashes, and
+plays the committed recordings in `test/fixtures/replays/` to catch accidental changes to
+rules. A deliberate rule change updates the recording in the same commit, with a note.
+
+## Bot playthroughs
+
+`tools/bot.gd` plays a real level scene with real input events (not by teleporting):
+
+- It follows a route of waypoints authored per level (`content/levels/<id>/bot_route.tres`)
+  with the navigation mesh between them, opens doors, picks up keys.
+- It aims with a perfect-information aimer limited to human-like turn speed and reaction time
+  (180 ms), uses wards at authored choke points and when a pack is near.
+- It reports: finished or not, time, deaths, damage taken per arena, ammo and limewash over
+  time, secrets missed. A level that the bot cannot finish on Shepherd fails.
+- Run per level on every difficulty before a chapter milestone; the length table in gdd.md is
+  checked against bot time x 1.6 and against real playtests.
+
+## End-to-end run
+
+`tools/e2e.gd`, headless with `--fixed-fps 60`: main menu, new game on Shepherd, level 1
+start, walk to the first checkpoint with the bot, save, quit to menu, continue, check the
+restored state (health, ammo, opened doors, killed spawns), finish the level, check the
+results card numbers and the save record, quit. Exit code 0 and `E2E OK`.
+
+## Visual playtest and golden shots
+
+`tools/autoplay.gd` **(exists)** walks the real game with key and pad events and saves PNG
+files of every screen to `out/autoplay/` at the size given (`tools\screenshots.cmd` does
+1920x1080, 1280x800 and 2560x1080). The shooter adds: the busiest moment of each level
+(a scripted fight), and frame sequences of the central moment (a ward burning a pack) that a
+person looks at as a contact sheet. A person opens the files and checks them with the
+screenshot checklist in art-bible.md.
+
+Golden shots: HUD states and menus rendered at fixed sizes on the CI renderer (lavapipe
+Vulkan under xvfb) and compared with approved images by a per-channel tolerance and a
+changed-pixel budget. Updated only together with a reviewed screenshot. Golden shots catch
+layout regressions; they never replace a person looking.
+
+## Performance bench
+
+Today **(exists)**: `tools/bench.gd` spawns N pooled sprites and prints average, p95 and
+worst frame time with draw calls and memory. Reference on a desktop PC with a mid-range GPU,
+5000 objects: about 3.3 ms average (template measurement).
+
+The level bench (milestone 1) replaces the sprite scene with a real one: a fixed camera path
+through the busiest arena of a level with a scripted fight of 24 creatures, 60 s, vsync off.
+It prints average, p95, p99 and worst frame time, CPU and GPU time, draw calls, primitives,
+memory and VRAM, and writes a CSV to `out/bench/`. Budgets are in architecture.md; the
+numbers measured on a Steam Deck are recorded in the table below per milestone. In CI the
+bench runs on a software renderer and only shows a trend.
+
+| Date | Build | Scene | Device | p95 ms | Worst ms | Draw calls | Notes |
+|---|---|---|---|---|---|---|---|
+| | | | | | | | first entry in milestone 1 |
+
+## CI
+
+`.github/workflows/ci.yml` **(exists)** on every push to `main` and every pull request:
+
+1. `gdformat --check`, `gdlint`;
+2. import, type check, all tests headless, coverage report;
+3. export Windows and Linux (full and demo), start the Linux build for 120 frames with and
+   without the Steam extension, upload builds and reports;
+4. second job (informs): Forward+ on software Vulkan under xvfb at 1280x800, the autoplay
+   smoke walk and the sprite bench, screenshots and the bench log uploaded.
+
+Later steps (with the systems): content validation and determinism tests run inside step 2;
+the e2e run and golden shots join step 4.
+
+## Steam
+
+`tools\steam_check.cmd` **(exists)** runs the platform adapter against the real Steam client
+with app 480 (see steam-integration.md). It is manual, after every change to `SteamBackend`.
