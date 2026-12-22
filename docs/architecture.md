@@ -150,7 +150,9 @@ cast per projectile per tick and reports hits; the view draws them with one
 
 ## Save, checkpoints and versioning
 
-Two files in `user://`, both covered by Steam Auto-Cloud (configured in Steamworks, no code):
+Two files in `user://`. Only `save.json` is synced by Steam Auto-Cloud (configured in
+Steamworks, no code); settings stay per machine, because a Deck and a desktop need different
+graphics and controls.
 
 - `settings.cfg` **(exists)**: `SettingsData`, written when a settings screen closes.
 - `save.json` **(exists)**: `SaveStore` with atomic write, backup, recovery of corrupt files
@@ -229,7 +231,7 @@ game code  ->  Platform.backend (PlatformBackend)  ->  NullBackend   (local JSON
 | Achievements, stats | `unlock_achievement`, `add_stat_int`, `store_stats` at level end and checkpoints |
 | Leaderboards | one board per level, `time_<level id>`, ascending in Steamworks; `submit_score(board, ms, details)` with details [build, difficulty] |
 | Rich presence | "Chapter 1 - The Granary", "Time trial - The Mill" |
-| Cloud | Steam Auto-Cloud of `save.json` and `settings.cfg` |
+| Cloud | Steam Auto-Cloud of `save.json` (settings stay per machine) |
 | Store page | `open_store_page()` from the demo's end card |
 | Steam Input | the game reads Godot joypad input; Steam Input provides the Deck and gyro layer |
 

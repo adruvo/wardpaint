@@ -50,7 +50,7 @@ on screenshots.
 | Wisp | `#7FF2D0` | bludička light, the only cold glow of a creature |
 | Striga curse | `#9D7BD8` | curse bolts and the erase wash (with a grey wash pattern so colour is not the only signal) |
 
-Colour-safe palette (setting): folk red becomes `#E08A1E` (orange) and wisp becomes `#5AB0FF`
+Colour-safe palette (setting): folk red becomes `#E08A1E` (orange) and wisp becomes `#4CC9F0`
 (blue), so danger and wisp never depend on red against green.
 
 ## The ornament system
