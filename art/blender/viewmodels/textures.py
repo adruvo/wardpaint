@@ -72,20 +72,37 @@ def _stains(shape, seed, count, size):
     return mask * (0.65 + wash * 0.35)
 
 
-def leather(size=512, seed=11):
+def skin(size=512, seed=11):
+    """Bare weathered skin: warm mottling, cold red blotches, pores, fine creases and a few
+    dried limewash specks (the painter's trade)."""
     shape = (size, size)
-    mottle = noise(shape, (4, 4), seed)
-    fine = noise(shape, (32, 32), seed + 1, 3)
-    crease = 1 - np.abs(noise(shape, (6, 3), seed + 2, 4) * 2 - 1)
-    creases = _smooth(0.9, 0.98, crease)
-    worn = _smooth(0.6, 0.75, noise(shape, (3, 3), seed + 3))
-    colour = _mix(hexcolour("#3A2B22"), hexcolour("#634C3B"), worn * 0.8 + mottle * 0.25)
-    colour = colour * (0.9 + fine[..., None] * 0.15) * (1 - creases[..., None] * 0.3)
-    stains = _stains(shape, seed + 4, 2, 0.05)
-    colour = _mix(colour, LIMEWASH, stains * 0.92)
-    rough = 0.68 + fine * 0.1 - worn * 0.12 + stains * 0.25
+    mottle = noise(shape, (5, 5), seed)
+    blotch = _smooth(0.55, 0.85, noise(shape, (7, 7), seed + 1, 3))
+    pores = noise(shape, (96, 96), seed + 2, 2)
+    crease = _smooth(0.965, 0.995, 1 - np.abs(noise(shape, (6, 18), seed + 3, 3) * 2 - 1))
+    colour = _mix(hexcolour("#B98068"), hexcolour("#D19C80"), mottle)
+    colour = _mix(colour, hexcolour("#B4584B"), blotch * 0.45)
+    colour = colour * (0.94 + pores[..., None] * 0.1) * (1 - crease[..., None] * 0.1)
+    specks = _smooth(0.82, 0.9, noise(shape, (40, 40), seed + 4, 2)) * _smooth(0.6, 0.7, noise(shape, (4, 4), seed + 5))
+    colour = _mix(colour, LIMEWASH, specks * 0.8)
+    rough = 0.58 + pores * 0.14 + crease * 0.1 + specks * 0.3
     return {"colour": colour, "rough": rough, "metal": np.zeros(shape),
-            "height": fine * 0.25 - creases * 0.4 + stains * 0.3}
+            "height": pores * 0.35 - crease * 0.5 + specks * 0.3}
+
+
+def knuckle(size=128, seed=13):
+    """A knuckle seen from above (texture centre = the top of the joint): cold red and dry,
+    fading to the skin colour at the rim so it blends into the hand."""
+    shape = (size, size)
+    y, x = (np.mgrid[0:size, 0:size] + 0.5) / size - 0.5
+    r = np.hypot(x, y) * 2
+    red = _smooth(1.0, 0.25, r)
+    wrinkle = _smooth(0.4, 0.9, np.abs(np.sin(y * 60 + noise(shape, (4, 4), seed) * 4))) * red
+    base = skin(size, seed)
+    colour = _mix(base["colour"], hexcolour("#A9453D"), red * 0.7)
+    colour = colour * (1 - wrinkle[..., None] * 0.12)
+    return {"colour": colour, "rough": base["rough"] + red * 0.12, "metal": np.zeros(shape),
+            "height": base["height"] - wrinkle * 0.6}
 
 
 def wool(size=512, seed=21, base=INDIGO):
@@ -169,6 +186,42 @@ def engraving(width, height, seed, draw):
     colour = _mix(np.asarray(base) * (0.8 + shade[..., None] * 0.35), hexcolour("#C9C5B8"), lines * 0.85)
     return {"colour": colour, "rough": 0.42 - lines * 0.1, "metal": np.ones((height, width)),
             "height": -lines}
+
+
+def inlay(width, height, seed, draw):
+    """Bone set into dark oiled walnut: draw(u, v) gives 0..1 where the bone lies. The bone is
+    a little yellowed and sits a hair proud of the wood."""
+    v, u = np.mgrid[0:height, 0:width]
+    u, v = (u + 0.5) / width, 1 - (v + 0.5) / height
+    shape = (height, width)
+    bone = np.clip(draw(u, v), 0, 1)
+    walnut = wood(max(width, height), seed, "#5A3820", "#2A180B")["colour"][:height, :width]
+    tone = noise(shape, (6, 6), seed + 1, 3)
+    ivory = _mix(hexcolour("#E6DCC2"), hexcolour("#BFAE88"), tone)
+    colour = _mix(walnut * 0.85, ivory, bone)
+    return {"colour": colour, "rough": 0.55 - bone * 0.2, "metal": np.zeros(shape),
+            "height": bone * 0.8 + tone * 0.1}
+
+
+def tulip_band(u, v, aspect):
+    """A Slovak folk inlay: a six-petal rosette in the middle, a tulip on a curling stem to
+    either side and a dot border, filled shapes for bone."""
+    x, y = (u - 0.5) * aspect, v - 0.5
+    r, a = np.hypot(x, y), np.arctan2(y, x)
+    petals = r < 0.2 + 0.17 * np.abs(np.cos(3 * a))
+    result = petals * (r > 0.07) * 1.0 + (r < 0.045)
+    for side in (-1, 1):
+        sx = x * side
+        stem = line(y - 0.12 * np.sin((sx - 0.4) * 5), 0.03) * (sx > 0.38) * (sx < aspect / 2 - 0.42)
+        cx = aspect / 2 - 0.32
+        tulip = (np.hypot((sx - cx) * 1.3, y) < 0.2) * (y < 0.08 + 0.08 * np.abs(np.cos((sx - cx) * 16)))
+        cup = (np.hypot(sx - cx, y + 0.02) < 0.06)
+        leaf = np.hypot((sx - 0.62) * 0.7, (y - 0.17) * 1.8) < 0.1
+        leaf2 = np.hypot((sx - 0.8) * 0.7, (y + 0.17) * 1.8) < 0.1
+        result = result + stem + tulip * (1 - cup) + leaf + leaf2
+    border = np.minimum(np.minimum(u, 1 - u) * aspect, np.minimum(v, 1 - v))
+    dots = (np.abs(np.sin(u * aspect * 34)) > 0.7) * (np.abs(border - 0.06) < 0.025)
+    return np.clip(result, 0, 1) + dots
 
 
 def line(distance, width):

@@ -1,4 +1,4 @@
-"""Builds the first-person view models of Wardpaint: the painter's gloved hands with the double
+"""Builds the first-person view models of Wardpaint: the painter's bare hands with the double
 shotgun, the valaska and the limewash brush, rigged and animated, one GLB each.
 
 Usage: blender -b --factory-startup -P art/blender/viewmodels.py -- assets/models/viewmodels [shotgun axe brush]

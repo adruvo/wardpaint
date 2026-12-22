@@ -15,10 +15,13 @@ from viewmodels.hands import GRIPS
 from viewmodels.motion import Track, bake, ease, mix, move
 
 SHOULDER = Vector((0.24, -0.08, -0.2))
-CENTRE = Vector((0.0, 0.78, 0.0))
-GRIP_AT_HIT = Vector((0.2, 0.4, -0.2))
+CENTRE = Vector((0.0, 1.04, 0.0))
+GRIP_AT_HIT = Vector((0.2, 0.5, -0.17))
 HIT = 0.10
-SWING = Track((0.04, (-28, 26)), (HIT, (0, 0), "linear"), (0.17, (38, -16), "out"), (0.25, (46, -22), "out"))
+# Anticipation: the arm lifts and cocks back and slows at the top, then the arc whips through
+# the hit at full speed and the follow-through carries on past it and settles.
+WIND = 0.05
+SWING = Track((WIND, (-14, 24)), (HIT, (0, 0), "in"), (0.18, (26, -12), "out"), (0.26, (30, -16), "smooth"))
 BELOW = move((0.03, -0.06, -0.34), (-35, 0, 10))
 
 
@@ -51,8 +54,8 @@ def _swing(direction):
         end = arc(hit, axis, *SWING(SWING.keys[-1][0]))
 
         def poser(pose, t):
-            if t < SWING.keys[0][0]:
-                place = mix(ax.IDLE, start, ease("out", t / SWING.keys[0][0]))
+            if t < WIND:
+                place = mix(ax.IDLE, start, ease("out", t / WIND))
             elif t <= SWING.keys[-1][0]:
                 place = arc(hit, axis, *SWING(t))
             else:
@@ -83,8 +86,8 @@ CLIPS = (
     ("idle", 3.0, _idle),
     ("swing_a", 0.45, _swing((-1.0, 0.1, -0.8))),
     ("swing_b", 0.45, _swing((1.0, 0.1, 0.8))),
-    ("raise", 0.25, _move(BELOW, Matrix.Identity(4), "back", 0.25)),
-    ("lower", 0.18, _move(Matrix.Identity(4), BELOW, "in", 0.18)),
+    ("raise", 0.2, _move(BELOW, Matrix.Identity(4), "back", 0.2)),
+    ("lower", 0.12, _move(Matrix.Identity(4), BELOW, "in", 0.12)),
 )
 
 

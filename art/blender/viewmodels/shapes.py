@@ -147,6 +147,41 @@ def tube(points, radii, sides=12, edge_rows=(), third_rows=(), up=(0, 0, 1)):
     return piece
 
 
+def loft(sections, sides=16, power=2.6, domes=(0.0, 0.0)):
+    """A soft slab along +y through (y, half width, half thickness, z offset) sections: each
+    ring a superellipse (power 2 an ellipse, higher squarer), the ends closed by domes that
+    reach `domes` beyond the first and last section."""
+    piece = bmesh.new()
+    uv = piece.loops.layers.uv.verify()
+    rings = []
+    for y, half_width, half_thickness, z in sections:
+        ring = []
+        for step in range(sides):
+            a = 2 * math.pi * step / sides
+            c, s = math.cos(a), math.sin(a)
+            x = half_width * math.copysign(abs(c) ** (2 / power), c)
+            ring.append(piece.verts.new((x, y, z + half_thickness * math.copysign(abs(s) ** (2 / power), s))))
+        rings.append(ring)
+    around = 2 * math.pi * max(sec[1] for sec in sections)
+    for index in range(len(rings) - 1):
+        for step in range(sides):
+            after = (step + 1) % sides
+            face = piece.faces.new([rings[index][step], rings[index + 1][step], rings[index + 1][after], rings[index][after]])
+            marks = [(step, sections[index][0]), (step, sections[index + 1][0]),
+                     (step + 1, sections[index + 1][0]), (step + 1, sections[index][0])]
+            for loop, (u, v) in zip(face.loops, marks):
+                loop[uv].uv = (u / sides * around, v)
+    for ring, section, dome, way in ((rings[0], sections[0], domes[0], -1), (rings[-1], sections[-1], domes[1], 1)):
+        tip = piece.verts.new((0, section[0] + dome * way, section[3]))
+        for step in range(sides):
+            corners = [ring[step], ring[(step + 1) % sides], tip]
+            face = piece.faces.new(corners if way > 0 else corners[::-1])
+            for loop in face.loops:
+                loop[uv].uv = (loop.vert.co.x, loop.vert.co.y)
+    bmesh.ops.recalc_face_normals(piece, faces=piece.faces)
+    return piece
+
+
 def prism(outline, depth, bevel=0.0, carved=False):
     """An outline of (x, z) points pushed `depth` along y, centred. With carved, the two flat
     faces are the third surface, mapped once over the outline's bounds (a picture on them)."""

@@ -12,16 +12,17 @@ from types import SimpleNamespace
 from mathutils import Matrix, Vector
 
 from viewmodels import shapes as sh
-from viewmodels.hands import GRIPS, Hand, frame
+from viewmodels.hands import GRIPS, Hand, wrap
 from viewmodels.motion import Track, bake, ease, mix, move
 from viewmodels.rig import Rig, Skin, point
 
 STOCK = (0.095, 0.135)
 TIP = 0.205
-# The left hand's fist around the handle, the thumb towards the bristles.
-GRIP = frame((0.022, 0.0, -0.074), (0, 0, 1), (1, 0, 0))
-HOLD = sh.aim((-0.3, 0.42, -0.25), (-0.15, 0.52, -0.21), (0.1, -0.2, 1.0))
-ANCHOR = (-0.3, -0.12, -0.45)
+HOLD = sh.aim((-0.15, 0.45, -0.12), (-0.03, 0.56, -0.08), (0.1, -0.2, 1.0))
+ANCHOR = (-0.35, 0.0, -0.6)
+# The left hand's fist around the handle, the thumb towards the bristles, the back of the hand
+# turned out to the left and a little towards the eye.
+GRIP = wrap("l", (0, 0, 0), (0, 1, 0), HOLD.to_3x3().inverted() @ Vector((-1.0, -0.3, 0.3)), 0.014, 8)
 BELOW = move((-0.04, -0.06, -0.3), (-30, 0, -10))
 FLOOR = Vector((0.0, 2.0, -1.6))
 CENTRE = Vector((-0.04, 0.64, -0.2))
@@ -32,7 +33,7 @@ def build():
     rig = Rig("brush")
     rig.bone("root", (0, 0, 0), (0, 0.1, 0))
     rig.bone("brush", HOLD.translation, HOLD @ Vector((0, 0.15, 0)), "root", HOLD.col[2].xyz)
-    hand = Hand("l", HOLD @ GRIP, ANCHOR, rig, "root")
+    hand = Hand("l", HOLD @ GRIP, ANCHOR, rig, "root", follow=0.3)
     rig.build()
     skin = Skin("brush_mesh")
     _handle(skin)
