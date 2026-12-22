@@ -1,0 +1,114 @@
+# Audio
+
+Every sound and all music here is made from numbers by `art/audio/build_audio.py` (no recordings, no sample
+packs); it is our own work under the licence of this repository. Rebuild from the repository root:
+
+```
+python art/audio/build_audio.py assets/audio [name ...]
+```
+
+Sound effects: `sfx/<name>.wav`, 16-bit 44.1 kHz, mono unless marked stereo. Music: `music/<name>.ogg`,
+Vorbis, stereo. Levels are set for volume 1.0: the shotgun peaks at -1 dBFS, creature wind-ups at -3,
+footsteps at -14, UI about -12; music at about -16 LUFS. The three level layers (explore, tension,
+fight) have the same length (96 s), tempo (80 BPM), key (D dorian) and start, so they play in sync.
+Loops are seamless: import WAV loops with loop mode Forward and OGG music with loop on.
+
+## Sound effects
+
+| name | seconds | loop | what it is |
+|---|---|---|---|
+| axe_hit_fur | 0.40 | no | Axe into a wolf: meaty thud and fur |
+| axe_hit_snow | 0.40 | no | Axe into snow: soft thump and spray |
+| axe_hit_straw | 0.45 | no | Axe into a bubák: thud and straw crunch |
+| axe_hit_wood | 0.50 | no | Axe chop into wood: knock, blade ring, splinters |
+| axe_swing_1 | 0.30 | no | Valaška whoosh, lower |
+| axe_swing_2 | 0.30 | no | Valaška whoosh, higher |
+| bubak_alert | 1.00 | no | Straw jolt, sucked-in breath that stops dead, hiss |
+| bubak_attack | 0.35 | no | Grab swish and straw |
+| bubak_death | 1.50 | no | Straw burst, collapse, catching fire |
+| bubak_hit_1 | 0.55 | no | Straw burst, rope snap, choked breath |
+| bubak_hit_2 | 0.55 | no | Hit variant |
+| bubak_idle_1 | 1.50 | no | Straw rustle, creaking rope, slow wrong breath |
+| bubak_idle_2 | 1.50 | no | Idle variant, higher breath |
+| bubak_step_1 | 0.30 | no | Straw shuffle in snow |
+| bubak_step_2 | 0.30 | no | Straw shuffle in snow |
+| bubak_windup | 0.60 | no | Rising rasping inhale, loudest bubák sound |
+| checkpoint | 1.50 | no | Small church bell far away and a warm D major chord |
+| creature_ignite | 0.80 | no | Whoosh as a creature catches fire |
+| dog_bark_far | 1.00 | no | Two barks of a dog far down the valley |
+| door_creak | 1.50 | no | Wooden door creaking open |
+| door_locked | 0.80 | no | Locked door rattled twice |
+| fire | 4.00 | yes | Hearth crackle in a room |
+| gate_open | 2.00 | no | Latch, long creak, snow drag, gate hits the post |
+| ice_creak | 1.50 | no | Groaning ice with a falling ping |
+| impact_fur_1 | 0.40 | no | Shotgun pellets into a wolf: thick wet thuds |
+| impact_fur_2 | 0.40 | no | Shotgun pellets into a wolf: thick wet thuds |
+| impact_snow_1 | 0.35 | no | Shotgun pellets into snow: puffs and spray |
+| impact_snow_2 | 0.35 | no | Shotgun pellets into snow: puffs and spray |
+| impact_straw_1 | 0.40 | no | Shotgun pellets into a bubák: thick thump and straw |
+| impact_straw_2 | 0.40 | no | Shotgun pellets into a bubák: thick thump and straw |
+| impact_wood_1 | 0.35 | no | Shotgun pellets into wood: ticks and splinters |
+| impact_wood_2 | 0.35 | no | Shotgun pellets into wood: ticks and splinters |
+| jump | 0.35 | no | Cloth whoosh, short breath, push-off crunch |
+| land_hard | 0.50 | no | Heavy landing: thump, crunch, gear rattle, grunt |
+| land_soft | 0.30 | no | Small landing in snow |
+| lantern | 3.00 | yes | Lantern hiss and flicker |
+| level_exit | 2.00 | no | Drum, two bells, rising warm chord |
+| pickup_armour | 0.80 | no | Wool and creaking leather, low chime |
+| pickup_health | 0.80 | no | Clay bottle clink, slosh, two-note chime |
+| pickup_key | 0.60 | no | Iron keys jingling, chime |
+| pickup_limewash | 0.80 | no | Liquid slosh with bubbles, bright chime |
+| pickup_shells | 0.80 | no | Two shells clack, pouch, bright chime |
+| pickup_weapon | 1.00 | no | Weapon handled, rising four-bell chime over a warm low drone |
+| player_death | 1.50 | no | Hit, falling groan, knees and body into snow |
+| player_hurt_1 | 0.45 | no | Pained exhale and a body thud |
+| player_hurt_2 | 0.45 | no | Pained exhale and a body thud, other vowel |
+| results_stamp | 0.70 | no | Wooden stamp thud with a bright ring |
+| results_tick | 0.08 | no | Brush tick for counting numbers |
+| secret_found | 1.50 | no | Cimbalom run up the D dorian scale with a bell |
+| shotgun_empty | 0.20 | no | Dry hammer click, no shells (stereo) |
+| shotgun_fire | 0.50 | no | Double shotgun near layer: hammer click, broadband crack, low body thump, short iron ring (stereo) |
+| shotgun_reload | 0.75 | no | Break open 0.22, shells eject 0.28, shells in 0.42 and 0.52, snap shut 0.62 (stereo) |
+| shotgun_tail_house | 0.90 | no | Indoor tail played with shotgun_fire: small log room (stereo) |
+| shotgun_tail_yard | 2.20 | no | Outdoor tail played with shotgun_fire: ground bounce, house and hill slaps, each duller (stereo) |
+| slide | 0.60 | no | Snow spray slide |
+| step_snow_1 | 0.36 | no | Footstep in cold crunchy snow |
+| step_snow_2 | 0.36 | no | Footstep in cold crunchy snow |
+| step_snow_3 | 0.36 | no | Footstep in cold crunchy snow |
+| step_snow_4 | 0.36 | no | Footstep in cold crunchy snow |
+| step_wood_1 | 0.40 | no | Footstep on floorboards |
+| step_wood_2 | 0.40 | no | Footstep on floorboards |
+| ui_back | 0.22 | no | Two wood block knocks, falling |
+| ui_click | 0.15 | no | Hollow wood block |
+| ui_confirm | 0.60 | no | Wood block and small bell |
+| ui_error | 0.30 | no | Two muffled low knocks |
+| ui_hover | 0.07 | no | Tiny high wood tick |
+| ward_brush | 0.50 | no | Wet limewash brush stroke |
+| ward_burn | 2.00 | yes | Sun ward fire roar with crackle |
+| ward_fade | 1.00 | no | Ward fizzles out |
+| ward_invalid | 0.32 | no | Muffled two-knock denial |
+| ward_live | 1.20 | no | Ward goes live: bright chime over a low warm bloom |
+| ward_warm | 0.90 | no | Soft warm whoosh, player standing in their own sun |
+| weapon_raise | 0.40 | no | Cloth and a metal clack when a weapon comes up |
+| wind | 12.00 | yes | Cold mountain wind with gusts and whistle (stereo) |
+| wolf_alert | 0.50 | no | Short bark |
+| wolf_attack | 0.40 | no | Lunge and snap of jaws |
+| wolf_death | 1.50 | no | Yelp, fall into snow, whines, last breath |
+| wolf_growl | 2.00 | yes | Low growl while circling, two breaths per loop |
+| wolf_hit_1 | 0.50 | no | Pained yelp into a snarl |
+| wolf_hit_2 | 0.50 | no | Yelp variant |
+| wolf_howl | 2.50 | no | Long howl with a second wolf joining, valley echo |
+| wolf_step_1 | 0.25 | no | Paws in snow |
+| wolf_step_2 | 0.25 | no | Paws in snow |
+| wolf_windup | 0.50 | no | Rising snarl, loudest wolf sound |
+
+## Music
+
+| name | seconds | loop | what it is |
+|---|---|---|---|
+| music_explore | 96.00 | yes | Layer 1: fujara-like overtone drone, open fifths on D, sparse strings, distant bells, the motif on the flute |
+| music_fight | 96.00 | yes | Layer 3: drone and strings plus driving frame drums, reed drone, reed motif in minor, bowed bass ostinato |
+| music_menu | 60.00 | yes | Menu theme at 64 BPM: drone, slow strings, motif on flute, cimbalom echo, bells |
+| music_tension | 96.00 | yes | Layer 2: drone and strings plus slow frame drum, tremolo strings, male choir hum, motif hummed |
+| stinger_death | 2.50 | no | Heavy drum, low strings cluster, muffled bell |
+| stinger_results | 4.00 | no | Warm resolution, A to D major, flute lands on D |
