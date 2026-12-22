@@ -76,8 +76,8 @@ are not faked, they are the owner gates below):
 
 Level 1 is built to its full planned layout (gdd.md "Level 1, The Last Lantern, as
 built"): ten spaces, three key and lock pairs, five checkpoints, three secrets, 159 creatures
-on Shepherd. The bot finishes it in 538 s (bot time x 1.6 is about 14.5 minutes, plus the
-secrets a player hunts for, against the 16 minutes planned). Difficulty selection and its
+on Shepherd. The bot finishes it in 408 to 538 s depending on the seed (bot time x 1.6 is 11 to 14.5
+minutes, before the secrets a player hunts for, against the 16 minutes planned). Difficulty selection and its
 factors (the sim has them, nothing sets them yet) are milestone 2.
 
 ### Owner gates before release

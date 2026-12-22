@@ -139,15 +139,30 @@ func test_streams_carve_beds_that_the_builder_covers_with_ice() -> void:
 		"origin": [0, 0],
 		"size": [30, 30],
 		"edge": 0.0,
-		"streams": [{"points": [[0, 15], [30, 15]], "width": 4.0, "depth": 0.8, "ice": -0.5}],
+		"streams": [{"points": [[6, 15], [24, 15]], "width": 4.0, "depth": 0.8, "ice": -0.5}],
 	}
 	var terrain: Terrain = Terrain.from_layout(layout)
 	assert_int(terrain.streams.size()).is_equal(1)
 	assert_float(terrain.height_at(10.0, 15.0)).is_equal_approx(-0.8, 0.05)
 	var bed: Terrain.StreamBed = terrain.streams[0]
+	assert_float(terrain.surface_at(10.0, 15.0)).is_equal_approx(bed.ice, 0.001)
+	assert_float(terrain.surface_at(10.0, 2.0)).is_equal(terrain.height_at(10.0, 2.0))
 	var ice: Node3D = auto_free(PropBuilder.new(terrain).ice(bed.points, bed.width, bed.ice))
-	assert_int(ice.find_children("*", "CollisionShape3D", true, false).size()).is_equal(1)
+	var shapes: Array[Node] = ice.find_children("*", "CollisionShape3D", true, false)
+	assert_int(shapes.size()).is_equal(1)
 	assert_int(ice.find_children("*", "MeshInstance3D", true, false).size()).is_equal(1)
+	# Wherever the carved bank dips below the ice, also round the ends, the ice holds a body up.
+	var shape: CollisionShape3D = shapes[0]
+	var box: BoxShape3D = shape.shape as BoxShape3D
+	for x: int in range(0, 31):
+		for z: int in range(5, 26):
+			if terrain.height_at(x, z) >= bed.ice:
+				continue
+			var local: Vector3 = shape.transform.affine_inverse() * Vector3(x, bed.ice, z)
+			var inside: bool = (
+				absf(local.x) <= box.size.x * 0.5 and absf(local.z) <= box.size.z * 0.5
+			)
+			assert_bool(inside).override_failure_message("hole at %d, %d" % [x, z]).is_true()
 
 
 func test_footprint_trails_lay_prints_along_their_line() -> void:

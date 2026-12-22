@@ -16,6 +16,8 @@ const FLAT_BLEND: float = 3.0
 ## Paths are trodden within this distance, fading out to PATH_OUTER.
 const PATH_INNER: float = 0.8
 const PATH_OUTER: float = 2.2
+## How far past half its width a stream bed slopes up into the bank; the ice reaches as far.
+const BANK: float = 2.0
 
 var origin: Vector2 = Vector2.ZERO
 var columns: int = 2
@@ -80,6 +82,16 @@ func height_at(x: float, z: float) -> float:
 	var c: float = heights[(row + 1) * columns + column]
 	var d: float = heights[(row + 1) * columns + column + 1]
 	return lerpf(lerpf(a, b, fx), lerpf(c, d, fx), fz)
+
+
+## Where something standing at (x, z) rests: the snow, or the ice over a stream bed.
+func surface_at(x: float, z: float) -> float:
+	var height: float = height_at(x, z)
+	for bed: StreamBed in streams:
+		var distance: float = _polyline_distance(bed.points, Vector2(x, z))
+		if height < bed.ice and distance < bed.width * 0.5 + BANK:
+			height = bed.ice
+	return height
 
 
 func build_mesh() -> MeshInstance3D:
@@ -197,7 +209,7 @@ func _flat(flat: Dictionary) -> void:
 
 ## Lowers the ground into the bed once per cell, however many segments reach it.
 func _carve(bed: StreamBed) -> void:
-	var reach: float = bed.width * 0.5 + 2.0
+	var reach: float = bed.width * 0.5 + BANK
 	var done: Dictionary[int, bool] = {}
 	for segment: int in bed.points.size() - 1:
 		var a: Vector2 = Vector2(bed.points[segment].x, bed.points[segment].z)

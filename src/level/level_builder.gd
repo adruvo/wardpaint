@@ -65,7 +65,7 @@ func build(data: LevelData) -> LevelWorld:
 func _floor(world: LevelWorld, entry: Dictionary, at: Vector3) -> float:
 	if entry.has("y"):
 		return LevelData.num(entry, "y", 0.0)
-	return world.terrain.height_at(at.x, at.z)
+	return world.terrain.surface_at(at.x, at.z)
 
 
 func _door(world: LevelWorld, house: Node3D, entry: Dictionary) -> void:

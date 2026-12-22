@@ -40,7 +40,7 @@ func _ready() -> void:
 	world.bake_navigation()
 	for marker: StringName in data.markers():
 		var at: Vector3 = data.markers()[marker]
-		_markers[marker] = Vector3(at.x, world.terrain.height_at(at.x, at.z) + 0.05, at.z)
+		_markers[marker] = Vector3(at.x, world.terrain.surface_at(at.x, at.z) + 0.05, at.z)
 	session = Session.new(data.id, LevelLaunch.TIME_TRIAL_SEED if time_trial else randi(), _markers)
 	session.run.time_trial = time_trial
 	var creatures: Node3D = Node3D.new()

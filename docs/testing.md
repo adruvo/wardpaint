@@ -96,16 +96,16 @@ teleporting):
 - Run per level on every difficulty before a chapter milestone; the length table in gdd.md is
   checked against bot time x 1.6 and against real playtests. Milestone 1 has only Shepherd
   (difficulty selection is milestone 2), so the tool takes no difficulty yet.
-- Milestone 1 result, level 1 on Shepherd: finished in 538.4 s of game time, no deaths,
-  150 of 159 creatures killed (the rest fled or were left behind a closed fight), 6 wards
-  painted, 88 route steps, secrets missed 3 (the route does not look for them). Bot time x 1.6
-  is about 14.5 minutes against the 16 minutes gdd.md plans for level 1. Time trial (the
-  fixed time trial seed): 421.8 s, so par is 450 s. The two runs differ by about 2 minutes
-  only through the random seed (where packs go, how fights end), so bot length on this
-  level is 420 to 540 s.
+- Milestone 1 result, level 1 on Shepherd: four full runs finished in 407.7, 513.7 and
+  538.4 s (random seeds) and 431.2 s (time trial seed), no deaths, 148 to 150 of 159
+  creatures killed (the rest fled or never left their pack), 6 wards painted, 88 route
+  steps, secrets missed 3 (the route does not look for them). Bot time x 1.6 is 11 to 14.5
+  minutes against the 16 minutes gdd.md plans for level 1. Par is 450 s (the fastest time
+  trial, 421.8 s, plus about 30 s).
 - When it waits for a fight to end and nothing is in sight, the bot walks to the nearest
-  creature still in the fight, as a player would; a run that times out names the creatures
-  still fighting and where they stand.
+  creature still in the fight, as a player would, along the navigation mesh (straight when
+  the mesh does not reach); a run that times out names where the bot stands and the
+  creatures still fighting.
 
 ## End-to-end run
 

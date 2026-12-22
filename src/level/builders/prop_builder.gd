@@ -8,7 +8,7 @@ const POST_STEP: float = 2.0
 const ICE_SHADER: Shader = preload("res://assets/shaders/ice.gdshader")
 ## How far the ice sheet reaches past the bed on each side: as far as Terrain carves the bank,
 ## so nothing can drop between the ice and the snow.
-const ICE_OVERLAP: float = 2.0
+const ICE_OVERLAP: float = Terrain.BANK
 
 static var _ice: ShaderMaterial
 
@@ -243,7 +243,7 @@ func ice(points: PackedVector3Array, width: float, height: float) -> Node3D:
 			st.set_uv(Vector2(corners[corner].x, corners[corner].z))
 			st.add_vertex(corners[corner])
 		var basis: Basis = Basis.looking_at(forward, Vector3.UP)
-		var size: Vector3 = Vector3(half * 2.0, 0.1, a.distance_to(b) + half)
+		var size: Vector3 = Vector3(half * 2.0, 0.1, a.distance_to(b) + half * 2.0)
 		body.add_child(_shape(size, (a + b) * 0.5 - Vector3.UP * 0.05, basis))
 	var mesh: MeshInstance3D = MeshInstance3D.new()
 	mesh.mesh = MeshKit.finish(st, _ice_material())

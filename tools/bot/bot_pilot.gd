@@ -66,7 +66,10 @@ func _physics_process(dt: float) -> void:
 		_finish(true)
 		return
 	if report.seconds > GIVE_UP_SECONDS:
-		report.failure = "time out at route step %d; still fighting: %s" % [_step, _left()]
+		report.failure = (
+			"time out at route step %d, standing at %s; still fighting: %s"
+			% [_step, runner.player.global_position.round(), _left()]
+		)
 		_finish(false)
 		return
 	var feet: Vector3 = runner.player.global_position
@@ -211,11 +214,11 @@ func _fight(dt: float) -> void:
 	var away: Vector3 = _flat(me - core).normalized()
 	var side: Vector3 = away.cross(Vector3.UP)
 	if weapon == &"axe":
-		_drive(-away if distance > 1.6 else side)
+		_drive(_toward(core) if distance > 1.6 else side)
 	elif distance < 5.0:
 		_drive((away + side * 0.4).normalized())
 	elif distance > 12.0:
-		_drive(-away)
+		_drive(_toward(core))
 	else:
 		_drive(side)
 	_unstick(dt)
@@ -344,17 +347,27 @@ func _hunt(dt: float) -> bool:
 			nearest = creature
 	if nearest == null:
 		return false
-	var map: RID = runner.get_world_3d().navigation_map
-	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, me, nearest.position, true)
-	var point: Vector3 = nearest.position
-	for corner: Vector3 in path:
-		if _flat(corner - me).length() > 0.6:
-			point = corner
-			break
-	_look_toward(Vector3(point.x, runner.player.eye().y, point.z), dt)
-	_drive(_flat(point - me).normalized())
+	var direction: Vector3 = _toward(nearest.position)
+	_look_toward(runner.player.eye() + direction, dt)
+	_drive(direction)
 	_unstick(dt)
 	return true
+
+
+## The flat direction of the first corner of the navigation path to a point, so the bot
+## walks around fences and houses instead of into them. A path that ends short of the point
+## (it stands where the mesh does not reach) is no help: then it heads straight there.
+func _toward(point: Vector3) -> Vector3:
+	var me: Vector3 = runner.player.global_position
+	var map: RID = runner.get_world_3d().navigation_map
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, me, point, true)
+	var corner: Vector3 = point
+	if not path.is_empty() and _flat(path[path.size() - 1] - point).length() < 3.0:
+		for step: Vector3 in path:
+			if _flat(step - me).length() > 0.6:
+				corner = step
+				break
+	return _flat(corner - me).normalized()
 
 
 ## The creatures still in the fight, so a failed run says who is stuck where.
