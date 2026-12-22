@@ -162,7 +162,11 @@ func test_footprint_trails_lay_prints_along_their_line() -> void:
 			10.0 / stride * 0.8, 10.0 / stride * 1.3
 		)
 		var image: Image = FootprintTrail.texture(kind).get_image()
-		assert_float(image.get_pixel(32, 64).a + image.get_pixel(32, 20).a).is_greater(0.5)
+		var strongest: float = 0.0
+		for y: int in range(0, image.get_height(), 4):
+			for x: int in range(0, image.get_width(), 4):
+				strongest = maxf(strongest, image.get_pixel(x, y).a)
+		assert_float(strongest).override_failure_message(kind).is_greater(0.5)
 		assert_float(image.get_pixel(1, 1).a).is_less(0.05)
 
 
