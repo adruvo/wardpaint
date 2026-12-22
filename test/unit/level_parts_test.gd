@@ -55,7 +55,7 @@ func test_terrain_is_flat_under_houses_and_low_in_the_stream() -> void:
 	var near_shed: float = terrain.height_at(0.0, 64.0)
 	assert_float(absf(near_shed - terrain.height_at(1.0, 64.5))).is_less(0.05)
 	assert_float(terrain.height_at(10.0, -8.6)).is_less(near_shed - 0.3)
-	assert_float(terrain.height_at(-44.0, 0.0)).is_greater(near_shed + 1.0)
+	assert_float(terrain.height_at(-59.0, 0.0)).is_greater(near_shed + 1.0)
 	var body: StaticBody3D = auto_free(terrain.build_body())
 	assert_int(body.get_child_count()).is_greater(0)
 	var mesh: MeshInstance3D = auto_free(terrain.build_mesh())
@@ -118,3 +118,132 @@ func test_the_level_builder_assembles_every_part_of_level_one() -> void:
 	assert_int(world.find_children("*", "Lantern", true, false).size()).is_equal(
 		data.items("lanterns").size()
 	)
+
+
+func test_hills_and_drifts_raise_the_snow_only_within_their_reach() -> void:
+	var flat: Dictionary = {"origin": [0, 0], "size": [40, 40], "edge": 0.0}
+	var plain: Terrain = Terrain.from_layout(flat)
+	var shaped: Dictionary = flat.duplicate()
+	shaped["hills"] = [{"at": [20, 20], "radius": 8.0, "height": 3.0}]
+	shaped["drifts"] = [{"from": [4, 5], "to": [14, 5], "width": 2.0, "height": 0.6}]
+	var terrain: Terrain = Terrain.from_layout(shaped)
+	var top: float = terrain.height_at(20.0, 20.0) - plain.height_at(20.0, 20.0)
+	assert_float(top).is_equal_approx(3.0, 0.05)
+	assert_float(terrain.height_at(20.0, 30.0)).is_equal_approx(plain.height_at(20.0, 30.0), 0.001)
+	assert_float(terrain.height_at(9.0, 5.0) - plain.height_at(9.0, 5.0)).is_greater(0.4)
+	assert_float(terrain.height_at(9.0, 9.0)).is_equal_approx(plain.height_at(9.0, 9.0), 0.001)
+
+
+func test_streams_carve_beds_that_the_builder_covers_with_ice() -> void:
+	var layout: Dictionary = {
+		"origin": [0, 0],
+		"size": [30, 30],
+		"edge": 0.0,
+		"streams": [{"points": [[0, 15], [30, 15]], "width": 4.0, "depth": 0.8, "ice": -0.5}],
+	}
+	var terrain: Terrain = Terrain.from_layout(layout)
+	assert_int(terrain.streams.size()).is_equal(1)
+	assert_float(terrain.height_at(10.0, 15.0)).is_equal_approx(-0.8, 0.05)
+	var bed: Terrain.StreamBed = terrain.streams[0]
+	var ice: Node3D = auto_free(PropBuilder.new(terrain).ice(bed.points, bed.width, bed.ice))
+	assert_int(ice.find_children("*", "CollisionShape3D", true, false).size()).is_equal(1)
+	assert_int(ice.find_children("*", "MeshInstance3D", true, false).size()).is_equal(1)
+
+
+func test_footprint_trails_lay_prints_along_their_line() -> void:
+	var terrain: Terrain = Terrain.from_layout({"origin": [0, 0], "size": [20, 20], "edge": 0.0})
+	for kind: String in FootprintTrail.KINDS:
+		var entry: Dictionary = {"id": kind, "kind": kind, "points": [[2, 2], [12, 2]], "seed": 3}
+		var trail: MeshInstance3D = auto_free(FootprintTrail.build(entry, terrain))
+		var trail_mesh: ArrayMesh = trail.mesh as ArrayMesh
+		var vertices: int = trail_mesh.surface_get_array_len(0)
+		var stride: float = FootprintTrail.KINDS[kind][0]
+		assert_float(vertices / 6.0).override_failure_message(kind).is_between(
+			10.0 / stride * 0.8, 10.0 / stride * 1.3
+		)
+		var image: Image = FootprintTrail.texture(kind).get_image()
+		assert_float(image.get_pixel(32, 64).a + image.get_pixel(32, 20).a).is_greater(0.5)
+		assert_float(image.get_pixel(1, 1).a).is_less(0.05)
+
+
+func test_every_prop_kind_builds_meshes_and_the_mill_wheel_turns() -> void:
+	var terrain: Terrain = Terrain.from_layout({"origin": [0, 0], "size": [20, 20], "edge": 0.0})
+	var village: VillageProps = VillageProps.new(terrain)
+	var kinds: Array[String] = [
+		"woodpile",
+		"stump",
+		"well",
+		"cross",
+		"beehive",
+		"barrel",
+		"bench",
+		"bridge",
+		"shelter",
+		"threshold",
+		"haystack",
+		"tree",
+		"sledge",
+		"trough",
+		"mill_wheel",
+		"effigy",
+		"millstone",
+		"workbench",
+		"shelf",
+		"table",
+		"bed",
+		"sack",
+		"bucket",
+		"crate",
+		"stove",
+		"tools",
+		"ladder",
+		"straw_heap",
+		"planks"
+	]
+	for kind: String in kinds:
+		var prop: Node3D = auto_free(village.build({"kind": kind, "at": [5, 5], "seed": 2}))
+		var meshes: int = prop.find_children("*", "MeshInstance3D", true, false).size()
+		assert_int(meshes).override_failure_message(kind).is_greater(0)
+	var wheel: Node3D = auto_free(village.build({"kind": "mill_wheel", "at": [5, 5]}))
+	var spinner: Spinner = wheel.find_children("*", "Spinner", true, false)[0]
+	add_child(wheel)
+	var before: Basis = spinner.basis
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_bool(spinner.basis.is_equal_approx(before)).is_false()
+	assert_bool(FarmProps.add("no_such_kind", {}, PropParts.new())).is_false()
+	assert_bool(InteriorProps.add("no_such_kind", {}, PropParts.new())).is_false()
+
+
+func test_prop_parts_keep_one_surface_per_material_and_turn_profiles() -> void:
+	var parts: PropParts = PropParts.new()
+	PropParts.lathe(
+		parts.tool(&"straw"), Vector3.ZERO, [Vector2(1, 0), Vector2(0.5, 1), Vector2(0, 1.2)], 8
+	)
+	MeshKit.box(parts.tool(&"wood"), Transform3D.IDENTITY, Vector3.ONE)
+	parts.tool(&"iron")
+	var meshes: Array[MeshInstance3D] = parts.meshes()
+	assert_int(meshes.size()).is_equal(2)
+	for mesh: MeshInstance3D in meshes:
+		auto_free(mesh)
+	var straw: ArrayMesh = meshes[0].mesh as ArrayMesh
+	assert_int(straw.surface_get_array_len(0)).is_equal(8 * 2 * 6)
+	parts.solid(Vector3.ONE, Vector3.UP)
+	assert_int(parts.bodies.size()).is_equal(1)
+	auto_free(parts.bodies[0])
+	assert_object(PropParts.material(&"straw")).is_instanceof(ShaderMaterial)
+
+
+func test_the_level_builds_gates_lights_and_trails_from_its_layout() -> void:
+	var data: LevelData = LevelData.load_file(LEVEL)
+	var world: LevelWorld = auto_free(LevelBuilder.new().build(data))
+	for gate: Dictionary in data.items("gates"):
+		var door: DoorNode = world.doors[StringName(LevelData.text(gate, "id"))]
+		assert_str(String(door.key)).is_equal(LevelData.text(gate, "key"))
+	var lights: int = 0
+	for entry: Dictionary in data.items("lights"):
+		lights += world.find_children(LevelData.text(entry, "id"), "Light3D", true, false).size()
+	assert_int(lights).is_equal(data.items("lights").size())
+	for entry: Dictionary in data.items("trails"):
+		var found: Array[Node] = world.find_children(LevelData.text(entry, "id"), "", true, false)
+		assert_int(found.size()).override_failure_message(LevelData.text(entry, "id")).is_equal(1)

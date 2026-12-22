@@ -96,10 +96,13 @@ teleporting):
 - Run per level on every difficulty before a chapter milestone; the length table in gdd.md is
   checked against bot time x 1.6 and against real playtests. Milestone 1 has only Shepherd
   (difficulty selection is milestone 2), so the tool takes no difficulty yet.
-- Milestone 1 result, level 1 on Shepherd: finished in 44.3 s of game time, no deaths, 13 of
-  14 creatures killed, one ward painted; time trial 41.6 s. Bot time x 1.6 is about 70 s,
-  far below the 16 minutes gdd.md plans for level 1: the slice level is a short version of
-  level 1 (see plan.md).
+- Milestone 1 result, level 1 on Shepherd: finished in 538.4 s of game time, no deaths,
+  150 of 159 creatures killed (the rest fled or were left behind a closed fight), 6 wards
+  painted, 88 route steps, secrets missed 3 (the route does not look for them). Bot time x 1.6
+  is about 14.5 minutes against the 16 minutes gdd.md plans for level 1.
+- When it waits for a fight to end and nothing is in sight, the bot walks to the nearest
+  creature still in the fight, as a player would; a run that times out names the creatures
+  still fighting and where they stand.
 
 ## End-to-end run
 

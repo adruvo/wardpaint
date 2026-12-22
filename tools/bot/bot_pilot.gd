@@ -12,7 +12,10 @@ const TURN_DEGREES_PER_SECOND: float = 540.0
 const SIGHT: float = 30.0
 const ARRIVE: float = 0.7
 const STUCK_SECONDS: float = 0.8
-const GIVE_UP_SECONDS: float = 600.0
+const GIVE_UP_SECONDS: float = 1200.0
+## After this long at a wait (or at the end of the route) with nothing in sight, the bot
+## goes looking for the creatures still in the fight, as a player would.
+const HUNT_AFTER: float = 6.0
 const MOVES: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 const STICK_ACTIONS: Array[StringName] = [
 	&"move_up",
@@ -63,7 +66,7 @@ func _physics_process(dt: float) -> void:
 		_finish(true)
 		return
 	if report.seconds > GIVE_UP_SECONDS:
-		report.failure = "time out at route step %d" % _step
+		report.failure = "time out at route step %d; still fighting: %s" % [_step, _left()]
 		_finish(false)
 		return
 	var feet: Vector3 = runner.player.global_position
@@ -89,7 +92,9 @@ func _physics_process(dt: float) -> void:
 		return
 	_seen = 0.0
 	if _step >= _route.size():
-		_release()
+		_waited += dt
+		if _waited < HUNT_AFTER or not _hunt(dt):
+			_release()
 		return
 	_follow(dt, _route[_step])
 
@@ -125,8 +130,10 @@ func _follow(dt: float, step: Dictionary) -> void:
 	if step.has("wait"):
 		var encounter: StringName = StringName(LevelData.text(step, "wait"))
 		_waited += dt
-		if runner.session.director.is_finished(encounter) or _waited > 40.0:
+		if runner.session.director.is_finished(encounter) or _waited > 60.0:
 			_next()
+		elif _waited > HUNT_AFTER and not _hunt(dt):
+			_release()
 		return
 	var goal: Vector3 = _ground(LevelData.vec3(step, "to"))
 	var me: Vector3 = runner.player.global_position
@@ -324,6 +331,39 @@ func _finish(success: bool) -> void:
 	report.kills = run.kills
 	report.creatures_met = run.creatures_met
 	finished.emit(report)
+
+
+## Walks toward the nearest creature still in the fight; false when there is none.
+func _hunt(dt: float) -> bool:
+	var me: Vector3 = runner.player.global_position
+	var nearest: CreatureState = null
+	for creature: CreatureState in runner.session.roster.creatures:
+		if not creature.is_alive() or creature.fled:
+			continue
+		if nearest == null or me.distance_to(creature.position) < me.distance_to(nearest.position):
+			nearest = creature
+	if nearest == null:
+		return false
+	var map: RID = runner.get_world_3d().navigation_map
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, me, nearest.position, true)
+	var point: Vector3 = nearest.position
+	for corner: Vector3 in path:
+		if _flat(corner - me).length() > 0.6:
+			point = corner
+			break
+	_look_toward(Vector3(point.x, runner.player.eye().y, point.z), dt)
+	_drive(_flat(point - me).normalized())
+	_unstick(dt)
+	return true
+
+
+## The creatures still in the fight, so a failed run says who is stuck where.
+func _left() -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for creature: CreatureState in runner.session.roster.creatures:
+		if creature.is_alive() and not creature.fled:
+			parts.append("%s at %s" % [creature.def.id, creature.position.round()])
+	return ", ".join(parts)
 
 
 func _ground(at: Vector3) -> Vector3:

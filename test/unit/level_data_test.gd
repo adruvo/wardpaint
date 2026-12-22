@@ -15,9 +15,9 @@ func before() -> void:
 func test_level_one_loads_with_its_sections() -> void:
 	assert_object(_data).is_not_null()
 	assert_str(String(_data.id)).is_equal("last_lantern")
-	assert_int(_data.items("houses").size()).is_equal(8)
+	assert_int(_data.items("houses").size()).is_greater(20)
 	assert_int(_data.items("pickups").size()).is_greater(10)
-	assert_int(_data.encounters().size()).is_equal(4)
+	assert_int(_data.encounters().size()).is_equal(12)
 	assert_bool(_data.items("bot_route").is_empty()).is_false()
 
 
@@ -95,3 +95,36 @@ func test_the_bot_route_uses_only_known_step_fields() -> void:
 	for step: Dictionary in _data.items("bot_route"):
 		for key: Variant in step.keys():
 			assert_bool(known.has(str(key))).override_failure_message(str(key)).is_true()
+
+
+func test_the_level_has_its_secrets_and_a_spawn_for_every_checkpoint() -> void:
+	var secrets: int = 0
+	var spawns: Array[String] = []
+	for entry: Dictionary in _data.items("spawns"):
+		spawns.append(LevelData.text(entry, "id"))
+	for zone: Dictionary in _data.items("zones"):
+		if zone.has("secret"):
+			secrets += 1
+		if zone.has("checkpoint"):
+			var checkpoint: String = LevelData.text(zone, "checkpoint")
+			assert_bool(spawns.has(checkpoint)).override_failure_message(checkpoint).is_true()
+	assert_int(secrets).is_equal(LevelRunner.SECRET_TOTAL)
+
+
+func test_every_locked_door_and_gate_has_its_key_in_the_level() -> void:
+	var keys: Array[String] = []
+	var pickups: Dictionary[StringName, PickupDef] = ContentLibrary.pickups()
+	for entry: Dictionary in _data.items("pickups"):
+		var def: PickupDef = pickups[StringName(LevelData.text(entry, "pickup"))]
+		if def.kind == PickupDef.Kind.KEY:
+			keys.append(String(def.grants))
+	var locks: Array[String] = []
+	for gate: Dictionary in _data.items("gates"):
+		locks.append(LevelData.text(gate, "key"))
+	for house: Dictionary in _data.items("houses"):
+		var door: Dictionary = LevelData.dict(house, "door")
+		if door.has("key"):
+			locks.append(LevelData.text(door, "key"))
+	assert_int(locks.size()).is_greater(1)
+	for lock: String in locks:
+		assert_bool(keys.has(lock)).override_failure_message(lock).is_true()

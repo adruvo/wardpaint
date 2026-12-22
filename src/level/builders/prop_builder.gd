@@ -1,10 +1,16 @@
 class_name PropBuilder
 extends RefCounted
-## Builds fences, lanterns, fir forests, the stream ice and small props of a level from
-## their layout entries, each with collision and a matter for hit sounds and bursts.
+## Builds fences and gate posts, lanterns and lights, fir forests and the stream ice of a
+## level from their layout entries, each with collision and a matter for hit sounds.
 
 const FENCE_HEIGHT: float = 1.0
 const POST_STEP: float = 2.0
+const ICE_SHADER: Shader = preload("res://assets/shaders/ice.gdshader")
+## How far the ice sheet reaches past the bed on each side: as far as Terrain carves the bank,
+## so nothing can drop between the ice and the snow.
+const ICE_OVERLAP: float = 2.0
+
+static var _ice: ShaderMaterial
 
 var terrain: Terrain
 
@@ -97,6 +103,83 @@ func lantern(entry: Dictionary) -> Node3D:
 	return root
 
 
+## A light without a lantern: the warm glow of a hearth or a lit window spilling on the
+## snow ("glow", omni), or moonlight falling through a door or window ("shaft", a spot
+## pointing down along its yaw and pitch).
+func light(entry: Dictionary) -> Node3D:
+	var at: Vector3 = _ground(LevelData.vec3(entry, "at"))
+	at.y += LevelData.num(entry, "height", 2.0)
+	var energy: float = LevelData.num(entry, "energy", 1.2)
+	var reach: float = LevelData.num(entry, "range", 6.0)
+	var color: Color = Color(LevelData.text(entry, "color", "ffb35c"))
+	var node: Light3D
+	if LevelData.text(entry, "kind", "glow") == "shaft":
+		var spot: SpotLight3D = SpotLight3D.new()
+		spot.spot_range = reach
+		spot.spot_angle = LevelData.num(entry, "angle", 22.0)
+		spot.spot_attenuation = 0.6
+		spot.rotation = Vector3(
+			deg_to_rad(LevelData.num(entry, "pitch", -60.0)),
+			deg_to_rad(LevelData.num(entry, "yaw", 0.0)),
+			0.0
+		)
+		node = spot
+	else:
+		var omni: OmniLight3D = OmniLight3D.new()
+		omni.omni_range = reach
+		omni.omni_attenuation = 1.4
+		node = omni
+	node.name = LevelData.text(entry, "id", "light")
+	node.position = at
+	node.light_color = color
+	node.light_energy = energy
+	node.light_volumetric_fog_energy = LevelData.num(entry, "fog", 1.0)
+	node.shadow_enabled = LevelData.flag(entry, "shadow", false)
+	node.distance_fade_enabled = true
+	node.distance_fade_begin = 40.0
+	node.distance_fade_length = 12.0
+	return node
+
+
+## Two stout posts and a lintel with a painted board for a gate in a fence line; the
+## builder hangs the gate leaf between them. Local x runs along the fence.
+func gate_posts(entry: Dictionary) -> Node3D:
+	var at: Vector3 = _ground(LevelData.vec3(entry, "at"))
+	var width: float = LevelData.num(entry, "width", 2.4)
+	var root: Node3D = Node3D.new()
+	root.name = LevelData.text(entry, "id", "gate") + "Posts"
+	root.position = at
+	root.rotation.y = deg_to_rad(LevelData.num(entry, "yaw", 0.0))
+	var st: SurfaceTool = MeshKit.begin()
+	var body: StaticBody3D = StaticBody3D.new()
+	body.set_meta(&"matter", Matter.Kind.WOOD)
+	for side: float in [-1.0, 1.0]:
+		var x: float = side * (width * 0.5 + 0.14)
+		MeshKit.log_piece(
+			st, Vector3(x, -0.3, 0), Vector3(x, 2.75, 0), 0.13, 0.0, 0.0, 0, Vector3.UP
+		)
+		body.add_child(_shape(Vector3(0.28, 2.8, 0.28), Vector3(x, 1.4, 0)))
+	var span: float = width * 0.5 + 0.45
+	MeshKit.log_piece(
+		st, Vector3(-span, 2.55, 0), Vector3(span, 2.55, 0), 0.11, 0.0, 0.0, 0, Vector3.RIGHT
+	)
+	for side: float in [-1.0, 1.0]:
+		var roof: Basis = Basis(Vector3.RIGHT, side * 0.75)
+		MeshKit.box(
+			st, Transform3D(roof, Vector3(0, 2.86, side * 0.2)), Vector3(span * 2.1, 0.05, 0.5)
+		)
+	var mesh: MeshInstance3D = MeshInstance3D.new()
+	mesh.mesh = MeshKit.finish(st, Materials.wood(&"snowy"))
+	root.add_child(mesh)
+	var board: SurfaceTool = MeshKit.begin()
+	MeshKit.box(board, Transform3D(Basis.IDENTITY, Vector3(0, 2.3, 0.12)), Vector3(1.2, 0.34, 0.03))
+	var paint: MeshInstance3D = MeshInstance3D.new()
+	paint.mesh = MeshKit.finish(board, Materials.plain(&"limewash"))
+	root.add_child(paint)
+	root.add_child(body)
+	return root
+
+
 ## Firs scattered in an area or at points, as one MultiMesh with trunk colliders.
 func forest(entry: Dictionary) -> Node3D:
 	var root: Node3D = Node3D.new()
@@ -129,7 +212,8 @@ func forest(entry: Dictionary) -> Node3D:
 	return root
 
 
-## Ice over the stream: a dark glossy sheet at the given height, slippery to walk on.
+## Ice over a stream or pond: a glossy sheet a little wider than the bed, so the snow of
+## the banks covers its edge, and box colliders along it (slippery to walk on).
 func ice(points: PackedVector3Array, width: float, height: float) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = "StreamIce"
@@ -137,18 +221,36 @@ func ice(points: PackedVector3Array, width: float, height: float) -> Node3D:
 	var body: StaticBody3D = StaticBody3D.new()
 	body.set_meta(&"matter", Matter.Kind.ICE)
 	body.set_meta(&"surface", GroundReport.Surface.ICE)
+	var half: float = width * 0.5 + ICE_OVERLAP
 	for index: int in points.size() - 1:
 		var a: Vector3 = Vector3(points[index].x, height, points[index].z)
 		var b: Vector3 = Vector3(points[index + 1].x, height, points[index + 1].z)
-		var basis: Basis = Basis.looking_at((b - a).normalized(), Vector3.UP)
-		var size: Vector3 = Vector3(width + 1.5, 0.1, a.distance_to(b) + width * 0.5)
-		MeshKit.box(st, Transform3D(basis, (a + b) * 0.5), size)
-		body.add_child(_shape(size, (a + b) * 0.5, basis))
+		var forward: Vector3 = (b - a).normalized()
+		var side: Vector3 = forward.cross(Vector3.UP) * half
+		var reach: Vector3 = forward * half
+		var corners: Array[Vector3] = [
+			a - reach - side, a - reach + side, b + reach + side, b + reach - side
+		]
+		for corner: int in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(corners[corner].x, corners[corner].z))
+			st.add_vertex(corners[corner])
+		var basis: Basis = Basis.looking_at(forward, Vector3.UP)
+		var size: Vector3 = Vector3(half * 2.0, 0.1, a.distance_to(b) + half)
+		body.add_child(_shape(size, (a + b) * 0.5 - Vector3.UP * 0.05, basis))
 	var mesh: MeshInstance3D = MeshInstance3D.new()
-	mesh.mesh = MeshKit.finish(st, Materials.plain(&"ice"))
+	mesh.mesh = MeshKit.finish(st, _ice_material())
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mesh)
 	root.add_child(body)
 	return root
+
+
+static func _ice_material() -> ShaderMaterial:
+	if _ice == null:
+		_ice = ShaderMaterial.new()
+		_ice.shader = ICE_SHADER
+	return _ice
 
 
 func _ground(point: Vector3) -> Vector3:

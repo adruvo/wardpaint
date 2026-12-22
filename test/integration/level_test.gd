@@ -225,3 +225,27 @@ func test_the_player_cannot_walk_into_a_creature() -> void:
 		closest = minf(closest, Vector2(gap.x, gap.z).length())
 	runner.simulate_action_release(&"move_up")
 	assert_float(closest).is_greater(touching * 0.9)
+
+
+func test_the_upper_gate_opens_only_with_the_mill_key() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var level: LevelRunner = _level(runner)
+	var gate: DoorNode = level.world.doors[&"upper_gate"]
+	var front: Vector3 = Vector3(46.0, level.world.terrain.height_at(46.0, -23.7) + 1.6, -23.7)
+	level.flow.use(front)
+	assert_bool(gate.is_open).is_false()
+	await _stand(runner, -13.4, -105.5)
+	assert_bool(level.session.player.keys.has(&"mill_key")).is_true()
+	assert_bool(level.session.director.is_running(&"mill")).is_true()
+	level.flow.use(front)
+	assert_bool(gate.is_open).is_true()
+
+
+func test_the_hive_nook_is_a_secret_and_the_mill_door_a_checkpoint() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var level: LevelRunner = _level(runner)
+	await _stand(runner, 27.5, -61.5)
+	assert_bool(level.session.run.secrets.has(&"hive")).is_true()
+	level.session.director.mark_finished(&"lane")
+	await _stand(runner, -8.5, -104.6)
+	assert_str(String(level.session.run.checkpoint)).is_equal("mill")

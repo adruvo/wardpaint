@@ -74,10 +74,11 @@ are not faked, they are the owner gates below):
   test/unit/asset_test.gd).
 - [ ] At least 5 outside playtests of the slice; first-minute notes acted on (owner gate).
 
-Known gap: level 1 in gdd.md is planned at 16 minutes; the slice level takes the bot 44 s
-(bot time x 1.6 is about 70 s). The slice proves the loop, the look and the feel; the full
-length of level 1 is built in milestone 3 with the other chapter 1 levels. Difficulty
-selection and its factors (the sim has them, nothing sets them yet) are milestone 2.
+Level 1 is built to its full planned layout (gdd.md "Level 1, The Last Lantern, as
+built"): ten spaces, three key and lock pairs, five checkpoints, three secrets, 159 creatures
+on Shepherd. The bot finishes it in 538 s (bot time x 1.6 is about 14.5 minutes, plus the
+secrets a player hunts for, against the 16 minutes planned). Difficulty selection and its
+factors (the sim has them, nothing sets them yet) are milestone 2.
 
 ### Owner gates before release
 

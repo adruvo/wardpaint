@@ -1,24 +1,37 @@
 class_name Terrain
 extends RefCounted
-## The ground of a level as a height grid: gentle snow noise, flats under houses and yards,
-## a stream bed, hills rising at the edges. Builders ask it for heights; it makes the snow
-## mesh (trodden paths in vertex colour) and the height map collider.
+## The ground of a level as a height grid: gentle snow noise, hills, wind drifts, flats under
+## houses and yards, stream beds, hills rising at the edges. Builders ask it for heights; it
+## makes the snow mesh (trodden paths in vertex colour) and the height map collider.
 ##
 ## Layout fields ("terrain"): origin [x, z], size [w, d], seed, edge (hill height at the
-## border), edge_width, flats [{at, radius, height}], paths [[[x, z], ...]], stream
-## {points, width, depth}.
+## border), edge_width, hills [{at, radius, height}], drifts [{from, to, width, height}],
+## flats [{at, radius, height}], paths [[[x, z], ...]], streams [{points, width, depth, ice}].
+## Every feature touches only the cells within its reach, so a big level builds fast.
 
 const CELL: float = 1.0
 const SNOW_SHADER: Shader = preload("res://assets/shaders/snow.gdshader")
+## How far beyond its radius a flat blends into the ground around it.
+const FLAT_BLEND: float = 3.0
+## Paths are trodden within this distance, fading out to PATH_OUTER.
+const PATH_INNER: float = 0.8
+const PATH_OUTER: float = 2.2
 
 var origin: Vector2 = Vector2.ZERO
 var columns: int = 2
 var rows: int = 2
 var heights: PackedFloat32Array = PackedFloat32Array()
 var trodden: PackedFloat32Array = PackedFloat32Array()
-var stream: PackedVector3Array = PackedVector3Array()
-var stream_width: float = 0.0
-var stream_depth: float = 0.0
+var streams: Array[StreamBed] = []
+
+
+## One frozen stream or pond: its middle line, width, bed depth and ice height.
+class StreamBed:
+	extends RefCounted
+	var points: PackedVector3Array = PackedVector3Array()
+	var width: float = 0.0
+	var depth: float = 0.0
+	var ice: float = -0.45
 
 
 static func from_layout(data: Dictionary) -> Terrain:
@@ -28,56 +41,30 @@ static func from_layout(data: Dictionary) -> Terrain:
 	terrain.origin = Vector2(corner.x, corner.z)
 	terrain.columns = int(size.x / CELL) + 1
 	terrain.rows = int(size.z / CELL) + 1
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.seed = int(LevelData.num(data, "seed", 1.0))
-	noise.frequency = 0.035
-	noise.fractal_octaves = 3
-	var edge: float = LevelData.num(data, "edge", 6.0)
-	var edge_width: float = LevelData.num(data, "edge_width", 14.0)
-	var flats: Array[Dictionary] = LevelData.list(data, "flats")
-	var paths: Array[PackedVector3Array] = []
+	terrain.heights.resize(terrain.columns * terrain.rows)
+	terrain.trodden.resize(terrain.columns * terrain.rows)
+	for raw: Dictionary in LevelData.list(data, "streams"):
+		var bed: StreamBed = StreamBed.new()
+		bed.points = LevelData.points(raw, "points")
+		bed.width = LevelData.num(raw, "width", 4.0)
+		bed.depth = LevelData.num(raw, "depth", 0.8)
+		bed.ice = LevelData.num(raw, "ice", -0.45)
+		if bed.points.size() > 1:
+			terrain.streams.append(bed)
+	terrain._base(data)
+	for hill: Dictionary in LevelData.list(data, "hills"):
+		terrain._hill(hill)
+	for drift: Dictionary in LevelData.list(data, "drifts"):
+		terrain._drift(drift)
+	for flat: Dictionary in LevelData.list(data, "flats"):
+		terrain._flat(flat)
+	for bed: StreamBed in terrain.streams:
+		terrain._carve(bed)
 	var raw_paths: Variant = data.get("paths", [])
 	if raw_paths is Array:
 		var path_list: Array = raw_paths
 		for raw: Variant in path_list:
-			paths.append(LevelData.points({"p": raw}, "p"))
-	var stream_data: Dictionary = LevelData.dict(data, "stream")
-	terrain.stream = LevelData.points(stream_data, "points")
-	terrain.stream_width = LevelData.num(stream_data, "width", 0.0)
-	terrain.stream_depth = LevelData.num(stream_data, "depth", 0.0)
-	terrain.heights.resize(terrain.columns * terrain.rows)
-	terrain.trodden.resize(terrain.columns * terrain.rows)
-	for row: int in terrain.rows:
-		for column: int in terrain.columns:
-			var point: Vector2 = terrain.origin + Vector2(column, row) * CELL
-			var height: float = noise.get_noise_2dv(point) * 0.6
-			var border: float = minf(
-				minf(column * CELL, (terrain.columns - 1 - column) * CELL),
-				minf(row * CELL, (terrain.rows - 1 - row) * CELL)
-			)
-			var rise: float = 1.0 - clampf(border / edge_width, 0.0, 1.0)
-			height += edge * rise * rise * (0.8 + 0.4 * noise.get_noise_2dv(point * 3.1))
-			for flat: Dictionary in flats:
-				var at: Vector3 = LevelData.vec3(flat, "at")
-				var radius: float = LevelData.num(flat, "radius", 5.0)
-				var distance: float = point.distance_to(Vector2(at.x, at.z))
-				var share: float = 1.0 - smoothstep(radius, radius + 3.0, distance)
-				height = lerpf(height, LevelData.num(flat, "height", 0.0), share)
-			var near_stream: float = terrain._stream_distance(point)
-			if terrain.stream_width > 0.0:
-				var carve: float = (
-					1.0
-					- smoothstep(
-						terrain.stream_width * 0.5, terrain.stream_width * 0.5 + 2.0, near_stream
-					)
-				)
-				height = lerpf(height, -terrain.stream_depth, carve)
-			var path_share: float = 0.0
-			for path: PackedVector3Array in paths:
-				var distance_to_path: float = _polyline_distance(path, point)
-				path_share = maxf(path_share, 1.0 - smoothstep(0.8, 2.2, distance_to_path))
-			terrain.heights[row * terrain.columns + column] = height
-			terrain.trodden[row * terrain.columns + column] = path_share
+			terrain._path(LevelData.points({"p": raw}, "p"))
 	return terrain
 
 
@@ -143,10 +130,120 @@ func build_body() -> StaticBody3D:
 	return body
 
 
-func _stream_distance(point: Vector2) -> float:
-	if stream.size() < 2:
-		return INF
-	return _polyline_distance(stream, point)
+## Snow noise everywhere and the hills that rise at the border.
+func _base(data: Dictionary) -> void:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.seed = int(LevelData.num(data, "seed", 1.0))
+	noise.frequency = 0.035
+	noise.fractal_octaves = 3
+	var edge: float = LevelData.num(data, "edge", 6.0)
+	var edge_width: float = LevelData.num(data, "edge_width", 14.0)
+	for row: int in rows:
+		for column: int in columns:
+			var point: Vector2 = _point(column, row)
+			var height: float = noise.get_noise_2dv(point) * 0.6
+			var border: float = minf(
+				minf(column * CELL, (columns - 1 - column) * CELL),
+				minf(row * CELL, (rows - 1 - row) * CELL)
+			)
+			var rise: float = 1.0 - clampf(border / edge_width, 0.0, 1.0)
+			height += edge * rise * rise * (0.8 + 0.4 * noise.get_noise_2dv(point * 3.1))
+			heights[row * columns + column] = height
+
+
+## A round rise with a smooth (cosine) shoulder: a hill top at the given height above the
+## ground around it.
+func _hill(hill: Dictionary) -> void:
+	var at: Vector3 = LevelData.vec3(hill, "at")
+	var radius: float = LevelData.num(hill, "radius", 10.0)
+	var height: float = LevelData.num(hill, "height", 2.0)
+	var centre: Vector2 = Vector2(at.x, at.z)
+	for index: int in _cells_near(centre, centre, radius):
+		var distance: float = _point_of(index).distance_to(centre)
+		if distance < radius:
+			heights[index] += height * (0.5 + 0.5 * cos(PI * distance / radius))
+
+
+## Snow blown against a wall or fence: a long ridge from one point to another, highest on
+## its line and falling off over its width.
+func _drift(drift: Dictionary) -> void:
+	var a3: Vector3 = LevelData.vec3(drift, "from")
+	var b3: Vector3 = LevelData.vec3(drift, "to")
+	var a: Vector2 = Vector2(a3.x, a3.z)
+	var b: Vector2 = Vector2(b3.x, b3.z)
+	var width: float = LevelData.num(drift, "width", 2.0)
+	var height: float = LevelData.num(drift, "height", 0.6)
+	for index: int in _cells_near(a, b, width):
+		var point: Vector2 = _point_of(index)
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(point, a, b)
+		var across: float = closest.distance_to(point) / width
+		if across >= 1.0:
+			continue
+		var along: float = (closest - a).length() / maxf(0.001, (b - a).length())
+		var ends: float = smoothstep(0.0, 0.2, along) * (1.0 - smoothstep(0.8, 1.0, along))
+		heights[index] += height * (1.0 - across * across) * ends
+
+
+func _flat(flat: Dictionary) -> void:
+	var at: Vector3 = LevelData.vec3(flat, "at")
+	var radius: float = LevelData.num(flat, "radius", 5.0)
+	var level: float = LevelData.num(flat, "height", 0.0)
+	var centre: Vector2 = Vector2(at.x, at.z)
+	for index: int in _cells_near(centre, centre, radius + FLAT_BLEND):
+		var distance: float = _point_of(index).distance_to(centre)
+		var share: float = 1.0 - smoothstep(radius, radius + FLAT_BLEND, distance)
+		heights[index] = lerpf(heights[index], level, share)
+
+
+## Lowers the ground into the bed once per cell, however many segments reach it.
+func _carve(bed: StreamBed) -> void:
+	var reach: float = bed.width * 0.5 + 2.0
+	var done: Dictionary[int, bool] = {}
+	for segment: int in bed.points.size() - 1:
+		var a: Vector2 = Vector2(bed.points[segment].x, bed.points[segment].z)
+		var b: Vector2 = Vector2(bed.points[segment + 1].x, bed.points[segment + 1].z)
+		for index: int in _cells_near(a, b, reach):
+			if done.has(index):
+				continue
+			done[index] = true
+			var distance: float = _polyline_distance(bed.points, _point_of(index))
+			var carve: float = 1.0 - smoothstep(bed.width * 0.5, reach, distance)
+			heights[index] = lerpf(heights[index], -bed.depth, carve)
+
+
+func _path(path: PackedVector3Array) -> void:
+	for segment: int in path.size() - 1:
+		var a: Vector2 = Vector2(path[segment].x, path[segment].z)
+		var b: Vector2 = Vector2(path[segment + 1].x, path[segment + 1].z)
+		for index: int in _cells_near(a, b, PATH_OUTER):
+			var point: Vector2 = _point_of(index)
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(point, a, b)
+			var share: float = 1.0 - smoothstep(PATH_INNER, PATH_OUTER, closest.distance_to(point))
+			trodden[index] = maxf(trodden[index], share)
+
+
+## Indices of the grid cells inside the box around a segment, grown by a reach.
+func _cells_near(a: Vector2, b: Vector2, reach: float) -> PackedInt32Array:
+	var low: Vector2 = Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2.ONE * reach - origin
+	var high: Vector2 = Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2.ONE * reach - origin
+	var first_column: int = clampi(floori(low.x / CELL), 0, columns - 1)
+	var last_column: int = clampi(ceili(high.x / CELL), 0, columns - 1)
+	var first_row: int = clampi(floori(low.y / CELL), 0, rows - 1)
+	var last_row: int = clampi(ceili(high.y / CELL), 0, rows - 1)
+	var result: PackedInt32Array = PackedInt32Array()
+	for row: int in range(first_row, last_row + 1):
+		for column: int in range(first_column, last_column + 1):
+			result.append(row * columns + column)
+	return result
+
+
+func _point(column: int, row: int) -> Vector2:
+	return origin + Vector2(column, row) * CELL
+
+
+func _point_of(index: int) -> Vector2:
+	var column: int = index % columns
+	return _point(column, floori(float(index - column) / float(columns) + 0.5))
 
 
 static func _polyline_distance(line: PackedVector3Array, point: Vector2) -> float:

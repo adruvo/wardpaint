@@ -57,15 +57,12 @@ static func make(def: PickupDef) -> Node3D:
 					Vector3(-0.12 + index * 0.08, 0.14, 0),
 					Vector3.ZERO
 				)
-		&"iron_key":
-			_add(root, _box(Vector3(0.05, 0.42, 0.05)), &"iron", Vector3.ZERO, Vector3.ZERO)
-			_add(root, _cylinder(0.1, 0.04), &"iron", Vector3(0, 0.25, 0), Vector3(PI * 0.5, 0, 0))
+		&"iron_key", &"mill_key", &"chapel_key":
+			var metal: StringName = &"iron" if def.id == &"iron_key" else &"brass"
+			_add(root, _box(Vector3(0.05, 0.42, 0.05)), metal, Vector3.ZERO, Vector3.ZERO)
+			_add(root, _cylinder(0.1, 0.04), metal, Vector3(0, 0.25, 0), Vector3(PI * 0.5, 0, 0))
 			_add(
-				root,
-				_box(Vector3(0.14, 0.06, 0.04)),
-				&"iron",
-				Vector3(0.07, -0.16, 0),
-				Vector3.ZERO
+				root, _box(Vector3(0.14, 0.06, 0.04)), metal, Vector3(0.07, -0.16, 0), Vector3.ZERO
 			)
 		&"sketch":
 			_add(root, _box(Vector3(0.42, 0.02, 0.3)), &"paper", Vector3.ZERO, Vector3(0.5, 0, 0.1))

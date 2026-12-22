@@ -1,8 +1,9 @@
 class_name LevelBuilder
 extends RefCounted
 ## Turns a level layout into a LevelWorld: terrain, ice, houses with their ornaments and
-## doors, fences, forests, props, lanterns, pickups, boards, trigger zones, spawn points,
-## the night environment. See content/levels/README.md for the layout fields.
+## doors, fences and gates, forests, props, lanterns and lights, footprint trails, pickups,
+## boards, trigger zones, spawn points, the night environment. See content/levels/README.md
+## for the layout fields.
 
 var pickup_defs: Dictionary[StringName, PickupDef] = {}
 
@@ -25,16 +26,8 @@ func build(data: LevelData) -> LevelWorld:
 	var props: PropBuilder = PropBuilder.new(world.terrain)
 	var village: VillageProps = VillageProps.new(world.terrain)
 	var houses: LogHouseBuilder = LogHouseBuilder.new()
-	var terrain_data: Dictionary = data.section("terrain")
-	var stream: Dictionary = LevelData.dict(terrain_data, "stream")
-	if world.terrain.stream.size() > 1:
-		world.add_child(
-			props.ice(
-				world.terrain.stream,
-				world.terrain.stream_width,
-				LevelData.num(stream, "ice", -0.45)
-			)
-		)
+	for bed: Terrain.StreamBed in world.terrain.streams:
+		world.add_child(props.ice(bed.points, bed.width, bed.ice))
 	for entry: Dictionary in data.items("houses"):
 		var at: Vector3 = LevelData.vec3(entry, "at")
 		var house: Node3D = houses.build(entry, world.terrain.height_at(at.x, at.z))
@@ -48,6 +41,12 @@ func build(data: LevelData) -> LevelWorld:
 		world.add_child(village.build(entry))
 	for entry: Dictionary in data.items("lanterns"):
 		world.add_child(props.lantern(entry))
+	for entry: Dictionary in data.items("lights"):
+		world.add_child(props.light(entry))
+	for entry: Dictionary in data.items("trails"):
+		world.add_child(FootprintTrail.build(entry, world.terrain))
+	for entry: Dictionary in data.items("gates"):
+		_gate(world, props, entry)
 	for entry: Dictionary in data.items("boards"):
 		_board(world, entry)
 	for entry: Dictionary in data.items("pickups"):
@@ -89,6 +88,22 @@ func _door(world: LevelWorld, house: Node3D, entry: Dictionary) -> void:
 	door.position = frame[0] + frame[1] * start
 	door.basis = Basis(frame[1], Vector3.UP, frame[2])
 	house.add_child(door)
+	world.doors[door.door_id] = door
+
+
+## A plank gate between two posts in a fence line; with a key it is locked.
+func _gate(world: LevelWorld, props: PropBuilder, entry: Dictionary) -> void:
+	var gate: Node3D = props.gate_posts(entry)
+	world.add_child(gate)
+	var width: float = LevelData.num(entry, "width", 2.4)
+	var door: DoorNode = DoorNode.new()
+	door.door_id = StringName(LevelData.text(entry, "id"))
+	door.name = String(door.door_id)
+	door.key = StringName(LevelData.text(entry, "key"))
+	door.width = width
+	door.height = LevelData.num(entry, "height", 1.9)
+	door.position = Vector3(-width * 0.5, 0.0, 0.0)
+	gate.add_child(door)
 	world.doors[door.door_id] = door
 
 

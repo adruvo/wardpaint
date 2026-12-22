@@ -8,7 +8,9 @@ without playing it:
 tools\level_preview.cmd res://content/levels/last_lantern.json [quality]
 ```
 
-It writes stills of fixed views to `out/level/<id>/`. All positions are metres; a point is
+It writes stills of the layout's `views` to `out/level/<id>/`. A map from above (houses,
+fences, paths, lanterns, pickups, zones, spawn markers and the bot route) comes from
+`python tools/level_map.py content/levels/last_lantern.json`. All positions are metres; a point is
 `[x, z]` on the ground (height comes from the terrain) or `[x, y, z]`. Yaw is degrees,
 0 looks to -Z.
 
@@ -16,12 +18,15 @@ It writes stills of fixed views to `out/level/<id>/`. All positions are metres; 
 |---|---|
 | `id`, `name_key` | Level id (saves, records, ghosts) and its translated name |
 | `par_seconds` | Time trial par (gdd "Time trial"): our fastest run rounded up, plus 30 s |
-| `terrain` | `origin`, `size`, `seed`, `edge`, `edge_width`, `flats`, `paths`, `stream` (see `Terrain`) |
+| `terrain` | `origin`, `size`, `seed`, `edge`, `edge_width`, `hills` [{`at`, `radius`, `height`}], `drifts` (snow against walls: {`from`, `to`, `width`, `height`}), `flats`, `paths`, `streams` [{`points`, `width`, `depth`, `ice`}] (see `Terrain`) |
 | `light` | `moon_pitch`, `moon_yaw`, `moon_energy`, `ambient`, `fog`, `volumetric_fog`, `exposure` |
 | `houses` | `id`, `at`, `size` [w, d], `yaw`, `rows` of logs, `seed` and `density` (0 sparse, 1 medium, 2 full) of the ornament layout, `floor`, `lit` windows, `door` {`wall`, `offset`, `width`, optional `leaf` and `key`}, `windows` |
 | `fences` | `id`, `height` (1.0 can be jumped, 1.7 cannot), `points` |
 | `forests` | Fir belts: `from`, `to` (corners of the area), `count`, `seed` |
-| `props` | `id`, `kind` (woodpile, stump, well, cross, haystack, beehive, barrel, bench, bridge, shelter, threshold), `at`, `y`, `yaw`, `length` (bridge) |
+| `props` | `id`, `kind`, `at`, `y`, `yaw`, `seed`; yard kinds (VillageProps): woodpile, stump, well, cross, beehive, barrel, bench, bridge (`length`), shelter, threshold; farm kinds (FarmProps): haystack, tree (`height`), sledge, trough, mill_wheel (`radius`, turns), millstone, effigy; interior kinds (InteriorProps): workbench, shelf, table, bed, sack, bucket, crate, stove, tools, ladder (`height`), straw_heap, planks (`size` [w, d], a floor with skirting) |
+| `lights` | Light pools without a lantern: `id`, `kind` (`glow` omni or `shaft` spot), `at`, `height`, `range`, `energy`, `color`, `fog`; a shaft also `pitch`, `yaw`, `angle` |
+| `trails` | Footprints in the snow: `id`, `kind` (`boots`, `wolf`, `drag` for a bubák), `points`, `seed` |
+| `gates` | Plank gates in fence lines, opened with use: `id` (a door id), `at`, `yaw`, `width`, `height`, `key` |
 | `lanterns` | `id`, `at`, `height`, `kind` (post or hang), `energy`, `range`, `swing`, `shadow`, `lit` |
 | `boards` | Boards the axe breaks: `id`, `at`, `yaw`, `size` |
 | `pickups` | `id` (unique in the level), `pickup` (content/pickups id), `at`, `y`; optional `prompt` + `action` and `start` (an encounter) |
@@ -29,6 +34,7 @@ It writes stills of fixed views to `out/level/<id>/`. All positions are metres; 
 | `spawns` | Player spawns: `start` and one per checkpoint id |
 | `markers` | Named points the encounters spawn creatures at |
 | `encounters` | `id`, `waves` [{`after_left`, `delay`, `spawns` [{`creature`, `marker`, `pack`, `delay`}]}] |
+| `views` | Viewpoints for `tools\level_preview.cmd`: `id`, `at` [x, y, z] (y above the snow), `look` |
 | `bot_route` | The bot's waypoints (docs/testing.md): `to`, `straight`, `jump_at`, `look`, `use`, `ward_at`, `wait` (an encounter), `resume` (a checkpoint id the route continues from) |
 
 `test/unit/level_data_test.gd` checks that everything a layout names exists: pickups,

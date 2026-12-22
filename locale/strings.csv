@@ -62,6 +62,8 @@ PICKUP_AXE,Valaška,Valaška
 PICKUP_SHOTGUN,Hunter's shotgun,Poľovnícka dvojka
 PICKUP_BRUSH,Brush and limewash,Štetec a vápno
 PICKUP_IRON_KEY,Iron key,Železný kľúč
+PICKUP_MILL_KEY,Mill key,Mlynský kľúč
+PICKUP_CHAPEL_KEY,Chapel key,Kľúč od kaplnky
 PICKUP_SKETCH,Lost painter's sketch,Stratená maliarova skica
 CAPTION_AHEAD,ahead,vpredu
 CAPTION_BEHIND,behind,vzadu

@@ -260,6 +260,35 @@ first play, including deaths.
 
 Total: about 4 hours 30 minutes on Shepherd for a first play (see "Length").
 
+### Level 1, The Last Lantern, as built
+
+The layout is `content/levels/last_lantern.json` (map: `python tools/level_map.py
+content/levels/last_lantern.json out/level/map.png`). Ten spaces, each a fight or a breath,
+joined by three key and lock pairs (iron key and lodge, chapel key and mill, mill key and
+upper gate) and five checkpoints (lodge, mill, square, hill, plus the start). The route runs
+south through the lower village, detours west into the graveyard, crosses the mill pond and
+the woodyard, and comes back north up the painted street to the hill above the first yards,
+so the last arena looks down on where the night began.
+
+| # | Space | Beat | Fight (Shepherd) | Quiet, pickups, story |
+|---|---|---|---|---|
+| 1 | The painter's shed and the lane | Teach: look, walk, the axe in the stump, the jump fence | none | Workbench, pots and brushes in the shed; the moon through the door; secret 1 (the pen behind boards, the sketch) |
+| 2 | The keeper's threshold and the gate | Show the ward, then give it | 1 bubák burned by the keeper's sun, 3 at the gate | Keeper's footprints to the threshold, the dead lantern |
+| 3 | Yard and the hunter's lodge | Iron key opens the lodge: the shotgun; checkpoint "lodge" | 2 | Lodge interior with shells laid out; drag marks of straw across the yard |
+| 4 | Bridge and pasture | First wolf pack, then bubáci and a second pack | 8 | Haystacks, beehives, the roof shelter (secret 2) |
+| 5 | Hive lane | Bubáci pour out of the widow's windows, then the orchard, a pack up the lane | 14 | The cooper's lit house, secret 3 (the hive nook behind boards, a lantern hanging where no one walks) |
+| 6 | The graveyard | Bubáci rise between the crosses, wolves from the treeline; the chapel key on the chapel table | 18 | Lit chapel with benches, sheepskin by the altar |
+| 7 | The mill pond | The chapel key opens the mill, checkpoint "mill"; the mill key on the table starts a fight on the ice | 16 | The wheel still turning in the frozen race, wolf tracks across the ice |
+| 8 | The woodyard across the race | Two packs and bubáci among woodpiles and stumps | 18 | Woodcutter's lit house, sledges, the shelter lantern |
+| 9 | The painted street, the square, the baker's end | The village centre: three fights in a row, checkpoint "square" between the first two | 13 + 21 + 10 | Densest ornament of the level, lit windows, the square with well and cross |
+| 10 | The upper gate and the hill | The mill key opens the gate; checkpoint "hill"; the last fight around the keeper's lantern on the hill | 35 | View back over the lodge yard; effigies on the hill that read as bubáci from afar |
+
+Pacing rule: no two fights without a walk of at least 15 s between them, except the
+street, the square and the baker's end, which are the level's crescendo before the last
+breath at the gate. Length is measured by the bot (docs/testing.md): 538 s of bot time, so
+about 14.5 minutes at bot time x 1.6 before a player looks for the three secrets, which the
+bot never does; 16 minutes is the planned first play.
+
 Bosses:
 
 | Boss | Phases | Learnable rule | Ward use |

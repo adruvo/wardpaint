@@ -1,8 +1,9 @@
 class_name VillageProps
 extends RefCounted
-## Small things of a village yard, each from a layout entry {kind, at, yaw}: woodpile,
-## stump, well, crossroad cross, haystack, beehive, barrel, bench, bridge, shelter (a
-## lean-to with a flat roof), threshold stone.
+## Small things of a village, each from a layout entry {kind, at, yaw, y}. The yard kinds
+## live here (woodpile, stump, well, crossroad cross, beehive, barrel, bench, bridge, shelter
+## (a lean-to with a flat roof), threshold stone); FarmProps builds the farm and field kinds
+## and InteriorProps the things inside houses.
 
 var terrain: Terrain
 
@@ -21,11 +22,37 @@ func build(entry: Dictionary) -> Node3D:
 		base_y = LevelData.num(entry, "y", 0.0)
 	root.position = Vector3(at.x, base_y, at.z)
 	root.rotation.y = deg_to_rad(LevelData.num(entry, "yaw", 0.0))
-	var st: SurfaceTool = MeshKit.begin()
-	var extra: SurfaceTool = MeshKit.begin()
-	var extra_material: Material = Materials.plain(&"straw")
-	var size: Vector3 = Vector3.ONE
-	var matter: Matter.Kind = Matter.Kind.WOOD
+	var parts: PropParts = PropParts.new()
+	var known: bool = (
+		_yard(kind, entry, parts)
+		or FarmProps.add(kind, entry, parts)
+		or InteriorProps.add(kind, entry, parts)
+	)
+	if not known:
+		push_error("Unknown prop kind %s" % kind)
+	for mesh: MeshInstance3D in parts.meshes():
+		root.add_child(mesh)
+	for node: Node3D in parts.nodes:
+		root.add_child(node)
+	for body: StaticBody3D in parts.bodies:
+		root.add_child(body)
+	if parts.size == Vector3.ZERO:
+		return root
+	var body: StaticBody3D = StaticBody3D.new()
+	body.set_meta(&"matter", parts.matter)
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = parts.size
+	var collision: CollisionShape3D = CollisionShape3D.new()
+	collision.shape = shape
+	collision.position = Vector3.UP * parts.size.y * 0.5
+	body.add_child(collision)
+	root.add_child(body)
+	return root
+
+
+## The things of a village yard; false when the kind is not one of them.
+static func _yard(kind: String, entry: Dictionary, parts: PropParts) -> bool:
+	var st: SurfaceTool = parts.tool(&"wood")
 	match kind:
 		"woodpile":
 			for row: int in 4:
@@ -35,12 +62,12 @@ func build(entry: Dictionary) -> Node3D:
 					MeshKit.log_piece(
 						st, Vector3(x, y, -0.6), Vector3(x, y, 0.6), 0.14, 0.0, 0.0, 0, Vector3.UP
 					)
-			size = Vector3(2.1, 1.1, 1.2)
+			parts.size = Vector3(2.1, 1.1, 1.2)
 		"stump":
 			MeshKit.log_piece(
 				st, Vector3(0, 0, 0), Vector3(0, 0.55, 0), 0.38, 0.0, 0.0, 0, Vector3.UP
 			)
-			size = Vector3(0.75, 0.55, 0.75)
+			parts.size = Vector3(0.75, 0.55, 0.75)
 		"well":
 			for side: int in 4:
 				var basis: Basis = Basis(Vector3.UP, side * PI * 0.5)
@@ -59,8 +86,9 @@ func build(entry: Dictionary) -> Node3D:
 				MeshKit.box(
 					st, Transform3D(roof, Vector3(0, 2.3, side * 0.35)), Vector3(1.6, 0.06, 0.95)
 				)
-			size = Vector3(1.4, 0.9, 1.4)
+			parts.size = Vector3(1.4, 0.9, 1.4)
 		"cross":
+			var extra: SurfaceTool = parts.tool(&"limewash")
 			MeshKit.box(
 				st, Transform3D(Basis.IDENTITY, Vector3(0, 1.3, 0)), Vector3(0.16, 2.6, 0.16)
 			)
@@ -77,14 +105,9 @@ func build(entry: Dictionary) -> Node3D:
 				Transform3D(Basis.IDENTITY, Vector3(0, 1.95, 0.08)),
 				Vector3(0.84, 0.05, 0.02)
 			)
-			extra_material = Materials.plain(&"limewash")
-			size = Vector3(0.3, 2.6, 0.3)
-		"haystack":
-			_cone(extra, 0.0, 3.2, 1.6, 12)
-			MeshKit.box(st, Transform3D(Basis.IDENTITY, Vector3(0, 1.8, 0)), Vector3(0.1, 3.6, 0.1))
-			size = Vector3(2.4, 2.2, 2.4)
-			matter = Matter.Kind.STRAW
+			parts.size = Vector3(0.3, 2.6, 0.3)
 		"beehive":
+			var extra: SurfaceTool = parts.tool(&"limewash")
 			MeshKit.log_piece(
 				st, Vector3(0, 0.55, -0.1), Vector3(0, 1.15, -0.1), 0.3, 0.0, 0.0, 0, Vector3.UP
 			)
@@ -96,9 +119,9 @@ func build(entry: Dictionary) -> Node3D:
 				Transform3D(Basis.IDENTITY, Vector3(0, 0.85, 0.205)),
 				Vector3(0.36, 0.36, 0.02)
 			)
-			extra_material = Materials.plain(&"limewash")
-			size = Vector3(0.6, 1.2, 0.6)
+			parts.size = Vector3(0.6, 1.2, 0.6)
 		"barrel":
+			var extra: SurfaceTool = parts.tool(&"iron")
 			MeshKit.log_piece(
 				st, Vector3(0, 0, 0), Vector3(0, 0.9, 0), 0.32, 0.0, 0.0, 0, Vector3.UP
 			)
@@ -113,8 +136,7 @@ func build(entry: Dictionary) -> Node3D:
 					0,
 					Vector3.UP
 				)
-			extra_material = Materials.plain(&"iron")
-			size = Vector3(0.64, 0.9, 0.64)
+			parts.size = Vector3(0.64, 0.9, 0.64)
 		"bench":
 			MeshKit.box(
 				st, Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)), Vector3(1.8, 0.08, 0.36)
@@ -123,7 +145,7 @@ func build(entry: Dictionary) -> Node3D:
 				MeshKit.box(
 					st, Transform3D(Basis.IDENTITY, Vector3(x, 0.22, 0)), Vector3(0.08, 0.44, 0.3)
 				)
-			size = Vector3(1.8, 0.5, 0.4)
+			parts.size = Vector3(1.8, 0.5, 0.4)
 		"bridge":
 			var span: float = LevelData.num(entry, "length", 8.0)
 			for index: int in int(span / 0.3):
@@ -141,8 +163,8 @@ func build(entry: Dictionary) -> Node3D:
 						Transform3D(Basis.IDENTITY, Vector3(x, 0.4, z)),
 						Vector3(0.12, 0.9, 0.12)
 					)
-			root.add_child(_rails(span))
-			size = Vector3(2.4, 0.1, span)
+			parts.bodies.append(_rails(span))
+			parts.size = Vector3(2.4, 0.1, span)
 		"shelter":
 			MeshKit.box(
 				st, Transform3D(Basis.IDENTITY, Vector3(0, 2.0, 0)), Vector3(4.0, 0.14, 3.0)
@@ -155,37 +177,26 @@ func build(entry: Dictionary) -> Node3D:
 					Transform3D(Basis.IDENTITY, Vector3(corner.x, 1.0, corner.y)),
 					Vector3(0.14, 2.0, 0.14)
 				)
-			root.add_child(_slab(Vector3(4.0, 0.14, 3.0), Vector3(0, 2.0, 0)))
+			parts.bodies.append(_slab(Vector3(4.0, 0.14, 3.0), Vector3(0, 2.0, 0)))
 			for corner: Vector2 in [
 				Vector2(-1.8, -1.3), Vector2(1.8, -1.3), Vector2(-1.8, 1.3), Vector2(1.8, 1.3)
 			]:
-				root.add_child(_slab(Vector3(0.16, 2.0, 0.16), Vector3(corner.x, 1.0, corner.y)))
-			size = Vector3.ZERO
+				parts.bodies.append(
+					_slab(Vector3(0.16, 2.0, 0.16), Vector3(corner.x, 1.0, corner.y))
+				)
+			parts.size = Vector3.ZERO
 		"threshold":
+			var extra: SurfaceTool = parts.tool(&"stone")
 			MeshKit.box(
 				extra,
 				Transform3D(Basis(Vector3.UP, 0.04), Vector3(0, 0.06, 0)),
 				Vector3(1.5, 0.12, 0.7)
 			)
-			extra_material = Materials.plain(&"stone")
-			size = Vector3(1.5, 0.12, 0.7)
-			matter = Matter.Kind.STONE
+			parts.size = Vector3(1.5, 0.12, 0.7)
+			parts.matter = Matter.Kind.STONE
 		_:
-			push_error("Unknown prop kind %s" % kind)
-	_mesh(root, st, Materials.wood(&"snowy"))
-	_mesh(root, extra, extra_material)
-	if size == Vector3.ZERO:
-		return root
-	var body: StaticBody3D = StaticBody3D.new()
-	body.set_meta(&"matter", matter)
-	var shape: BoxShape3D = BoxShape3D.new()
-	shape.size = size
-	var collision: CollisionShape3D = CollisionShape3D.new()
-	collision.shape = shape
-	collision.position = Vector3.UP * size.y * 0.5
-	body.add_child(collision)
-	root.add_child(body)
-	return root
+			return false
+	return true
 
 
 ## The two hand rails of a bridge as colliders, so nobody falls off by accident.
@@ -212,22 +223,3 @@ static func _slab(size: Vector3, at: Vector3) -> StaticBody3D:
 	collision.position = at
 	body.add_child(collision)
 	return body
-
-
-static func _mesh(root: Node3D, st: SurfaceTool, material: Material) -> void:
-	var mesh: ArrayMesh = MeshKit.finish(st, material)
-	if mesh.get_surface_count() == 0:
-		return
-	var instance: MeshInstance3D = MeshInstance3D.new()
-	instance.mesh = mesh
-	root.add_child(instance)
-
-
-static func _cone(st: SurfaceTool, bottom: float, top: float, radius: float, sides: int) -> void:
-	for index: int in sides:
-		var a: float = TAU * index / sides
-		var b: float = TAU * (index + 1) / sides
-		var pa: Vector3 = Vector3(cos(a) * radius, bottom, sin(a) * radius)
-		var pb: Vector3 = Vector3(cos(b) * radius, bottom, sin(b) * radius)
-		var uvs: Array[Vector2] = [Vector2(0.5, 0), Vector2(1, 1), Vector2(0, 1)]
-		MeshKit.triangle(st, [Vector3(0, top, 0), pb, pa], uvs, 0, 0.0)

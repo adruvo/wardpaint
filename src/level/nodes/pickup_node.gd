@@ -40,9 +40,8 @@ func _ready() -> void:
 	add_child(_visual)
 	var ring: Decal = Decal.new()
 	ring.texture_albedo = RING
-	ring.modulate = Color(1.0, 0.82, 0.55, 0.55)
-	ring.emission_energy = 1.0
-	ring.texture_emission = RING
+	# Albedo only: an emission texture would light the ring's whole square, not its shape.
+	ring.modulate = Color(1.0, 0.86, 0.6, 0.8)
 	ring.size = Vector3(1.3, 0.6, 1.3)
 	add_child(ring)
 	var glow: OmniLight3D = OmniLight3D.new()

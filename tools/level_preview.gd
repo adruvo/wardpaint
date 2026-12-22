@@ -52,7 +52,10 @@ func _ready() -> void:
 func _run() -> void:
 	var folder: String = "%s/%s" % [OUT_ROOT, _world.data.id]
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(folder))
-	for view: Dictionary in DEFAULT_VIEWS:
+	var views: Array[Dictionary] = _world.data.items("views")
+	if views.is_empty():
+		views = DEFAULT_VIEWS
+	for view: Dictionary in views:
 		var at: Vector3 = LevelData.vec3(view, "at")
 		var look: Vector3 = LevelData.vec3(view, "look")
 		at.y += _world.terrain.height_at(at.x, at.z)
