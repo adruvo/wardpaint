@@ -1,16 +1,22 @@
 class_name CreatureView
 extends Node3D
-## The look of one creature: its model and clips, a white flash on hits, fire while it
-## burns, eyes that glow warm during a wind-up (art bible: warm means about to hurt), and
-## a death that is a material event (straw burns, fur smokes) instead of a body.
+## The look of one creature: its model and clips, a short warm glint where a hit lands,
+## fire while it burns, eyes that glow warm during a wind-up (art bible: warm means about
+## to hurt), and a death that is a material event (straw burns, fur smokes) instead of a
+## body: the body is gone a fraction of a second after the burst starts.
 
 const BLEND: float = 0.12
 const LOOPS: Array[StringName] = [&"idle", &"move", &"run", &"burn"]
 const OVERLAY: Shader = preload("res://assets/shaders/creature_overlay.gdshader")
 const EYES_COLD: Color = Color(0.75, 0.86, 1.0)
 const EYES_WARM: Color = Color(1.0, 0.55, 0.18)
-const DEATH_HIDE_AT: float = 0.55
-const DEATH_SHRINK: float = 0.3
+## Eyes glow but stay inside the tone mapper: two cold points, not white squares.
+const EYES_COLD_ENERGY: float = 1.1
+const EYES_WARM_ENERGY: float = 3.5
+const DEATH_HIDE_AT: float = 0.1
+const DEATH_SHRINK: float = 0.18
+## How long the glint of a hit lasts.
+const FLASH_SECONDS: float = 0.09
 
 var def: CreatureDef
 var state: CreatureState
@@ -62,8 +68,17 @@ func animate(clip: StringName, speed: float) -> void:
 		_player.speed_scale = 1.0
 
 
-func hit_flash(amount: float) -> void:
+## A glint round the point that was hit (world space).
+func hit_flash(amount: float, point: Vector3) -> void:
 	_flash = maxf(_flash, clampf(amount, 0.35, 1.0))
+	_overlay.set_shader_parameter(&"hit_point", point)
+
+
+## A hit the rules report without a point (a burn, a push): glints at the body's core,
+## unless a weapon's glint is already showing.
+func hurt_flash() -> void:
+	if _flash <= 0.0:
+		hit_flash(0.6, state.core())
 
 
 func set_warm_eyes(on: bool) -> void:
@@ -87,13 +102,13 @@ func is_hidden_by_burst() -> bool:
 
 
 func _process(delta: float) -> void:
-	_flash = move_toward(_flash, 0.0, delta * 6.0)
+	_flash = move_toward(_flash, 0.0, delta / FLASH_SECONDS)
 	var burning: float = 1.0 if state.is_burning() or _died_burning else 0.0
 	_overlay.set_shader_parameter(&"flash", _flash)
 	_overlay.set_shader_parameter(&"burn", burning)
 	for material: StandardMaterial3D in _eyes:
 		material.emission = EYES_COLD.lerp(EYES_WARM, _warm)
-		material.emission_energy_multiplier = lerpf(2.5, 6.0, _warm)
+		material.emission_energy_multiplier = lerpf(EYES_COLD_ENERGY, EYES_WARM_ENERGY, _warm)
 	if dying >= 0.0:
 		dying += delta
 		var shrink: float = clampf((dying - DEATH_HIDE_AT) / DEATH_SHRINK, 0.0, 1.0)

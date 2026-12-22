@@ -35,11 +35,6 @@ static func plain(kind: StringName) -> Material:
 			material.albedo_color = Color("26262a")
 			material.metallic = 0.7
 			material.roughness = 0.55
-		&"lantern_glass":
-			material.albedo_color = Color("ffcf8a")
-			material.emission_enabled = true
-			material.emission = Color("ffb35c")
-			material.emission_energy_multiplier = 3.0
 		&"lantern_dead":
 			material.albedo_color = Color("1a1c22")
 			material.roughness = 0.3

@@ -81,16 +81,23 @@ func lantern(entry: Dictionary) -> Node3D:
 		return node
 	var root: Node3D = Node3D.new()
 	root.name = node.name + "Post"
+	# A round post with a plate on top; the lantern stands on the plate.
+	var seat: float = hang + 0.1 + LanternMesh.FOOT
 	var st: SurfaceTool = MeshKit.begin()
-	MeshKit.box(
+	MeshKit.log_piece(
 		st,
-		Transform3D(Basis.IDENTITY, ground + Vector3.UP * (hang * 0.5 + 0.1)),
-		Vector3(0.14, hang + 0.2, 0.14)
+		ground - Vector3.UP * 0.2,
+		ground + Vector3.UP * (seat - 0.05),
+		0.065,
+		0.0,
+		0.0,
+		0,
+		Vector3.ZERO
 	)
 	MeshKit.box(
 		st,
-		Transform3D(Basis.IDENTITY, ground + Vector3(0.0, hang + 0.15, 0.0)),
-		Vector3(0.1, 0.1, 0.1)
+		Transform3D(Basis.IDENTITY, ground + Vector3.UP * (seat - 0.025)),
+		Vector3(0.22, 0.05, 0.22)
 	)
 	var post: MeshInstance3D = MeshInstance3D.new()
 	post.mesh = MeshKit.finish(st, Materials.wood(&"snowy"))

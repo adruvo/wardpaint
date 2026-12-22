@@ -44,6 +44,8 @@ func build(entry: Dictionary, ground_y: float) -> Node3D:
 		int(LevelData.num(entry, "density", 1.0)) as OrnamentLayout.Density
 	)
 	var openings: Array[Array] = _openings(entry, width, depth)
+	var style: OrnamentStyle = OrnamentStyle.pick(seed_value)
+	var front: int = int(LevelData.num(LevelData.dict(entry, "door"), "wall", -1.0))
 	var walls_layout: Array = []
 	var st: SurfaceTool = MeshKit.begin()
 	for wall: int in 4:
@@ -51,18 +53,23 @@ func build(entry: Dictionary, ground_y: float) -> Node3D:
 		_logs(st, wall, width, depth, rows, openings[wall])
 		var rects: Array[Rect2] = []
 		rects.assign(openings[wall])
+		# The door wall faces the path and its lanterns: it is the painter's showpiece.
+		var painted: OrnamentLayout.Density = density
+		if wall == front:
+			painted = mini(density + 1, OrnamentLayout.Density.FULL) as OrnamentLayout.Density
 		walls_layout.append(
-			OrnamentLayout.wall(length, height, rects, density, seed_value * 7 + wall)
+			OrnamentLayout.wall(length, height, rects, painted, seed_value * 7 + wall, style)
 		)
 	var rise: float = depth * 0.5 * tan(deg_to_rad(ROOF_PITCH))
 	_gables(st, width, depth, height, rise)
-	walls_layout.append(OrnamentLayout.gable(depth, rise, seed_value * 13))
-	walls_layout.append(OrnamentLayout.gable(depth, rise, seed_value * 17))
+	for salt: int in [2, 1]:
+		walls_layout.append(
+			OrnamentLayout.gable(depth, rise, density, seed_value * 2 + salt, style)
+		)
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = WALL_SHADER
-	material.set_shader_parameter(
-		&"placements", OrnamentTexture.build(walls_layout, cells, seed_value)
-	)
+	material.set_shader_parameter(&"placements", OrnamentTexture.build(walls_layout, cells))
+	material.set_shader_parameter(&"max_placements", OrnamentLayout.MAX_PLACEMENTS)
 	material.set_shader_parameter(&"house_seed", float(seed_value % 31))
 	material.set_shader_parameter(&"weathering", LevelData.num(entry, "weathering", 0.35))
 	var walls: MeshInstance3D = MeshInstance3D.new()

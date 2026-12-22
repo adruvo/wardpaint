@@ -13,10 +13,19 @@
 		{"id": "spiral", "cell": 8, "kind": "motif", "ward": false},
 		{"id": "rosette_small", "cell": 9, "kind": "motif", "ward": false},
 		{"id": "diamond", "cell": 10, "kind": "motif", "ward": false},
+		{"id": "rosette_eight", "cell": 11, "kind": "motif", "ward": false},
+		{"id": "tulip", "cell": 12, "kind": "motif", "ward": false},
 		{"id": "teeth", "cell": 16, "kind": "band", "ward": false},
 		{"id": "zigzag", "cell": 17, "kind": "band", "ward": false},
 		{"id": "dots", "cell": 18, "kind": "band", "ward": false},
 		{"id": "diamond_chain", "cell": 19, "kind": "band", "ward": false},
-		{"id": "double_zigzag", "cell": 20, "kind": "band", "ward": false}
+		{"id": "double_zigzag", "cell": 20, "kind": "band", "ward": false},
+		{"id": "rosette_row", "cell": 21, "kind": "band", "ward": false},
+		{"id": "heart_row", "cell": 22, "kind": "band", "ward": false},
+		{"id": "cross_row", "cell": 23, "kind": "band", "ward": false},
+		{"id": "sprig_row", "cell": 24, "kind": "band", "ward": false},
+		{"id": "star_row", "cell": 25, "kind": "band", "ward": false},
+		{"id": "hook_row", "cell": 26, "kind": "band", "ward": false},
+		{"id": "comb", "cell": 27, "kind": "band", "ward": false}
 	]
 }

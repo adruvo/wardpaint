@@ -16,11 +16,32 @@ enum Kind {
 	FIRE,
 	FLAME_LICKS,
 	SNOW_FALL,
+	STRAW_SMOKE,
 }
+
+## How a burst is shaded: lit by the scene, tinted (unshaded, so backlit straw stays
+## straw-gold instead of turning into black shapes against the sky) or glowing (additive).
+enum Look { LIT, TINT, GLOW }
+
+## The kinds ImpactEffects keeps pools of: one-shot bursts (fire and snowfall are steady).
+const BURSTS: Array[Kind] = [
+	Kind.SNOW_PUFF,
+	Kind.SPLINTERS,
+	Kind.STRAW_BURST,
+	Kind.FUR_TUFT,
+	Kind.EMBERS,
+	Kind.STRAW_DEATH,
+	Kind.FUR_DEATH,
+	Kind.MUZZLE_SMOKE,
+	Kind.STRAW_SMOKE,
+]
 
 const FX: String = "res://assets/textures/fx/"
 const SNOW: Color = Color("dce6f2")
-const STRAW: Color = Color("d8b46a")
+## Straw as it reads at night: the gold of the art bible's straw, a little darker, because
+## tinted particles ignore the moonlight that darkens everything else.
+const STRAW_SHADE: Color = Color("b8924e")
+const STRAW_SMOKE_COLOR: Color = Color(0.42, 0.38, 0.33, 0.5)
 const FUR: Color = Color("6e6258")
 const FROST: Color = Color("cfe2ff")
 const WOOD: Color = Color("6b4a32")
@@ -36,13 +57,23 @@ static func make(kind: Kind) -> GPUParticles3D:
 		Kind.SPLINTERS:
 			return _burst(9, 0.6, "splinter.png", WOOD, 0.12, 5.5, 14.0, 0.0)
 		Kind.STRAW_BURST:
-			return _burst(16, 0.8, "straw.png", STRAW, 0.22, 4.5, 9.0, 0.0)
+			return _burst(14, 0.55, "straw_strand.png", STRAW_SHADE, 0.1, 3.5, 9.0, -0.3, Look.TINT)
 		Kind.FUR_TUFT:
 			return _burst(12, 0.7, "fur.png", FUR.lerp(FROST, 0.3), 0.18, 3.5, 6.0, 0.0)
 		Kind.EMBERS:
-			return _burst(14, 0.9, "soft_dot.png", EMBER, 0.05, 3.0, -1.5, 0.0, true)
+			return _burst(14, 0.9, "soft_dot.png", EMBER, 0.05, 3.0, -1.5, 0.0, Look.GLOW)
 		Kind.STRAW_DEATH:
-			return _burst(70, 1.4, "straw.png", STRAW, 0.32, 6.0, 7.0, 0.0)
+			var straw: GPUParticles3D = _burst(
+				56, 0.9, "straw_strand.png", STRAW_SHADE, 0.12, 3.2, 8.0, -0.6, Look.TINT
+			)
+			var process: ParticleProcessMaterial = straw.process_material
+			process.spread = 85.0
+			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			process.emission_sphere_radius = 0.35
+			process.color_ramp = _burn_ramp()
+			return straw
+		Kind.STRAW_SMOKE:
+			return _burst(8, 1.0, "smoke.png", STRAW_SMOKE_COLOR, 0.55, 0.7, -0.5, 0.8)
 		Kind.FUR_DEATH:
 			return _burst(40, 1.6, "smoke.png", Color(0.16, 0.15, 0.17, 0.85), 0.9, 1.6, -0.6, 0.6)
 		Kind.MUZZLE_SMOKE:
@@ -67,7 +98,7 @@ static func _burst(
 	speed: float,
 	gravity: float,
 	growth: float,
-	glow: bool = false
+	look: Look = Look.LIT
 ) -> GPUParticles3D:
 	var particles: GPUParticles3D = GPUParticles3D.new()
 	particles.amount = count
@@ -94,7 +125,7 @@ static func _burst(
 	process.scale_curve = _grow_curve(growth)
 	process.color_ramp = _fade_ramp(color)
 	particles.process_material = process
-	particles.draw_pass_1 = _quad(size, texture, glow)
+	particles.draw_pass_1 = _quad(size, texture, look)
 	return particles
 
 
@@ -173,11 +204,11 @@ static func _snowfall(count: int, width: float) -> GPUParticles3D:
 	process.scale_max = 1.0
 	process.color = Color(SNOW, 0.85)
 	particles.process_material = process
-	particles.draw_pass_1 = _quad(0.035, "soft_dot.png", false)
+	particles.draw_pass_1 = _quad(0.035, "soft_dot.png", Look.LIT)
 	return particles
 
 
-static func _quad(size: float, texture: String, glow: bool) -> QuadMesh:
+static func _quad(size: float, texture: String, look: Look) -> QuadMesh:
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(size, size)
 	var material: StandardMaterial3D = StandardMaterial3D.new()
@@ -185,14 +216,29 @@ static func _quad(size: float, texture: String, glow: bool) -> QuadMesh:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.vertex_color_use_as_albedo = true
 	material.albedo_texture = load(FX + texture)
-	if glow:
-		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.albedo_color = Color(3.0, 2.0, 1.2)
-	else:
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	match look:
+		Look.GLOW:
+			material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.albedo_color = Color(3.0, 2.0, 1.2)
+		Look.TINT:
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		Look.LIT:
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 	quad.material = material
 	return quad
+
+
+## Straw that catches: gold, then glowing ember orange, then gone.
+static func _burn_ramp() -> GradientTexture1D:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, STRAW_SHADE)
+	gradient.set_color(1, Color(EMBER, 0.0))
+	gradient.add_point(0.35, Color("a37a3c"))
+	gradient.add_point(0.7, Color(EMBER, 0.9))
+	var texture: GradientTexture1D = GradientTexture1D.new()
+	texture.gradient = gradient
+	return texture
 
 
 static func _fade_ramp(color: Color) -> GradientTexture1D:

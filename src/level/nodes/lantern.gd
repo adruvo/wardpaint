@@ -1,9 +1,17 @@
 class_name Lantern
 extends Node3D
-## A lantern on a post or a hook: iron frame, warm glass and a real light with a soft
-## flicker (art bible "Lighting"). A hanging lantern can swing. A dead lantern is dark.
+## A lantern on a post or a hook: a hexagonal iron cage (LanternMesh), glass that shows its
+## candle and flame, and a real light with a soft flicker (art bible "Lighting"). A hanging
+## lantern can swing. A dead lantern is dark glass round a burnt-out candle.
 
 const COLOR: Color = Color("ffb35c")
+const GLASS_SHADER: Shader = preload("res://assets/shaders/lantern_glass.gdshader")
+## Where the flame burns, in lantern space (LanternMesh): the light sits there.
+const FLAME: Vector3 = Vector3(0.0, -0.33, 0.0)
+
+static var _cage_mesh: ArrayMesh
+static var _glass_mesh: ArrayMesh
+static var _glass_material: ShaderMaterial
 
 var lit: bool = true
 var energy: float = 2.2
@@ -22,23 +30,17 @@ func _ready() -> void:
 	_seed = float(hash(name) % 1000) * 0.37
 	_body = Node3D.new()
 	add_child(_body)
-	var frame: SurfaceTool = MeshKit.begin()
-	MeshKit.box(frame, Transform3D(Basis.IDENTITY, Vector3(0, -0.12, 0)), Vector3(0.24, 0.03, 0.24))
-	MeshKit.box(frame, Transform3D(Basis.IDENTITY, Vector3(0, -0.5, 0)), Vector3(0.26, 0.04, 0.26))
-	for corner: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
-		var at: Vector3 = Vector3(corner.x * 0.11, -0.31, corner.y * 0.11)
-		MeshKit.box(frame, Transform3D(Basis.IDENTITY, at), Vector3(0.025, 0.38, 0.025))
-	MeshKit.box(frame, Transform3D(Basis.IDENTITY, Vector3(0, -0.06, 0)), Vector3(0.03, 0.12, 0.03))
-	var frame_mesh: MeshInstance3D = MeshInstance3D.new()
-	frame_mesh.mesh = MeshKit.finish(frame, Materials.plain(&"iron"))
-	_body.add_child(frame_mesh)
+	var cage: MeshInstance3D = MeshInstance3D.new()
+	cage.mesh = _cage()
+	_body.add_child(cage)
 	var glass: MeshInstance3D = MeshInstance3D.new()
-	var glass_mesh: BoxMesh = BoxMesh.new()
-	glass_mesh.size = Vector3(0.2, 0.34, 0.2)
-	glass.mesh = glass_mesh
-	glass.position = Vector3(0, -0.31, 0)
-	glass.material_override = Materials.plain(&"lantern_glass" if lit else &"lantern_dead")
+	glass.mesh = _glass()
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if lit:
+		glass.material_override = _glass_shader()
+		glass.set_instance_shader_parameter(&"flicker_seed", _seed)
+	else:
+		glass.material_override = Materials.plain(&"lantern_dead")
 	_body.add_child(glass)
 	if lit:
 		_light = OmniLight3D.new()
@@ -50,7 +52,7 @@ func _ready() -> void:
 		_light.distance_fade_enabled = true
 		_light.distance_fade_begin = 45.0
 		_light.distance_fade_length = 15.0
-		_light.position = Vector3(0, -0.31, 0)
+		_light.position = FLAME
 		_body.add_child(_light)
 
 
@@ -64,3 +66,22 @@ func _process(delta: float) -> void:
 			0.9 + 0.06 * sin(_time * 7.3 + _seed) + 0.04 * sin(_time * 17.9 + _seed * 2.0)
 		)
 		_light.light_energy = energy * flicker
+
+
+static func _cage() -> ArrayMesh:
+	if _cage_mesh == null:
+		_cage_mesh = MeshKit.finish(LanternMesh.cage(), Materials.plain(&"iron"))
+	return _cage_mesh
+
+
+static func _glass() -> ArrayMesh:
+	if _glass_mesh == null:
+		_glass_mesh = MeshKit.finish(LanternMesh.glass(), null)
+	return _glass_mesh
+
+
+static func _glass_shader() -> ShaderMaterial:
+	if _glass_material == null:
+		_glass_material = ShaderMaterial.new()
+		_glass_material.shader = GLASS_SHADER
+	return _glass_material

@@ -252,9 +252,13 @@ Platform code is tested against `NullBackend` and `FakeSteam`, which mirrors the
   or SMAA as options, FSR 2 upscaling for weak GPUs.
 - Levels are built at load time by GDScript builders from a JSON layout per level
   (content/levels/README.md) **(exists)**: a height grid terrain, log houses made log by
-  log, fences, props and fir forests as MultiMesh. Each house gets its own ornament layout
-  (OrnamentLayout) written into a small placement texture that the log wall shader reads
-  together with the global SDF atlas of motifs, so no two houses look the same. Wards are
+  log, fences, props and fir forests as MultiMesh. Each house gets a painter's style
+  (OrnamentStyle, from its seed) and its own ornament layout per wall and gable
+  (OrnamentLayout) written into a small placement texture, sorted by left edge so the log
+  wall shader stops early, that the shader reads together with the global SDF atlas of
+  motifs, so no two houses look the same. The main menu builds its own composed backdrop
+  from content/menu/backdrop.json with the same builders, so level edits never break the
+  menu shot. Wards are
   drawn by the same shaders through the global `ward_data` texture. Creatures and view
   models are glTF files built by Blender scripts (art/blender).
 - Occlusion: rooms and yards are separated by occluders (`OccluderInstance3D`) and doors;

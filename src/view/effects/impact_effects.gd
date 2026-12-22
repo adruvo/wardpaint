@@ -6,7 +6,10 @@ extends Node3D
 const POOL_SIZE: int = 8
 const BIG_POOL_SIZE: int = 4
 const BIG: Array[ParticleKit.Kind] = [
-	ParticleKit.Kind.STRAW_DEATH, ParticleKit.Kind.FUR_DEATH, ParticleKit.Kind.MUZZLE_SMOKE
+	ParticleKit.Kind.STRAW_DEATH,
+	ParticleKit.Kind.STRAW_SMOKE,
+	ParticleKit.Kind.FUR_DEATH,
+	ParticleKit.Kind.MUZZLE_SMOKE
 ]
 
 var _pools: Dictionary[ParticleKit.Kind, Array] = {}
@@ -14,9 +17,7 @@ var _next: Dictionary[ParticleKit.Kind, int] = {}
 
 
 func _ready() -> void:
-	for kind: ParticleKit.Kind in ParticleKit.Kind.values():
-		if kind == ParticleKit.Kind.FIRE or kind == ParticleKit.Kind.FLAME_LICKS:
-			continue
+	for kind: ParticleKit.Kind in ParticleKit.BURSTS:
 		var pool: Array = []
 		for index: int in BIG_POOL_SIZE if BIG.has(kind) else POOL_SIZE:
 			var particles: GPUParticles3D = ParticleKit.make(kind)
