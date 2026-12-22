@@ -15,13 +15,19 @@ def _sun_plate():
     return tx.engraving(512, 256, 53, lambda u, v: tx.sun_rosette(u, v, 1.5))
 
 
+def _stock_inlay():
+    return tx.inlay(512, 128, 63, lambda u, v: tx.tulip_band(u, v, 4.0))
+
+
 def _axe_carved():
     return tx.engraving(512, 512, 57, tx.axe_carving)
 
 
 # name: (picture maker, tile in metres, normal strength)
 TABLE = {
-    "glove": (lambda: tx.leather(512, 11), (0.22, 0.22), 0.8),
+    "skin": (lambda: tx.skin(512, 11), (0.12, 0.12), 0.6),
+    "knuckle": (lambda: tx.knuckle(128, 13), (1.0, 1.0), 0.6),
+    "nail": (lambda: tx.plain(tx.hexcolour("#D8B4A0"), 0.35, size=64, seed=15, variation=0.06), (0.02, 0.02), 0.2),
     "sleeve": (lambda: tx.wool(512, 21), (0.16, 0.16), 1.2),
     "cuff": (lambda: tx.cuff_band(512, 128), (1.0, 1.0), 1.2),
     "walnut": (lambda: tx.wood(512, 41, "#8A5A36", "#4A2D18"), (0.22, 0.22), 1.0),
@@ -31,6 +37,7 @@ TABLE = {
     "iron_edge": (lambda: tx.metal(256, 52, "#A9A69E", 0.28), (0.1, 0.1), 0.4),
     "bore": (lambda: tx.plain(tx.hexcolour("#0B0C10"), 0.6, 1.0, size=32, seed=54), (0.1, 0.1), 0.0),
     "plate": (_sun_plate, (1.0, 1.0), 1.5),
+    "inlay": (_stock_inlay, (1.0, 1.0), 1.0),
     "brass": (lambda: tx.metal(128, 55, "#A8844E", 0.36), (0.1, 0.1), 0.3),
     "hull": (lambda: tx.plain(tx.hexcolour("#7A221D"), 0.72, size=64, seed=73), (0.05, 0.05), 0.4),
     "shell_brass": (lambda: tx.metal(64, 56, "#B8955A", 0.32), (0.05, 0.05), 0.2),

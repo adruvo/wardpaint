@@ -11,15 +11,13 @@ from types import SimpleNamespace
 from mathutils import Vector
 
 from viewmodels import shapes as sh
-from viewmodels.hands import Hand, frame
+from viewmodels.hands import Hand, wrap
 from viewmodels.rig import Rig, Skin
 
 HEAD = 0.6
 SIZE = 1.3
 EDGE = Vector((0.104 * SIZE, HEAD, 0.0))
 SHAFT = (-0.28, HEAD + 0.05)
-# The right hand's fist around the shaft, the thumb towards the head.
-GRIP = frame((-0.074, 0.0, 0.022), (1, 0, 0), (0, 0, 1))
 
 
 def placed(grip, shaft_end, blade):
@@ -28,8 +26,11 @@ def placed(grip, shaft_end, blade):
     return sh.aim(grip, shaft_end, Vector(blade).cross(way))
 
 
-IDLE = placed((0.3, 0.42, -0.25), (0.33, 0.62, 0.06), (-0.6, 0.8, 0.0))
-ANCHOR = (0.4, -0.12, -0.42)
+IDLE = placed((0.16, 0.42, -0.12), (0.12, 0.77, 0.13), (-0.6, 0.8, 0.0))
+ANCHOR = (0.35, 0.0, -0.6)
+# The right hand's fist around the shaft, the thumb towards the head, the back of the hand
+# turned out to the right and a little towards the eye.
+GRIP = wrap("r", (0, 0, 0), (0, 1, 0), IDLE.to_3x3().inverted() @ Vector((1.0, -0.3, 0.2)), 0.0142, 8)
 HEAD_OUTLINE = [
     (0.012, 0.017), (0.045, 0.011), (0.08, 0.017), (0.1, 0.025), (0.106, 0.008), (0.104, -0.012),
     (0.1, -0.032), (0.078, -0.027), (0.048, -0.012), (0.012, -0.017), (-0.012, -0.017),
@@ -42,7 +43,7 @@ def build():
     rig = Rig("axe")
     rig.bone("root", (0, 0, 0), (0, 0.1, 0))
     rig.bone("axe", IDLE.translation, IDLE @ Vector((0, 0.2, 0)), "root", IDLE.col[2].xyz)
-    hand = Hand("r", IDLE @ GRIP, ANCHOR, rig, "root")
+    hand = Hand("r", IDLE @ GRIP, ANCHOR, rig, "root", follow=0.3)
     rig.build()
     skin = Skin("axe_mesh")
     _shaft(skin)

@@ -14,7 +14,7 @@ uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap;
 uniform bool use_normal = false;
 uniform float normal_scale = 1.0;
 uniform vec3 emission : source_color = vec3(0.0);
-uniform float vertical_fov = 60.0;
+uniform float vertical_fov = 50.0;
 
 void vertex() {
 	vec4 view_position = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);

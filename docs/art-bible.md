@@ -102,7 +102,7 @@ that clearly belong to the world.
 
 | Who | Base shape | Read at 30 m by | Inside the silhouette |
 |---|---|---|---|
-| Player (painter) hands and tools | rounded, practical | | wool sleeves with red embroidery, lime-stained brush, worn wood |
+| Player (painter) hands and tools | rounded, practical | | bare weathered hands with cold-reddened knuckles and nails, indigo knitted wool sleeves with a red cross-stitch cuff, lime specks on skin and wool, lime-stained brush, worn wood |
 | Bubák | tall slumped cone, 2.0 m | ragged triangle with dangling strips, swaying | straw bundles, rope, rag face with two dark holes |
 | Wolf | low long wedge, 0.9 m high | horizontal line, two eye points | ruffled winter fur, frost on the back |
 | Alpha wolf | larger wedge, 1.3 m, mane of icicles | spiky crest along the back | white scars, breath fog |
@@ -120,6 +120,25 @@ bones). Few clips done well: idle, move, wind-up, attack, hit react, stagger, de
 creature. Death is a material event, never a body: straw bursts and burns, a wolf falls into
 dark smoke and fur, a wisp shatters into motes, a striga collapses into ash and cloth, a mora
 dissolves into hair strands, a vodník bursts into water.
+
+View models (the most looked-at objects in the game) follow these rules, built by
+`art/blender/viewmodels.py`:
+
+- Bare hands, never gloves: one soft palm piece, knuckle caps tinted cold red, nails, the
+  wrist on the forearm so the cuff covers the bend. Every held tool has a visible hand on it.
+- Drawn with their own vertical field of view of 50°, so the perspective stays flat and the
+  sleeves do not swell towards the screen edge. Placed to stay readable at 16:9, 16:10 and
+  21:9 and to keep the grip hand left of the right HUD panel.
+- The double shotgun is the hero: a side-by-side hammer gun drawn a fifth larger than life,
+  from the lower right towards the middle, both hands on it (right hand on the chequered wrist
+  with the finger on the trigger, left hand under the splinter fore-end). Ribbed barrels with a
+  brass bead, engraved lock plates, outside hammers, brass-capped hinge pin, bone tulip inlays
+  in the fore-end and stock. Its 0.75 s fire clip: hammers fall, a hard kick back and up that
+  fully recovers, the thumb pushes the top lever, the gun breaks open, two shells fly out, the
+  left hand fetches two new ones and thumbs them in, the gun snaps shut and the hammers are
+  cocked again.
+- The valaška swing reads as anticipation (lift and cock, 50 ms), a whip through the middle of
+  the screen at the hit (100 ms) and a follow-through that settles before the recovery.
 
 ## Lighting
 

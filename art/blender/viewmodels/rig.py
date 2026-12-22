@@ -1,6 +1,6 @@
 """The armature, the skinned mesh laid on it, the attachment points and the GLB export.
 
-Every piece of mesh follows exactly one bone (rigid skinning): gloves, sleeves and wood never
+Every piece of mesh follows exactly one bone (rigid skinning): fingers, sleeves and wood never
 stretch. Bones are made from a head, a tail and an up direction; a bone's rest frame has +y
 along the bone and +z towards `up`.
 """
@@ -83,7 +83,7 @@ class Skin:
             items.append(name)
         return items.index(name)
 
-    def add(self, piece, bone, place=None, names=("glove",)):
+    def add(self, piece, bone, place=None, names=("skin",)):
         place = place or Matrix.Identity(4)
         piece.transform(place)
         if place.determinant() < 0:
