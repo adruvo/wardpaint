@@ -4,6 +4,8 @@ extends RefCounted
 ## which the project uses as its default theme. Edit here, rebuild, commit both.
 
 const FONT_PATH: String = "res://assets/fonts/Outfit-Variable.ttf"
+## Titles, level names and the results card (art bible "Type").
+const DISPLAY_FONT_PATH: String = "res://assets/fonts/GrenzeGotisch-Variable.ttf"
 const FONT_SIZE: int = 30
 const FONT_SIZE_SMALL: int = 26
 const FONT_SIZE_BUTTON: int = 32
@@ -16,10 +18,9 @@ static func build() -> Theme:
 	var theme: Theme = Theme.new()
 	var regular: Font = _font(400)
 	var medium: Font = _font(550)
-	var bold: Font = _font(750)
 	theme.default_font = regular
 	theme.default_font_size = FONT_SIZE
-	_labels(theme, medium, bold)
+	_labels(theme, medium, _font(650, DISPLAY_FONT_PATH))
 	_buttons(theme, medium)
 	_panels(theme)
 	_sliders(theme)
@@ -28,24 +29,24 @@ static func build() -> Theme:
 	return theme
 
 
-static func _font(weight: int) -> FontVariation:
+static func _font(weight: int, path: String = FONT_PATH) -> FontVariation:
 	var font: FontVariation = FontVariation.new()
-	var base: Font = load(FONT_PATH)
+	var base: Font = load(path)
 	font.base_font = base
 	var tag: int = TextServerManager.get_primary_interface().name_to_tag("wght")
 	font.variation_opentype = {tag: weight}
 	return font
 
 
-static func _labels(theme: Theme, medium: Font, bold: Font) -> void:
+static func _labels(theme: Theme, medium: Font, display: Font) -> void:
 	theme.set_color("font_color", "Label", Palette.TEXT)
-	_label_variation(theme, "TitleLabel", bold, FONT_SIZE_TITLE, Palette.TEXT)
-	_label_variation(theme, "HeaderLabel", bold, FONT_SIZE_HEADER, Palette.TEXT)
+	_label_variation(theme, "TitleLabel", display, FONT_SIZE_TITLE, Palette.TEXT)
+	_label_variation(theme, "HeaderLabel", display, FONT_SIZE_HEADER, Palette.TEXT)
 	_label_variation(theme, "SectionLabel", medium, FONT_SIZE_SMALL, Palette.ACCENT)
 	_label_variation(theme, "DimLabel", theme.default_font, FONT_SIZE_SMALL, Palette.TEXT_DIM)
 	_label_variation(theme, "AccentLabel", medium, 34, Palette.ACCENT)
 	_label_variation(theme, "KeycapLabel", medium, 24, Palette.TEXT)
-	_label_variation(theme, "ScoreLabel", bold, 72, Palette.TEXT)
+	_label_variation(theme, "ScoreLabel", display, 72, Palette.TEXT)
 
 
 static func _label_variation(

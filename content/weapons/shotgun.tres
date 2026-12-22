@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shotgun"
+name_key = "WEAPON_SHOTGUN"
+slot = 3
+fire_kind = 2
+damage = 8.0
+pellets = 10
+spread_degrees = 6.0
+falloff_start = 8.0
+falloff_end = 20.0
+falloff_min = 0.5
+max_range = 80.0
+refire_seconds = 0.75
+ammo_type = &"shells"
+ammo_per_shot = 1
+knockback = 4.0
+raise_seconds = 0.22
+lower_seconds = 0.12
+recoil_pitch_degrees = 2.75
+recoil_recover_seconds = 0.3
+noise_radius = 40.0
+view_model = "res://assets/models/viewmodels/shotgun.glb"
+fire_sound = &"shotgun_fire"
+tail_sound = &"shotgun_tail"
+reload_sound = &"shotgun_reload"

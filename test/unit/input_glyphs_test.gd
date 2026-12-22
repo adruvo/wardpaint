@@ -70,7 +70,20 @@ func test_action_text_by_device() -> void:
 	assert_str(InputGlyphs.action_text(&"no_such_action", InputGlyphs.Device.KEYBOARD)).is_equal("")
 
 
+## Looking is the mouse on a desk, so look_* are pad only; slot keys are keyboard only (the
+## pad steps through weapons). Everything else is on both.
 func test_every_gameplay_action_has_keyboard_and_gamepad_binding() -> void:
+	var pad_only: Array[StringName] = [&"look_left", &"look_right", &"look_up", &"look_down"]
+	var desk_only: Array[StringName] = [&"weapon_last"]
+	for slot: int in range(1, 7):
+		desk_only.append(StringName("weapon_%d" % slot))
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
-		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.KEYBOARD)).is_not_empty()
-		assert_str(InputGlyphs.action_text(action, InputGlyphs.Device.GAMEPAD)).is_not_empty()
+		var desk: String = InputGlyphs.action_text(action, InputGlyphs.Device.KEYBOARD)
+		var pad: String = InputGlyphs.action_text(action, InputGlyphs.Device.GAMEPAD)
+		assert_bool(desk.is_empty()).override_failure_message(String(action)).is_equal(
+			pad_only.has(action)
+		)
+		assert_bool(pad.is_empty()).override_failure_message(String(action)).is_equal(
+			desk_only.has(action)
+		)
+	assert_str(InputGlyphs.action_text(&"fire", InputGlyphs.Device.KEYBOARD)).is_equal("LMB")

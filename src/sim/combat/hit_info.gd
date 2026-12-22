@@ -1,0 +1,19 @@
+class_name HitInfo
+extends RefCounted
+## One ray or melee hit measured by the world layer and handed to the rules.
+
+## Creature id, or -1 for the world.
+var creature_id: int = -1
+var point: Vector3 = Vector3.ZERO
+var normal: Vector3 = Vector3.UP
+var distance: float = 0.0
+var matter: Matter.Kind = Matter.Kind.NONE
+var weak_point: bool = false
+## Direction the hit travelled, for knockback.
+var direction: Vector3 = Vector3.FORWARD
+## Scene path of what was hit in the world (doors, breakable walls), empty for none.
+var collider_path: NodePath = NodePath()
+
+
+func hits_creature() -> bool:
+	return creature_id >= 0

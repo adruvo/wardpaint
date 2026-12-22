@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/creature_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/data/defs/attack_def.gd" id="2"]
+
+[sub_resource type="Resource" id="lunge"]
+script = ExtResource("2")
+id = &"lunge"
+start_range = 11.0
+hit_range = 1.4
+windup_seconds = 0.45
+active_seconds = 0.9
+recovery_seconds = 0.6
+damage = 20.0
+lunge_speed = 13.0
+lunge_distance = 11.0
+
+[resource]
+script = ExtResource("1")
+id = &"wolf"
+name_key = "CREATURE_WOLF"
+brain = 1
+size_class = 0
+health = 60.0
+walk_speed = 7.0
+run_speed = 13.0
+turn_speed_degrees = 540.0
+radius = 0.45
+height = 0.9
+core_height = 0.6
+sight_range = 45.0
+view_cone_degrees = 200.0
+hearing_range = 40.0
+attacks = Array[ExtResource("2")]([SubResource("lunge")])
+stagger_threshold = 30.0
+stagger_seconds = 0.7
+hit_react_seconds = 0.25
+knockback_scale = 1.0
+flees_when_burning = true
+circle_radius = 10.0
+circle_speed = 7.0
+circle_min_seconds = 1.5
+circle_max_seconds = 3.0
+flee_below = 2
+matter = 5
+scene = "res://assets/models/creatures/wolf.glb"
+sound_prefix = &"wolf"

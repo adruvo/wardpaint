@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WardDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/ward_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sun"
+name_key = "WARD_SUN"
+motif = &"sun"
+effect = 0
+cost = 20.0
+lifetime = 20.0
+size = 1.6
+paint_seconds = 0.5
+max_distance = 4.0
+burn_seconds = 3.0
+burn_dps = 25.0
+warn_seconds = 1.0

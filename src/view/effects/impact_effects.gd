@@ -1,0 +1,52 @@
+class_name ImpactEffects
+extends Node3D
+## Pools of one-shot particle bursts, played where something was hit. A pool reuses its
+## oldest system, so a long fight never allocates.
+
+const POOL_SIZE: int = 8
+const BIG_POOL_SIZE: int = 4
+const BIG: Array[ParticleKit.Kind] = [
+	ParticleKit.Kind.STRAW_DEATH, ParticleKit.Kind.FUR_DEATH, ParticleKit.Kind.MUZZLE_SMOKE
+]
+
+var _pools: Dictionary[ParticleKit.Kind, Array] = {}
+var _next: Dictionary[ParticleKit.Kind, int] = {}
+
+
+func _ready() -> void:
+	for kind: ParticleKit.Kind in ParticleKit.Kind.values():
+		if kind == ParticleKit.Kind.FIRE or kind == ParticleKit.Kind.FLAME_LICKS:
+			continue
+		var pool: Array = []
+		for index: int in BIG_POOL_SIZE if BIG.has(kind) else POOL_SIZE:
+			var particles: GPUParticles3D = ParticleKit.make(kind)
+			add_child(particles)
+			pool.append(particles)
+		_pools[kind] = pool
+		_next[kind] = 0
+
+
+## Plays a burst at the point, spraying along the normal.
+func play(kind: ParticleKit.Kind, point: Vector3, normal: Vector3) -> void:
+	if not _pools.has(kind):
+		push_error("No pool for effect %d" % kind)
+		return
+	var pool: Array = _pools[kind]
+	var index: int = _next[kind]
+	_next[kind] = (index + 1) % pool.size()
+	var particles: GPUParticles3D = pool[index]
+	var up: Vector3 = Vector3.UP if absf(normal.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	particles.global_transform = Transform3D(Basis.looking_at(-normal, up), point)
+	particles.restart()
+
+
+## The burst that fits a matter (hits on snow, wood, straw, fur).
+static func kind_for(matter: Matter.Kind) -> ParticleKit.Kind:
+	match matter:
+		Matter.Kind.WOOD:
+			return ParticleKit.Kind.SPLINTERS
+		Matter.Kind.STRAW:
+			return ParticleKit.Kind.STRAW_BURST
+		Matter.Kind.FUR:
+			return ParticleKit.Kind.FUR_TUFT
+	return ParticleKit.Kind.SNOW_PUFF

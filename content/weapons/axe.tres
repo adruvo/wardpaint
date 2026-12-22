@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"axe"
+name_key = "WEAPON_AXE"
+slot = 1
+fire_kind = 0
+damage = 55.0
+combo_damage = 70.0
+refire_seconds = 0.45
+hit_delay = 0.1
+reach = 2.2
+arc_degrees = 70.0
+knockback = 2.5
+raise_seconds = 0.2
+lower_seconds = 0.12
+noise_radius = 6.0
+view_model = "res://assets/models/viewmodels/axe.glb"
+fire_sound = &"axe_swing"

@@ -102,18 +102,14 @@ func test_settings_persist_and_are_applied_on_load() -> void:
 func test_rebind_replaces_only_the_same_device_kind() -> void:
 	var key: InputEventKey = InputEventKey.new()
 	key.physical_keycode = KEY_K
-	Settings.rebind(&"action_primary", key)
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.KEYBOARD)).is_equal(
-		"K"
-	)
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.GAMEPAD)).is_equal("A")
+	Settings.rebind(&"jump", key)
+	assert_str(InputGlyphs.action_text(&"jump", InputGlyphs.Device.KEYBOARD)).is_equal("K")
+	assert_str(InputGlyphs.action_text(&"jump", InputGlyphs.Device.GAMEPAD)).is_equal("A")
 	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_Y
-	Settings.rebind(&"action_primary", pad)
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.GAMEPAD)).is_equal("Y")
-	assert_str(InputGlyphs.action_text(&"action_primary", InputGlyphs.Device.KEYBOARD)).is_equal(
-		"K"
-	)
+	Settings.rebind(&"jump", pad)
+	assert_str(InputGlyphs.action_text(&"jump", InputGlyphs.Device.GAMEPAD)).is_equal("Y")
+	assert_str(InputGlyphs.action_text(&"jump", InputGlyphs.Device.KEYBOARD)).is_equal("K")
 	Settings.rebind(&"no_such_action", key)
 
 
@@ -163,15 +159,17 @@ func test_save_autoload_reports_recovery_with_a_toast() -> void:
 
 
 func test_audio_has_ui_sounds_and_plays() -> void:
-	for sound: StringName in [&"ui_hover", &"ui_click", &"ui_confirm", &"ui_back"]:
+	for sound: StringName in Audio.UI_SOUNDS:
 		assert_bool(Audio.has_sound(sound)).is_true()
 	Audio.play_ui(&"ui_click")
 	Audio.play_sfx(&"ui_confirm", 0.1)
 	Audio.quiet_ui(0.01)
 	Audio.play_ui(&"ui_hover")
-	Audio.register(&"custom", SfxSynth.click())
+	var stream: AudioStream = load("res://assets/audio/sfx/ui_click.wav")
+	Audio.register(&"custom", stream)
 	assert_bool(Audio.has_sound(&"custom")).is_true()
-	Audio.play_music(SfxSynth.confirm())
+	var music: AudioStream = load("res://assets/audio/music/music_menu.ogg")
+	Audio.play_music(music)
 	Audio.stop_music()
 
 

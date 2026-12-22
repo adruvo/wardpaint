@@ -13,9 +13,50 @@ const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"move_down",
 	&"move_left",
 	&"move_right",
-	&"action_primary",
-	&"action_secondary",
+	&"jump",
+	&"crouch",
+	&"fire",
+	&"ward",
+	&"next_ward",
+	&"weapon_next",
+	&"weapon_prev",
+	&"weapon_1",
+	&"weapon_2",
+	&"weapon_3",
+	&"weapon_4",
+	&"weapon_5",
+	&"weapon_6",
+	&"weapon_last",
+	&"quick_axe",
+	&"use",
+	&"look_left",
+	&"look_right",
+	&"look_up",
+	&"look_down",
 	&"pause",
+]
+## Options that need no engine call: the game reads them where it uses them.
+const PLAIN_OPTIONS: Array[StringName] = [
+	&"fov",
+	&"head_bob",
+	&"weapon_sway",
+	&"landing_dip",
+	&"recoil_kick",
+	&"hit_pause",
+	&"mouse_sensitivity",
+	&"mouse_dpi",
+	&"invert_y",
+	&"pad_sensitivity",
+	&"pad_curve",
+	&"aim_assist",
+	&"crosshair_shape",
+	&"crosshair_color",
+	&"crosshair_size",
+	&"subtitles",
+	&"captions",
+	&"prompts",
+	&"crouch_toggle",
+	&"quality",
 ]
 
 var data: SettingsData = SettingsData.new()
@@ -123,6 +164,16 @@ func set_color_safe_palette(enabled: bool) -> void:
 	data.color_safe_palette = enabled
 	Palette.color_safe = enabled
 	_changed(&"color_safe_palette")
+
+
+## Sets one of PLAIN_OPTIONS. The value is clamped like a value read from the file.
+func set_option(key: StringName, value: Variant) -> void:
+	if not PLAIN_OPTIONS.has(key):
+		push_error("Not a plain option: %s" % key)
+		return
+	data.set(key, value)
+	data.read_config(data.to_config())
+	_changed(key)
 
 
 ## Language in use right now ("en", "sk").

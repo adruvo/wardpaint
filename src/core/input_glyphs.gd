@@ -5,6 +5,15 @@ extends RefCounted
 
 enum Device { KEYBOARD, GAMEPAD, TOUCH }
 
+const MOUSE_NAMES: Dictionary[MouseButton, String] = {
+	MOUSE_BUTTON_LEFT: "LMB",
+	MOUSE_BUTTON_RIGHT: "RMB",
+	MOUSE_BUTTON_MIDDLE: "MMB",
+	MOUSE_BUTTON_WHEEL_UP: "Wheel Up",
+	MOUSE_BUTTON_WHEEL_DOWN: "Wheel Down",
+	MOUSE_BUTTON_XBUTTON1: "Mouse 4",
+	MOUSE_BUTTON_XBUTTON2: "Mouse 5",
+}
 const STICK_DEADZONE: float = 0.5
 const PHONE_KEYS: Array[Key] = [KEY_BACK, KEY_MENU, KEY_VOLUMEDOWN, KEY_VOLUMEUP, KEY_VOLUMEMUTE]
 const PAD_BUTTONS: Dictionary[int, String] = {
@@ -67,7 +76,7 @@ static func event_text(event: InputEvent) -> String:
 		return stick + (" Up" if motion.axis_value < 0.0 else " Down")
 	if event is InputEventMouseButton:
 		var mouse: InputEventMouseButton = event
-		return "Mouse %d" % mouse.button_index
+		return MOUSE_NAMES.get(mouse.button_index, "Mouse %d" % mouse.button_index)
 	return ""
 
 
@@ -80,6 +89,7 @@ static func action_text(action: StringName, device: int) -> String:
 		var is_pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
 		if device == Device.GAMEPAD and is_pad:
 			return event_text(event)
-		if device == Device.KEYBOARD and event is InputEventKey:
+		var is_desk: bool = event is InputEventKey or event is InputEventMouseButton
+		if device == Device.KEYBOARD and is_desk:
 			return event_text(event)
 	return ""

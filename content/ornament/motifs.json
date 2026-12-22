@@ -1,0 +1,22 @@
+{
+	"atlas": "res://assets/textures/ornament/ornament_atlas.png",
+	"grid": 8,
+	"motifs": [
+		{"id": "sun", "cell": 0, "kind": "motif", "ward": true},
+		{"id": "sun_twelve", "cell": 1, "kind": "motif", "ward": false},
+		{"id": "sun_dotted", "cell": 2, "kind": "motif", "ward": false},
+		{"id": "knot", "cell": 3, "kind": "motif", "ward": false},
+		{"id": "star", "cell": 4, "kind": "motif", "ward": false},
+		{"id": "heart", "cell": 5, "kind": "motif", "ward": false},
+		{"id": "tree", "cell": 6, "kind": "motif", "ward": false},
+		{"id": "cross", "cell": 7, "kind": "motif", "ward": false},
+		{"id": "spiral", "cell": 8, "kind": "motif", "ward": false},
+		{"id": "rosette_small", "cell": 9, "kind": "motif", "ward": false},
+		{"id": "diamond", "cell": 10, "kind": "motif", "ward": false},
+		{"id": "teeth", "cell": 16, "kind": "band", "ward": false},
+		{"id": "zigzag", "cell": 17, "kind": "band", "ward": false},
+		{"id": "dots", "cell": 18, "kind": "band", "ward": false},
+		{"id": "diamond_chain", "cell": 19, "kind": "band", "ward": false},
+		{"id": "double_zigzag", "cell": 20, "kind": "band", "ward": false}
+	]
+}

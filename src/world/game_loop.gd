@@ -1,0 +1,227 @@
+class_name GameLoop
+extends Node
+## Runs one level's rules at the fixed physics rate, in this order each tick: input, the
+## player's capsule, weapons and their rays, the ward brush, creatures (brains, bodies),
+## encounters, wards on creatures, the player's own timers. Everything that happened is
+## sent out as signals for the view (sounds, effects, HUD). No rules of its own.
+
+signal weapon_fired(event: WeaponEvent, impacts: Array[HitInfo])
+signal ward_happened(event: WardEvent)
+signal creature_happened(event: CreatureEvent)
+signal player_hurt(amount: float, from: Vector3)
+signal player_died
+signal creature_spawned(body: CreatureBody)
+## A shotgun kill at point blank: the one moment that may get a 40 ms hit pause.
+signal point_blank_kill
+
+const NOISE_OF_PAINT: float = 8.0
+
+var session: Session
+var sampler: InputSampler
+var player: PlayerBody
+var creatures_root: Node3D
+var query: GodotWorldQuery
+## False while paused, dead or finished: the world holds still.
+var running: bool = true
+## The input of the last tick.
+var input: TickInput = TickInput.new()
+
+var _resolver: CombatResolver = CombatResolver.new()
+var _bodies: Dictionary[int, CreatureBody] = {}
+var _models: Dictionary[StringName, PackedScene] = {}
+
+
+func setup(
+	level_session: Session, body: PlayerBody, input_sampler: InputSampler, root: Node3D
+) -> void:
+	session = level_session
+	player = body
+	sampler = input_sampler
+	creatures_root = root
+	player.setup(session.motor.def)
+	session.motor = player.motor
+	sampler.friction = _friction
+
+
+func _ready() -> void:
+	process_physics_priority = -10
+
+
+func _physics_process(dt: float) -> void:
+	if not running or session == null:
+		return
+	if query == null:
+		query = GodotWorldQuery.new(player.get_world_3d().direct_space_state)
+	sampler.take(input)
+	if not session.player.is_alive():
+		input = TickInput.new()
+		input.yaw = sampler.yaw
+		input.pitch = sampler.pitch
+	player.motor.speed_factor = 0.5 if session.wards.is_painting() else 1.0
+	player.advance(input, dt)
+	_step_weapons(dt)
+	_step_wards(dt)
+	_step_creatures(dt)
+	session.player.step(dt)
+	session.run.step(dt)
+
+
+func body_of(creature_id: int) -> CreatureBody:
+	return _bodies.get(creature_id, null)
+
+
+func bodies() -> Array[CreatureBody]:
+	var result: Array[CreatureBody] = []
+	for body: CreatureBody in _bodies.values():
+		result.append(body)
+	return result
+
+
+## Aim direction of the camera (yaw and pitch of the last tick).
+func aim_basis() -> Basis:
+	return Basis.from_euler(Vector3(input.pitch, input.yaw, 0.0))
+
+
+## Removes every creature body (checkpoint restart, time trial restart).
+func clear_creatures() -> void:
+	for body: CreatureBody in _bodies.values():
+		body.queue_free()
+	_bodies.clear()
+	session.roster.clear()
+
+
+## A creature outside the encounters (tests and the level bench), with its body.
+func spawn(
+	def_id: StringName,
+	where: Vector3,
+	facing: Vector3,
+	pack_key: StringName = &"",
+	alerted: bool = false
+) -> CreatureState:
+	var creature: CreatureState = session.roster.spawn(
+		def_id, where, facing, &"", pack_key, alerted
+	)
+	if creature != null:
+		_spawn_body(creature)
+	return creature
+
+
+func _step_weapons(dt: float) -> void:
+	if input.next_ward_pressed:
+		session.wards.select_next(session.player)
+	var events: Array[WeaponEvent] = session.weapons.step(input, session.player, session.rng, dt)
+	for event: WeaponEvent in events:
+		var impacts: Array[HitInfo] = []
+		if event.kind == WeaponEvent.Kind.SHOT or event.kind == WeaponEvent.Kind.MELEE_HIT:
+			_resolver.resolve(
+				event, session, query, player.eye(), aim_basis(), _magnet, [player.get_rid()]
+			)
+			impacts = _resolver.impacts.duplicate()
+			for creature_event: CreatureEvent in _resolver.creature_events:
+				creature_happened.emit(creature_event)
+			for path: NodePath in _resolver.smashed:
+				var target: Node = get_node_or_null(path)
+				if target != null and target.has_method(&"smash"):
+					target.call(&"smash")
+			if _resolver.point_blank_kill:
+				point_blank_kill.emit()
+		weapon_fired.emit(event, impacts)
+
+
+func _step_wards(dt: float) -> void:
+	if input.ward_pressed and session.player.is_alive():
+		var def: WardDef = session.wards.defs.get(session.wards.selected, null)
+		var reach: float = (def.max_distance if def != null else 4.0) + 0.5
+		var report: SurfaceReport = query.surface(player.eye(), -aim_basis().z, reach)
+		var event: WardEvent = session.wards.paint(report, session.player)
+		if event.kind == WardEvent.Kind.STARTED:
+			session.weapons.blocked = def.paint_seconds
+			session.roster.noise(player.eye(), NOISE_OF_PAINT)
+		ward_happened.emit(event)
+	for event: WardEvent in session.wards.step(dt):
+		ward_happened.emit(event)
+	for event: WardEvent in session.wards.affect(session.roster.creatures):
+		ward_happened.emit(event)
+
+
+func _step_creatures(dt: float) -> void:
+	var alive: bool = session.player.is_alive()
+	var made: Array[CreatureState] = session.director.step(dt, session.roster, player.eye(), query)
+	for creature: CreatureState in made:
+		_spawn_body(creature)
+	var context: BrainContext = session.roster.step(
+		dt, player.global_position, player.eye(), alive, query
+	)
+	for event: CreatureEvent in context.events:
+		creature_happened.emit(event)
+	if context.player_damage > 0.0 and alive:
+		var lost: float = session.hurt_player(context.player_damage)
+		player_hurt.emit(lost, context.player_damage_from)
+		if not session.player.is_alive():
+			player_died.emit()
+	for body: CreatureBody in _bodies.values():
+		body.advance(dt)
+	_reap()
+
+
+func _spawn_body(creature: CreatureState) -> void:
+	var path: String = creature.def.scene
+	if not _models.has(creature.def.id):
+		var model: PackedScene = load(path)
+		if model == null:
+			push_error("Cannot load creature model %s" % path)
+			return
+		_models[creature.def.id] = model
+	var body: CreatureBody = CreatureBody.new()
+	creatures_root.add_child(body)
+	body.setup(creature, session.roster.brain_of(creature.id), _models[creature.def.id])
+	_bodies[creature.id] = body
+	creature_spawned.emit(body)
+
+
+## Frees bodies whose death burst is over and creatures that fled out of sight.
+func _reap() -> void:
+	for creature_id: int in _bodies.keys():
+		var body: CreatureBody = _bodies[creature_id]
+		var gone: bool = body.view.death_done() or (body.state.fled and _out_of_view(body))
+		if gone:
+			_bodies.erase(creature_id)
+			session.roster.forget(creature_id)
+			body.queue_free()
+
+
+func _out_of_view(body: CreatureBody) -> bool:
+	return not query.line_of_sight(player.eye(), body.global_position + Vector3.UP)
+
+
+## Aim assist friction for the stick: slower near a creature core in view.
+func _friction() -> float:
+	if not sampler.pad_aiming():
+		return 1.0
+	var strength: AimAssist.Strength = Settings.data.aim_assist as AimAssist.Strength
+	return AimAssist.friction(player.eye(), _view_aim(), _visible_cores(), strength)
+
+
+## Bullet magnetism for hitscan pellets, pad only.
+func _magnet(aim: Vector3) -> Vector3:
+	if not sampler.pad_aiming():
+		return aim
+	var strength: AimAssist.Strength = Settings.data.aim_assist as AimAssist.Strength
+	return AimAssist.magnetised(player.eye(), aim, _visible_cores(), strength)
+
+
+func _view_aim() -> Vector3:
+	return -Basis.from_euler(Vector3(sampler.pitch, sampler.yaw, 0.0)).z
+
+
+func _visible_cores() -> PackedVector3Array:
+	var cores: PackedVector3Array = PackedVector3Array()
+	if query == null:
+		return cores
+	for creature: CreatureState in session.roster.creatures:
+		if not creature.is_alive() or creature.fled:
+			continue
+		var near: bool = creature.position.distance_to(player.global_position) < 40.0
+		if near and query.line_of_sight(player.eye(), creature.core()):
+			cores.append(creature.core())
+	return cores

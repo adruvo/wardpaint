@@ -47,15 +47,50 @@ func _pad(runner: GdUnitSceneRunner, button: JoyButton) -> void:
 	await runner.simulate_frames(2)
 
 
-func test_settings_is_focused_first() -> void:
+## Opens the menu and moves focus to the Settings button.
+func _menu_on_settings() -> GdUnitSceneRunner:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
-	assert_str(_focused()).is_equal("Settings")
+	await _key(runner, KEY_DOWN)
+	return runner
+
+
+## Moves focus down in the settings screen until check(focused) holds; false if never.
+func _down_until(runner: GdUnitSceneRunner, check: Callable) -> bool:
+	for step: int in 80:
+		if check.call(get_viewport().gui_get_focus_owner()):
+			return true
+		await _key(runner, KEY_DOWN)
+	return false
+
+
+func test_new_game_is_focused_first_without_a_saved_run() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("Play")
+	var continue_button: Button = runner.find_child("Continue")
+	var trial: Button = runner.find_child("TimeTrial")
+	assert_bool(continue_button.visible).is_false()
+	assert_bool(trial.visible).is_false()
+
+
+func test_continue_and_time_trial_show_when_the_save_has_them() -> void:
+	Save.data["run"] = {"level": "last_lantern", "checkpoint": "lodge"}
+	Save.data["levels"] = {"last_lantern": {"finished": true}}
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("Continue")
+	var trial: Button = runner.find_child("TimeTrial")
+	assert_bool(trial.visible).is_true()
+	Save.data["run"] = {}
+	Save.data["levels"] = {}
 
 
 func test_keyboard_moves_focus_down_and_up() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Settings")
 	await _key(runner, KEY_DOWN)
 	assert_str(_focused()).is_equal("Quit")
 	await _key(runner, KEY_UP)
@@ -68,15 +103,14 @@ func test_gamepad_moves_focus_and_switches_hints() -> void:
 	var hints: HintBar = runner.find_child("Hints")
 	assert_array(Array(hints.shown_glyphs())).is_equal(["Enter", "Escape"])
 	await _pad(runner, JOY_BUTTON_DPAD_DOWN)
-	assert_str(_focused()).is_equal("Quit")
+	assert_str(_focused()).is_equal("Settings")
 	assert_array(Array(hints.shown_glyphs())).is_equal(["A", "B"])
 	await _key(runner, KEY_UP)
 	assert_array(Array(hints.shown_glyphs())).is_equal(["Enter", "Escape"])
 
 
 func test_enter_opens_settings_and_escape_returns_focus() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(MENU)
-	await runner.simulate_frames(3)
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	assert_object(screen).is_not_null()
@@ -88,8 +122,7 @@ func test_enter_opens_settings_and_escape_returns_focus() -> void:
 
 
 func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(MENU)
-	await runner.simulate_frames(3)
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
 	await _pad(runner, JOY_BUTTON_A)
 	assert_object(runner.find_child("SettingsScreen")).is_not_null()
 	await _pad(runner, JOY_BUTTON_B)
@@ -98,8 +131,7 @@ func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 
 
 func test_settings_slider_changes_volume_with_keyboard() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(MENU)
-	await runner.simulate_frames(3)
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
 	await _key(runner, KEY_ENTER)
 	await _key(runner, KEY_LEFT)
 	await _key(runner, KEY_LEFT)
@@ -111,8 +143,7 @@ func test_settings_slider_changes_volume_with_keyboard() -> void:
 
 
 func test_settings_focus_cannot_escape_to_the_menu_below() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(MENU)
-	await runner.simulate_frames(3)
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
 	for step: int in 30:
@@ -122,14 +153,12 @@ func test_settings_focus_cannot_escape_to_the_menu_below() -> void:
 
 
 func test_language_cycle_switches_texts_live() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(MENU)
-	await runner.simulate_frames(3)
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
 	await _key(runner, KEY_ENTER)
-	for step: int in 6:
-		await _key(runner, KEY_DOWN)
-	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
+	var is_language: Callable = func(focused: Control) -> bool:
+		return focused is OptionCycle and (focused as OptionCycle).current_text() == "English"
+	assert_bool(await _down_until(runner, is_language)).is_true()
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
-	assert_str(cycle.current_text()).is_equal("English")
 	await _key(runner, KEY_RIGHT)
 	assert_str(cycle.current_text()).is_equal("Slovenčina")
 	assert_str(TranslationServer.get_locale()).is_equal("sk")
@@ -139,14 +168,13 @@ func test_language_cycle_switches_texts_live() -> void:
 
 
 func test_rebinding_a_key_from_the_settings_screen() -> void:
-	var runner: GdUnitSceneRunner = scene_runner(MENU)
-	await runner.simulate_frames(3)
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 10:
-		await _key(runner, KEY_DOWN)
+	var is_move_up: Callable = func(focused: Control) -> bool:
+		return focused is Button and (focused as Button).text == "W"
+	assert_bool(await _down_until(runner, is_move_up)).is_true()
 	var button: Button = get_viewport().gui_get_focus_owner()
-	assert_str(button.text).is_equal("W")
 	await _key(runner, KEY_ENTER)
 	assert_bool(screen.is_listening()).is_true()
 	await _key(runner, KEY_I)
@@ -173,4 +201,4 @@ func test_escape_asks_before_quitting_and_cancel_is_default() -> void:
 	await _key(runner, KEY_ENTER)
 	await runner.simulate_frames(3)
 	assert_object(runner.find_child("ConfirmDialog", true, false)).is_null()
-	assert_str(_focused()).is_equal("Settings")
+	assert_str(_focused()).is_equal("Play")

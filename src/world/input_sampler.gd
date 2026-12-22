@@ -1,0 +1,144 @@
+class_name InputSampler
+extends Node
+## Turns devices into TickInput records. Mouse look turns the camera on every event (no
+## frame of delay); the stick turns it every rendered frame with the chosen response curve
+## and aim assist friction. Presses are latched until the next tick reads them, so a press
+## shorter than a tick (a mouse wheel notch) is never lost.
+
+const PITCH_LIMIT: float = deg_to_rad(88.0)
+const PAD_YAW_DEGREES: float = 280.0
+const PAD_PITCH_DEGREES: float = 190.0
+const PAD_INNER_DEADZONE: float = 0.12
+const PAD_OUTER_DEADZONE: float = 0.95
+const LATCHED: Array[StringName] = [
+	&"jump",
+	&"fire",
+	&"ward",
+	&"next_ward",
+	&"weapon_next",
+	&"weapon_prev",
+	&"weapon_1",
+	&"weapon_2",
+	&"weapon_3",
+	&"weapon_4",
+	&"weapon_5",
+	&"weapon_6",
+	&"weapon_last",
+	&"quick_axe",
+	&"use",
+	&"crouch",
+]
+
+var yaw: float = 0.0
+var pitch: float = 0.0
+## Set by the game loop: returns the aim assist friction for the current aim (1 = none).
+var friction: Callable = func() -> float: return 1.0
+## True while the player may look and act (false in menus and during death).
+var active: bool = true
+## Last look movement in radians, read by the view model sway.
+var look_delta: Vector2 = Vector2.ZERO
+
+var _latched: Dictionary[StringName, bool] = {}
+var _crouch_toggled: bool = false
+var _pad_aiming: bool = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not active:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var motion: InputEventMouseMotion = event
+		_turn(Settings.data.mouse_radians(motion.screen_relative.x), _mouse_pitch(motion))
+		_pad_aiming = false
+		return
+	for action: StringName in LATCHED:
+		if event.is_action_pressed(action, false, true):
+			_latched[action] = true
+			if action == &"crouch":
+				_crouch_toggled = not _crouch_toggled
+
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+	var stick: Vector2 = Input.get_vector(
+		&"look_left", &"look_right", &"look_up", &"look_down", 0.0
+	)
+	var shaped: Vector2 = shape_stick(stick, Settings.data.pad_curve)
+	if shaped.length_squared() <= 0.0:
+		return
+	_pad_aiming = true
+	var scale: float = Settings.data.pad_sensitivity * friction.call()
+	var turn_x: float = deg_to_rad(PAD_YAW_DEGREES) * shaped.x * scale * delta
+	var turn_y: float = deg_to_rad(PAD_PITCH_DEGREES) * shaped.y * scale * delta
+	_turn(turn_x, turn_y * (-1.0 if Settings.data.invert_y else 1.0))
+
+
+## True when the stick aimed last (aim assist applies only then, never to mouse or gyro).
+func pad_aiming() -> bool:
+	return _pad_aiming
+
+
+## Builds the record for one tick and clears the latched presses.
+func take(input: TickInput) -> void:
+	var live: bool = active
+	input.move = (
+		Input.get_vector(&"move_left", &"move_right", &"move_down", &"move_up")
+		if live
+		else Vector2.ZERO
+	)
+	input.yaw = yaw
+	input.pitch = pitch
+	input.jump_pressed = live and _latched.get(&"jump", false)
+	input.jump_held = live and Input.is_action_pressed(&"jump")
+	var crouch_held: bool = Input.is_action_pressed(&"crouch")
+	input.crouch_held = live and (_crouch_toggled if Settings.data.crouch_toggle else crouch_held)
+	input.fire_pressed = live and _latched.get(&"fire", false)
+	input.fire_held = live and (Input.is_action_pressed(&"fire") or input.fire_pressed)
+	input.ward_pressed = live and _latched.get(&"ward", false)
+	input.next_ward_pressed = live and _latched.get(&"next_ward", false)
+	input.weapon_slot = 0
+	for slot: int in range(1, 7):
+		if live and _latched.get(StringName("weapon_%d" % slot), false):
+			input.weapon_slot = slot
+	input.weapon_step = 0
+	if live and _latched.get(&"weapon_next", false):
+		input.weapon_step = 1
+	elif live and _latched.get(&"weapon_prev", false):
+		input.weapon_step = -1
+	input.last_weapon_pressed = live and _latched.get(&"weapon_last", false)
+	input.quick_axe_pressed = live and _latched.get(&"quick_axe", false)
+	input.use_pressed = live and _latched.get(&"use", false)
+	_latched.clear()
+
+
+func set_look(new_yaw: float, new_pitch: float) -> void:
+	yaw = new_yaw
+	pitch = clampf(new_pitch, -PITCH_LIMIT, PITCH_LIMIT)
+
+
+## Dead zones and the response curve of a stick (docs/gdd.md, "Pad aiming").
+static func shape_stick(stick: Vector2, curve: SettingsData.PadCurve) -> Vector2:
+	var length: float = stick.length()
+	if length <= PAD_INNER_DEADZONE:
+		return Vector2.ZERO
+	var amount: float = clampf(
+		(length - PAD_INNER_DEADZONE) / (PAD_OUTER_DEADZONE - PAD_INNER_DEADZONE), 0.0, 1.0
+	)
+	match curve:
+		SettingsData.PadCurve.EXPONENTIAL:
+			amount = amount * amount
+		SettingsData.PadCurve.PRECISE:
+			amount = amount * 0.6 if amount < 0.8 else lerpf(0.48, 1.0, (amount - 0.8) / 0.2)
+	return stick / length * amount
+
+
+func _mouse_pitch(motion: InputEventMouseMotion) -> float:
+	var sign_y: float = -1.0 if Settings.data.invert_y else 1.0
+	return Settings.data.mouse_radians(motion.screen_relative.y) * sign_y
+
+
+func _turn(right: float, down: float) -> void:
+	yaw -= right
+	pitch = clampf(pitch - down, -PITCH_LIMIT, PITCH_LIMIT)
+	look_delta += Vector2(right, down)

@@ -42,11 +42,140 @@ ACTION_MOVE_UP,Move up,Pohyb hore
 ACTION_MOVE_DOWN,Move down,Pohyb dole
 ACTION_MOVE_LEFT,Move left,Pohyb vľavo
 ACTION_MOVE_RIGHT,Move right,Pohyb vpravo
-ACTION_ACTION_PRIMARY,Primary action,Hlavná akcia
-ACTION_ACTION_SECONDARY,Secondary action,Vedľajšia akcia
 ACTION_PAUSE,Pause,Pauza
 TOAST_SAVE_RECOVERED,Save restored from backup.,Uložená hra obnovená zo zálohy.
 TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola poškodená. Začíname odznova.
 TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
 TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
 TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
+WEAPON_AXE,Valaška,Valaška
+WEAPON_SHOTGUN,Hunter's shotgun,Poľovnícka dvojka
+WARD_SUN,Sun ward,Slnečný znak
+CREATURE_BUBAK,Bubák,Bubák
+CREATURE_WOLF,Wolf,Vlk
+PICKUP_HERB,Herb bundle,Zväzok bylín
+PICKUP_HONEY_CAKE,Honey cake,Medovník
+PICKUP_SHEEPSKIN,Sheepskin,Kožuch
+PICKUP_LIMEWASH,Limewash,Vápno
+PICKUP_SHELLS,Shells,Náboje
+PICKUP_AXE,Valaška,Valaška
+PICKUP_SHOTGUN,Hunter's shotgun,Poľovnícka dvojka
+PICKUP_BRUSH,Brush and limewash,Štetec a vápno
+PICKUP_IRON_KEY,Iron key,Železný kľúč
+PICKUP_SKETCH,Lost painter's sketch,Stratená maliarova skica
+CAPTION_AHEAD,ahead,vpredu
+CAPTION_BEHIND,behind,vzadu
+CAPTION_LEFT,left,vľavo
+CAPTION_RIGHT,right,vpravo
+CAPTION_BUBAK_INHALE,Bubák draws breath,Bubák sa nadychuje
+CAPTION_BUBAK_RASP,Bubák rasps,Bubák chrčí
+CAPTION_BUBAK_RUSTLE,Straw rustles,Šuchot slamy
+CAPTION_DOG,Dog barks far off,Pes šteká v diaľke
+CAPTION_DOOR,Door creaks,Vŕzganie dverí
+CAPTION_FIRE,Ward fire burns,Horí ochranný oheň
+CAPTION_GATE,Gate opens,Otvára sa brána
+CAPTION_WOLF_BARK,Wolf barks,Vlk šteká
+CAPTION_WOLF_GROWL,Wolf growls,Vlk vrčí
+CAPTION_WOLF_HOWL,Wolf howls,Vlk zavýja
+CAPTION_WOLF_SNARL,Wolf snarls,Vlk cerí zuby
+DEATH_TEXT,The night took you,Noc si ťa vzala
+HUD_BAD_SURFACE,Wards hold only on walls and doors,Znak drží len na stene alebo dverách
+HUD_CHECKPOINT,Checkpoint,Kontrolný bod
+HUD_FULL,%s is full,%s je plné
+HUD_LOCKED,Locked,Zamknuté
+HUD_NO_LIMEWASH,Not enough limewash,Málo vápna
+HUD_SECRET,Secret found %d/%d,Tajomstvo %d/%d
+HUD_TOO_FAR,Too far to paint,Príliš ďaleko na maľovanie
+LEVEL_LAST_LANTERN,The Last Lantern,Posledný lampáš
+PAUSE_QUIT,Back to menu,Späť do menu
+PAUSE_RESTART,Restart from checkpoint,Znova od kontrolného bodu
+PAUSE_RESUME,Resume,Pokračovať
+PAUSE_TITLE,Paused,Pauza
+PROMPT_ATTACK,Swing the valaška,Zaťaj valaškou
+PROMPT_JUMP,Jump,Skoč
+PROMPT_MOVE,Walk,Choď
+PROMPT_PAINT,Hold to paint the sun ward,Podrž a namaľuj slnečný znak
+PROMPT_USE,Use,Použi
+PROMPT_WARD,Choose a ward,Vyber znak
+RESULTS_BEST,Best,Najlepší
+RESULTS_CONTINUE,Continue,Pokračovať
+RESULTS_DEATHS,Deaths,Smrti
+RESULTS_KILLS,Creatures,Bytosti
+RESULTS_NO,no,nie
+RESULTS_PAR,Par,Limit
+RESULTS_RETRY,Play again,Hrať znova
+RESULTS_SECRETS,Secrets,Tajomstvá
+RESULTS_SKETCH,Painter's sketch,Maliarova skica
+RESULTS_TIME,Time,Čas
+RESULTS_YES,found,nájdená
+SETTINGS_PROMPTS,Onboarding prompts,Návodné výzvy
+SETTINGS_QUALITY,Graphics quality,Kvalita grafiky
+SETTINGS_QUALITY_LOW,Low,Nízka
+SETTINGS_QUALITY_DECK,Steam Deck,Steam Deck
+SETTINGS_QUALITY_MEDIUM,Medium,Stredná
+SETTINGS_QUALITY_HIGH,High,Vysoká
+SETTINGS_QUALITY_ULTRA,Ultra,Ultra
+SETTINGS_FOV,Field of view,Zorné pole
+SETTINGS_FEEL,Camera and feel,Kamera a pocit
+SETTINGS_HEAD_BOB,Head bob,Pohupovanie hlavy
+SETTINGS_WEAPON_SWAY,Weapon sway,Kývanie zbrane
+SETTINGS_LANDING_DIP,Landing dip,Prepad pri dopade
+SETTINGS_RECOIL_KICK,Recoil kick,Spätný ráz kamery
+SETTINGS_HIT_PAUSE,Hit pause,Zastavenie pri zásahu
+SETTINGS_AIM,Aim,Mierenie
+SETTINGS_MOUSE_SENSITIVITY,Mouse sensitivity,Citlivosť myši
+SETTINGS_MOUSE_DPI,Mouse DPI,DPI myši
+SETTINGS_INVERT_Y,Invert vertical look,Obrátiť zvislý pohľad
+SETTINGS_PAD_SENSITIVITY,Gamepad sensitivity,Citlivosť gamepadu
+SETTINGS_PAD_CURVE,Stick curve,Krivka páčky
+SETTINGS_CURVE_EXPONENTIAL,Exponential,Exponenciálna
+SETTINGS_CURVE_LINEAR,Linear,Lineárna
+SETTINGS_CURVE_PRECISE,Precise,Presná
+SETTINGS_AIM_ASSIST,Aim assist (gamepad),Pomoc s mierením (gamepad)
+SETTINGS_OFF,Off,Vypnuté
+SETTINGS_LOW,Low,Nízka
+SETTINGS_STANDARD,Standard,Štandardná
+SETTINGS_HIGH,High,Vysoká
+SETTINGS_CROSSHAIR,Crosshair,Zameriavač
+SETTINGS_CROSSHAIR_DOT,Dot,Bodka
+SETTINGS_CROSSHAIR_CROSS,Cross,Kríž
+SETTINGS_CROSSHAIR_CIRCLE,Circle,Kruh
+SETTINGS_CROSSHAIR_CROSS_DOT,Cross and dot,Kríž s bodkou
+SETTINGS_CROSSHAIR_CHEVRON,Chevron,Strieška
+SETTINGS_CROSSHAIR_SUN,Little sun,Slniečko
+SETTINGS_CROSSHAIR_COLOR,Crosshair colour,Farba zameriavača
+SETTINGS_COLOR_WHITE,White,Biela
+SETTINGS_COLOR_YELLOW,Yellow,Žltá
+SETTINGS_COLOR_MINT,Mint,Mätová
+SETTINGS_COLOR_PINK,Pink,Ružová
+SETTINGS_COLOR_BLUE,Blue,Modrá
+SETTINGS_CROSSHAIR_SIZE,Crosshair size,Veľkosť zameriavača
+SETTINGS_SUBTITLES,Subtitles,Titulky
+SETTINGS_CAPTIONS,Sound captions,Popisy zvukov
+SETTINGS_CROUCH_TOGGLE,Crouch toggles,Prepínať skrčenie
+MENU_CONTINUE,Continue,Pokračovať
+MENU_NEW_GAME,New game,Nová hra
+MENU_TIME_TRIAL,Time trial,Časovka
+ACTION_JUMP,Jump,Skok
+ACTION_CROUCH,Crouch and slide,Skrčiť sa a šmyk
+ACTION_FIRE,Attack,Útok
+ACTION_WARD,Paint ward,Maľovať znak
+ACTION_NEXT_WARD,Next ward,Ďalší znak
+ACTION_WEAPON_NEXT,Next weapon,Ďalšia zbraň
+ACTION_WEAPON_PREV,Previous weapon,Predošlá zbraň
+ACTION_WEAPON_1,Weapon 1,Zbraň 1
+ACTION_WEAPON_2,Weapon 2,Zbraň 2
+ACTION_WEAPON_3,Weapon 3,Zbraň 3
+ACTION_WEAPON_4,Weapon 4,Zbraň 4
+ACTION_WEAPON_5,Weapon 5,Zbraň 5
+ACTION_WEAPON_6,Weapon 6,Zbraň 6
+ACTION_WEAPON_LAST,Last weapon,Posledná zbraň
+ACTION_QUICK_AXE,Quick valaška,Rýchla valaška
+ACTION_USE,Use,Použiť
+ACTION_LOOK_LEFT,Look left,Pohľad vľavo
+ACTION_LOOK_RIGHT,Look right,Pohľad vpravo
+ACTION_LOOK_UP,Look up,Pohľad hore
+ACTION_LOOK_DOWN,Look down,Pohľad dole
+NEW_GAME_TITLE,Start a new game?,Začať novú hru?
+NEW_GAME_TEXT,Your saved run will be lost. Level records stay.,Uložený postup sa stratí. Rekordy úrovní zostanú.
+NEW_GAME_CONFIRM,New game,Nová hra

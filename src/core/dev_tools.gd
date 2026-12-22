@@ -3,11 +3,17 @@ extends RefCounted
 ## Starts development tools from user command line arguments (after "--"):
 ##   --autoplay=smoke   scripted visual playtest with screenshots (tools/autoplay.gd)
 ##   --bench=2000       performance bench with N pooled objects (tools/bench.gd)
+##   --bot=1            bot playthrough of level 1 or of a level file (tools/bot.gd)
+##   --e2e              end-to-end run from the menu through level 1 (tools/e2e.gd)
+##   --level-bench=deck level 1 bench at a quality preset (tools/level_bench.gd)
 ## The tools folder is not in release exports, so those ignore these arguments.
 
 const TOOLS: Dictionary[String, String] = {
 	"--autoplay": "res://tools/autoplay.gd",
 	"--bench": "res://tools/bench.gd",
+	"--bot": "res://tools/bot.gd",
+	"--e2e": "res://tools/e2e.gd",
+	"--level-bench": "res://tools/level_bench.gd",
 }
 
 ## Tests set this so a window that loses focus does not open the pause menu mid-test.
@@ -52,3 +58,12 @@ static func attach_if_requested(host: Node) -> void:
 		var tool_node: Node = script.new()
 		tool_node.set("argument", value)
 		host.add_child.call_deferred(tool_node)
+
+
+## Before a tool quits: the audio server drops the streams of stopped players only on its
+## next mix, which runs in real time. A tool running at a fixed frame rate can reach quit()
+## before that and the engine reports the streams as leaked, so wait for two mixes.
+static func settle_audio(tree: SceneTree) -> void:
+	await tree.process_frame
+	OS.delay_msec(60)
+	await tree.process_frame

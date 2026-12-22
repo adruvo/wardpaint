@@ -1,0 +1,137 @@
+class_name CombatResolver
+extends RefCounted
+## Turns weapon events into rays and hits: pellets fan out from the eye, the axe sweeps
+## its arc, damage per creature is summed so a shotgun blast is one hit with one
+## knockback. Returns what the view needs to show (impacts) and what the rules said.
+
+const SHOT_MASK: int = GodotWorldQuery.WORLD_MASK | GodotWorldQuery.CREATURE_MASK
+
+var impacts: Array[HitInfo] = []
+var creature_events: Array[CreatureEvent] = []
+## Creature ids killed by the last event at point blank (for the rare hit pause).
+var point_blank_kill: bool = false
+## Breakable things the axe struck this tick.
+var smashed: Array[NodePath] = []
+
+
+func resolve(
+	event: WeaponEvent,
+	session: Session,
+	query: GodotWorldQuery,
+	eye: Vector3,
+	aim_basis: Basis,
+	magnet: Callable,
+	exclude: Array[RID]
+) -> void:
+	impacts.clear()
+	creature_events.clear()
+	smashed.clear()
+	point_blank_kill = false
+	match event.kind:
+		WeaponEvent.Kind.SHOT:
+			_shoot(event, session, query, eye, aim_basis, magnet, exclude)
+		WeaponEvent.Kind.MELEE_HIT:
+			_chop(event, session, query, eye, aim_basis, exclude)
+
+
+func _shoot(
+	event: WeaponEvent,
+	session: Session,
+	query: GodotWorldQuery,
+	eye: Vector3,
+	aim_basis: Basis,
+	magnet: Callable,
+	exclude: Array[RID]
+) -> void:
+	var def: WeaponDef = event.weapon
+	var totals: Dictionary[int, float] = {}
+	var directions: Dictionary[int, Vector3] = {}
+	var nearest: float = 1000.0
+	for offset: Vector2 in event.offsets:
+		var aim: Vector3 = -aim_basis.z
+		var bent: Vector3 = magnet.call(aim)
+		var spread: Basis = Basis.looking_at(bent, aim_basis.y)
+		spread = spread.rotated(spread.y, deg_to_rad(-offset.x)).rotated(
+			spread.x, deg_to_rad(offset.y)
+		)
+		var direction: Vector3 = -spread.z
+		var hit: HitInfo = query.ray(eye, eye + direction * def.max_range, SHOT_MASK, exclude)
+		if hit == null:
+			continue
+		impacts.append(hit)
+		if hit.hits_creature():
+			totals[hit.creature_id] = (
+				totals.get(hit.creature_id, 0.0) + DamageModel.damage_of(def, event.damage, hit)
+			)
+			directions[hit.creature_id] = direction
+			nearest = minf(nearest, hit.distance)
+	for creature_id: int in totals:
+		_damage(creature_id, totals[creature_id], directions[creature_id], def, session, eye)
+	if nearest <= 3.0:
+		for result: CreatureEvent in creature_events:
+			point_blank_kill = point_blank_kill or result.kind == CreatureEvent.Kind.DIED
+	creature_events.append_array(session.roster.noise(eye, def.noise_radius))
+
+
+func _chop(
+	event: WeaponEvent,
+	session: Session,
+	query: GodotWorldQuery,
+	eye: Vector3,
+	aim_basis: Basis,
+	exclude: Array[RID]
+) -> void:
+	var def: WeaponDef = event.weapon
+	var aim: Vector3 = -aim_basis.z
+	var flat_aim: Vector3 = Vector3(aim.x, 0.0, aim.z).normalized()
+	var best: CreatureState = null
+	var best_distance: float = 1000.0
+	for creature: CreatureState in session.roster.creatures:
+		if not creature.is_alive() or creature.fled:
+			continue
+		var to_core: Vector3 = creature.core() - eye
+		var reach: float = def.reach + creature.def.radius
+		if to_core.length() > reach + creature.def.height * 0.5:
+			continue
+		var flat: Vector3 = Vector3(to_core.x, 0.0, to_core.z)
+		var angle: float = rad_to_deg(flat_aim.angle_to(flat.normalized()))
+		if flat.length() > 0.3 and angle > def.arc_degrees * 0.5:
+			continue
+		if not query.line_of_sight(eye, creature.core()):
+			continue
+		if flat.length() < best_distance:
+			best_distance = flat.length()
+			best = creature
+	if best != null:
+		var hit: HitInfo = HitInfo.new()
+		hit.creature_id = best.id
+		hit.point = best.core()
+		hit.normal = -flat_aim
+		hit.distance = best_distance
+		hit.matter = best.def.matter
+		impacts.append(hit)
+		_damage(best.id, event.damage, flat_aim, def, session, eye)
+	else:
+		var wall: HitInfo = query.ray(
+			eye, eye + aim * def.reach, GodotWorldQuery.WORLD_MASK, exclude
+		)
+		if wall != null:
+			impacts.append(wall)
+			if not wall.collider_path.is_empty():
+				smashed.append(wall.collider_path)
+	creature_events.append_array(session.roster.noise(eye, def.noise_radius))
+
+
+func _damage(
+	creature_id: int,
+	amount: float,
+	direction: Vector3,
+	def: WeaponDef,
+	session: Session,
+	eye: Vector3
+) -> void:
+	var creature: CreatureState = session.roster.by_id(creature_id)
+	if creature == null:
+		return
+	var knockback: float = DamageModel.knockback_of(def, amount, creature.def)
+	creature_events.append_array(session.roster.hit(creature_id, amount, direction, knockback, eye))

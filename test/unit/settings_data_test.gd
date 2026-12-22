@@ -64,12 +64,12 @@ func test_input_bindings_are_saved_as_events() -> void:
 	var data: SettingsData = SettingsData.new()
 	var pad: InputEventJoypadButton = InputEventJoypadButton.new()
 	pad.button_index = JOY_BUTTON_Y
-	data.set_binding("action_primary", [_key(KEY_K), pad])
+	data.set_binding("jump", [_key(KEY_K), pad])
 	data.save_to(_path)
 	var loaded: SettingsData = SettingsData.new()
 	loaded.load_from(_path)
-	assert_bool(loaded.input_bindings.has("action_primary")).is_true()
-	var events: Array = loaded.input_bindings["action_primary"]
+	assert_bool(loaded.input_bindings.has("jump")).is_true()
+	var events: Array = loaded.input_bindings["jump"]
 	assert_int(events.size()).is_equal(2)
 	var key: InputEventKey = events[0]
 	var button: InputEventJoypadButton = events[1]

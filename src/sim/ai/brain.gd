@@ -1,0 +1,100 @@
+class_name Brain
+extends RefCounted
+## The state machine of one creature. States are small reusable classes; the creature's
+## data picks which chase state it uses. Hits, stagger, burning and a broken pack override
+## the current state. Perception runs at 20 Hz, staggered by id; states run every tick.
+
+const SENSE_EVERY_TICKS: int = 3
+const OVERRIDABLE: Array[StringName] = [&"idle", &"alert", &"approach", &"circle"]
+
+var creature: CreatureState
+var perception: Perception = Perception.new()
+var intent: Intent = Intent.new()
+var state_name: StringName = &""
+## Direction locked at the end of the wind-up, used by the attack.
+var attack_direction: Vector3 = Vector3.FORWARD
+
+var _states: Dictionary[StringName, BrainState] = {}
+var _state: BrainState
+var _tick: int = 0
+
+
+func _init(subject: CreatureState) -> void:
+	creature = subject
+	_tick = subject.id % SENSE_EVERY_TICKS
+	_add(&"idle", IdleState.new())
+	_add(&"alert", AlertState.new())
+	_add(&"approach", ApproachState.new())
+	_add(&"circle", CircleState.new())
+	_add(&"windup", WindupState.new())
+	_add(&"attack", AttackState.new())
+	_add(&"recover", RecoverState.new())
+	_add(&"stagger", StaggerState.new())
+	_add(&"hurt", HurtState.new())
+	_add(&"flee", FleeState.new())
+	_add(&"dead", DeadState.new())
+
+
+func start(context: BrainContext, first: StringName = &"idle") -> void:
+	_switch(first, context)
+
+
+func step(context: BrainContext, query: WorldQuery, player_eye: Vector3) -> void:
+	_tick += 1
+	if _tick % SENSE_EVERY_TICKS == 0 and creature.is_alive():
+		var sense_dt: float = context.dt * float(SENSE_EVERY_TICKS)
+		perception.sense(creature, player_eye, query, sense_dt)
+	var forced: StringName = _override()
+	if forced != &"" and forced != state_name:
+		_switch(forced, context)
+	_state.time += context.dt
+	var next: StringName = _state.step(context)
+	if next != &"" and next != state_name:
+		_switch(next, context)
+
+
+## Where to chase: the player while the creature still has a lead, else the last place.
+func chase_goal(context: BrainContext) -> Vector3:
+	if perception.remembers(creature.def.memory_seconds):
+		return context.player_position
+	return perception.last_known
+
+
+func aim_attack(target: Vector3) -> void:
+	var offset: Vector3 = target - creature.position
+	offset.y = 0.0
+	attack_direction = offset.normalized() if offset.length_squared() > 0.0001 else creature.facing
+
+
+func release_attack(context: BrainContext) -> void:
+	context.tokens.release(creature.id)
+	if creature.pack != null:
+		creature.pack.end_lunge(creature.id)
+
+
+func _override() -> StringName:
+	if not creature.is_alive():
+		return &"dead"
+	if creature.pack != null and creature.pack.fleeing:
+		return &"flee"
+	if creature.stagger_left > 0.0 and state_name != &"stagger":
+		return &"stagger"
+	if creature.is_burning() and creature.def.flees_when_burning:
+		return &"flee"
+	if creature.hit_left > 0.0 and OVERRIDABLE.has(state_name):
+		return &"hurt"
+	return &""
+
+
+func _add(state_key: StringName, state: BrainState) -> void:
+	state.brain = self
+	_states[state_key] = state
+
+
+func _switch(state_key: StringName, context: BrainContext) -> void:
+	if _state != null:
+		_state.exit(context)
+	state_name = state_key
+	_state = _states[state_key]
+	_state.time = 0.0
+	_state.enter(context)

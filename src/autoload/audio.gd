@@ -5,6 +5,16 @@ extends Node
 const SFX_PLAYERS: int = 8
 const UI_PLAYERS: int = 4
 const MUSIC_FADE_SECONDS: float = 0.6
+const UI_SOUND_PATH: String = "res://assets/audio/sfx/%s.wav"
+const UI_SOUNDS: Array[StringName] = [
+	&"ui_hover",
+	&"ui_click",
+	&"ui_confirm",
+	&"ui_back",
+	&"ui_error",
+	&"results_tick",
+	&"results_stamp",
+]
 
 var _streams: Dictionary[StringName, AudioStream] = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -25,13 +35,13 @@ func _ready() -> void:
 	for index: int in UI_PLAYERS:
 		_ui_players.append(_make_player(&"UI"))
 	_music = _make_player(&"Music")
-	# Interface sounds made in code (SfxSynth). The game registers its own streams for world
-	# sounds; a stream registered under one of these names replaces it.
-	register(&"ui_hover", SfxSynth.hover())
-	register(&"ui_click", SfxSynth.click())
-	register(&"ui_confirm", SfxSynth.confirm())
-	register(&"ui_back", SfxSynth.back())
-	register(&"ui_error", SfxSynth.error())
+	# Interface sounds from art/audio (the level's world sounds go through AudioCues).
+	for sound: StringName in UI_SOUNDS:
+		var stream: AudioStream = load(UI_SOUND_PATH % sound)
+		if stream == null:
+			push_error("Missing interface sound %s" % sound)
+			continue
+		register(sound, stream)
 	get_tree().node_added.connect(_on_node_added)
 
 

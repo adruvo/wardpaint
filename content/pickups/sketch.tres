@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PickupDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/pickup_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sketch"
+name_key = "PICKUP_SKETCH"
+kind = 7
+amount = 0.0
+sound = &"secret_found"

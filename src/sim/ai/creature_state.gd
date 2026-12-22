@@ -1,0 +1,97 @@
+class_name CreatureState
+extends RefCounted
+## Health and status of one creature: hits, stagger, burning, death. The brain decides
+## what it does; the world layer reports where its body is.
+
+var id: int = 0
+var def: CreatureDef
+## Level spawn marker id, so a checkpoint can remember which spawns are dead.
+var spawn_id: StringName = &""
+var health: float = 0.0
+var position: Vector3 = Vector3.ZERO
+var facing: Vector3 = Vector3.FORWARD
+## The creature's pack, owned by the roster. Held weakly: the pack lists its members, and
+## a strong reference back would keep both alive forever.
+var pack: Pack:
+	get:
+		if _pack == null:
+			return null
+		var held: Object = _pack.get_ref()
+		return held as Pack
+	set(value):
+		_pack = null if value == null else weakref(value)
+var fled: bool = false
+var burn_left: float = 0.0
+var burn_dps: float = 0.0
+var stagger_left: float = 0.0
+var hit_left: float = 0.0
+## Speed the world layer should add to the body this tick (knockback), then clear.
+var push: Vector3 = Vector3.ZERO
+
+var _pack: WeakRef = null
+
+
+func _init(creature_def: CreatureDef, creature_id: int, where: Vector3) -> void:
+	def = creature_def
+	id = creature_id
+	position = where
+	health = def.health
+
+
+func is_alive() -> bool:
+	return health > 0.0
+
+
+func is_burning() -> bool:
+	return burn_left > 0.0 and is_alive()
+
+
+func core() -> Vector3:
+	return position + Vector3.UP * def.core_height
+
+
+## Applies a hit. Returns the events it caused (hurt, staggered, died).
+func take_hit(amount: float, direction: Vector3, knockback: float) -> Array[CreatureEvent]:
+	var events: Array[CreatureEvent] = []
+	if not is_alive() or amount <= 0.0:
+		return events
+	health = maxf(health - amount, 0.0)
+	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
+	push += flat * knockback
+	var hurt: CreatureEvent = CreatureEvent.make(CreatureEvent.Kind.HURT, id, amount)
+	hurt.direction = flat
+	events.append(hurt)
+	if not is_alive():
+		events.append(CreatureEvent.make(CreatureEvent.Kind.DIED, id, amount))
+		return events
+	if amount >= def.stagger_threshold:
+		stagger_left = def.stagger_seconds
+		events.append(CreatureEvent.make(CreatureEvent.Kind.STAGGERED, id, amount))
+	else:
+		hit_left = maxf(hit_left, def.hit_react_seconds)
+	return events
+
+
+## Sets the creature on fire. Returns true when it was not burning before.
+func ignite(seconds: float, damage_per_second: float) -> bool:
+	if not is_alive():
+		return false
+	var fresh: bool = burn_left <= 0.0
+	burn_left = maxf(burn_left, seconds)
+	burn_dps = maxf(burn_dps, damage_per_second) if not fresh else damage_per_second
+	return fresh
+
+
+## Advances timers and the burn. Returns the events of this tick.
+func step_status(dt: float) -> Array[CreatureEvent]:
+	var events: Array[CreatureEvent] = []
+	stagger_left = maxf(stagger_left - dt, 0.0)
+	hit_left = maxf(hit_left - dt, 0.0)
+	if burn_left <= 0.0 or not is_alive():
+		return events
+	var burn_time: float = minf(dt, burn_left)
+	burn_left -= dt
+	health = maxf(health - burn_dps * burn_time, 0.0)
+	if not is_alive():
+		events.append(CreatureEvent.make(CreatureEvent.Kind.DIED, id, burn_dps * burn_time))
+	return events
