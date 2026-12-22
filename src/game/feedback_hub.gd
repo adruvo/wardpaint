@@ -1,7 +1,7 @@
 class_name FeedbackHub
 extends Node
 ## Turns what the rules report into what the player sees and hears: sounds, impact bursts,
-## the view model, camera kick and landing dip, the ward renderer, creature flashes and
+## the view model, camera kick and landing dip, the ward renderer, creature glints and
 ## deaths, the HUD's hit markers and damage arcs, the hit pause. No rules of its own.
 
 const STEP_DISTANCE: float = 2.1
@@ -116,7 +116,7 @@ func _impacts(impacts: Array[HitInfo], prefix: StringName) -> void:
 		if hit.creature_id >= 0:
 			var body: CreatureBody = loop.body_of(hit.creature_id)
 			if body != null:
-				body.view.hit_flash(0.7)
+				body.view.hit_flash(0.8, hit.point)
 			if not marked:
 				hud.hit_marker(hit.weak_point)
 				marked = true
@@ -169,13 +169,14 @@ func _on_creature(event: CreatureEvent) -> void:
 			body.view.set_warm_eyes(false)
 		CreatureEvent.Kind.HURT, CreatureEvent.Kind.STAGGERED:
 			cues.at(StringName("%s_hit" % prefix), at, 0.0, 0.08)
-			body.view.hit_flash(1.0)
+			body.view.hurt_flash()
 		CreatureEvent.Kind.DIED:
 			cues.at(StringName("%s_death" % prefix), at)
 			body.view.start_death()
 			var core: Vector3 = body.state.core()
 			if body.state.def.matter == Matter.Kind.STRAW:
 				effects.play(ParticleKit.Kind.STRAW_DEATH, core, Vector3.UP)
+				effects.play(ParticleKit.Kind.STRAW_SMOKE, core, Vector3.UP)
 				effects.play(ParticleKit.Kind.EMBERS, core, Vector3.UP)
 			else:
 				effects.play(ParticleKit.Kind.FUR_DEATH, core, Vector3.UP)

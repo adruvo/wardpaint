@@ -1,5 +1,6 @@
-"""Draws the effect textures (muzzle flash, smoke, embers, flames, straw and fur bits,
-splinters, pickup ring) from numbers. White shapes on transparency: the game tints them.
+"""Draws the effect textures (muzzle flash, smoke, embers, flames, straw bundles, single
+straw strands, fur bits, splinters, pickup ring) from numbers. White shapes on transparency:
+the game tints them.
 
 Usage: python art/textures/build_fx.py assets/textures/fx
 Needs: pip install numpy pillow scipy
@@ -155,6 +156,7 @@ def main():
     save(puff(22, softness=0.9), os.path.join(out, "snow_puff.png"))
     save(soft_dot(), os.path.join(out, "soft_dot.png"))
     save(strands(31), os.path.join(out, "straw.png"))
+    save(strands(61, count=2, width=0.05, bend=0.2), os.path.join(out, "straw_strand.png"))
     save(strands(41, count=26, width=0.02, bend=0.6), os.path.join(out, "fur.png"))
     save(splinter(51), os.path.join(out, "splinter.png"))
     save(flame_sheet(), os.path.join(out, "flame_sheet.png"))

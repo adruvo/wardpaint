@@ -7,7 +7,7 @@ extends Control
 const SLIDE_SECONDS: float = 0.12
 const LIME: Color = Color("f2eee3")
 
-var _target: Rect2 = Rect2()
+var _focused: Control
 var _shown: Rect2 = Rect2()
 var _stroke: float = 1.0
 
@@ -21,10 +21,9 @@ func _ready() -> void:
 func _on_focus(control: Control) -> void:
 	if not control is Button or not is_ancestor_of_sibling(control):
 		return
-	var rect: Rect2 = control.get_global_rect()
-	_target = Rect2(rect.position - global_position, rect.size)
-	if _shown.size == Vector2.ZERO or Juice.reduced_motion:
-		_shown = _target
+	if _focused == null or Juice.reduced_motion:
+		_shown = Rect2()
+	_focused = control
 	_stroke = 0.0
 
 
@@ -32,10 +31,20 @@ func is_ancestor_of_sibling(control: Control) -> bool:
 	return get_parent() != null and get_parent().is_ancestor_of(control)
 
 
+## The mark follows the button every frame, so it stays on it while the menu slides in
+## and lays itself out (the first focus comes before the layout is done).
 func _process(delta: float) -> void:
+	if not is_instance_valid(_focused) or not _focused.is_visible_in_tree():
+		_shown = Rect2()
+		queue_redraw()
+		return
+	var rect: Rect2 = _focused.get_global_rect()
+	var target: Rect2 = Rect2(rect.position - global_position, rect.size)
+	if _shown.size == Vector2.ZERO:
+		_shown = target
 	var weight: float = 1.0 if Juice.reduced_motion else minf(delta / SLIDE_SECONDS * 3.0, 1.0)
-	_shown.position = _shown.position.lerp(_target.position, weight)
-	_shown.size = _shown.size.lerp(_target.size, weight)
+	_shown.position = _shown.position.lerp(target.position, weight)
+	_shown.size = _shown.size.lerp(target.size, weight)
 	_stroke = minf(_stroke + delta / 0.2, 1.0)
 	queue_redraw()
 

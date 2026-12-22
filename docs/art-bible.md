@@ -61,39 +61,63 @@ houses of the Slovak tradition, where women painted house corners and joints wit
 later covered whole walls, each with her own signs [S1][S2]. We take the idea (white lime on
 dark logs, geometric motifs, each house its own) and never copy a real house.
 
-**Motifs** (each a set of closed polygons and polylines in a unit cell, in `content/ornament/`):
+**Motifs** (each drawn by `tools/ornament/build_atlas.py` into a cell of the atlas; the list
+of cells is `content/ornament/motifs.json`). Strokes are bold (at least 6 % of a cell) so a
+figure still reads as white shapes at 20 m instead of averaging into a tan smear.
 
 | Motif | Shape | Also a ward |
 |---|---|---|
 | Sun | rosette of 6 to 12 petals with rays | Sun ward |
 | Knot | interlaced cross, endless line | Knot ward |
 | Star | eight-point star from two squares | Star ward |
-| Heart | stepped heart | no |
-| Teeth | row of triangles along an edge | no |
-| Zigzag | stepped zigzag band | no |
-| Spiral | square spiral (hook) | no |
+| Heart | stepped heart of square steps | no |
+| Rosette | six or eight petals, small or in a ring | no |
+| Tulip | stepped tulip on a stem | no |
 | Tree | branching stem with diamonds | no |
 | Cross | diagonal cross with dots | no |
+| Spiral | square spiral (hook) | no |
+| Diamond | nested diamonds | no |
 
-**Grammar** (a layout tool run when a level is built, deterministic from a house seed):
+**Bands** repeat along their long side in whole tiles (a tile is as wide as the band is
+high): teeth, zigzag, double zigzag, dots, diamond chain, comb (a line with teeth on both
+sides), and the **registers**: a row of small figures (rosette, heart, cross, sprig, star,
+running hooks) between two dotted or solid lines.
 
-1. Corners: every log house corner gets a vertical band (teeth or zigzag), the oldest form.
-2. Joints: horizontal log joints get dotted lines on painted houses, a third of the joints at
-   most, so the logs still read.
-3. Panels: wall areas between windows get one large motif (sun, star, heart, tree) centred,
-   with mirror symmetry about the vertical axis.
-4. Frames: windows and doors get a border band and two small motifs at the top corners.
-5. Gable: the gable triangle gets a rosette or a tree.
-6. Density by place: the village centre is painted fully, the outskirts sparsely, the
-   forest has only crossroad crosses and beehives, the mountain only the salaš and stakes.
-7. Damage: limewash flakes off along a noise mask; the night "eats" ornaments near
-   creature nests (grey wash, the striga's colour), which is the visual story of the game.
+**Grammar** (`OrnamentLayout`, run when a level is built, deterministic from a house seed):
+
+0. Style: every house gets one painter's hand (`OrnamentStyle`): which corner, frame, eave,
+   plinth and rake bands, which two registers, which two panel figures, which small figure
+   and which gable figure. All walls of a house share it; neighbours differ.
+1. Corners: every log house corner gets a vertical band, the oldest form; wider on full walls.
+2. Eave: a band of teeth pointing down just under the roof edge, on every wall.
+3. Frames: every door and window gets a band over it. Medium and full walls add bands down
+   both sides, one under the sill and a small crest figure over the top band; full walls add
+   two figures at the frame's top corners.
+4. Plinth: medium and full walls get a band along the bottom log.
+5. Panels: wall areas between openings get one large figure centred at mid height (long
+   blank walls two or three). Full walls give the large figure only to panels wider than
+   1.7 m and fill narrower ones with registers.
+6. Joints and registers: medium walls get dotted lines on a third of the free log joints;
+   full walls are filled with registers between dotted lines over everything the other
+   rules left, so the timber shows only in narrow gaps.
+7. Gable: a large figure (the style's gable figure on one gable, its panel figure on the
+   other), bands along both rakes; medium adds a base band, full two small figures.
+8. Density by place (the house's `density`, 0 to 2): outskirts (0) still show corners, eave
+   teeth and frame bands at a glance; the village centre (2) is nearly covered. The door wall
+   faces the path and its lanterns and is painted one step denser than the rest of the house.
+   The forest has only crossroad crosses and beehives, the mountain only the salaš and stakes.
+9. Damage: limewash falls off in small whole flakes (bare timber in the holes, never a
+   half-transparent glaze); the night "eats" ornaments near creature nests (grey wash, the
+   striga's colour), which is the visual story of the game.
 
 **Rendering**: motifs are rasterised once (a build tool) into a signed distance field atlas,
 2048 x 2048, 64 cells. A wall shader draws limewash where the SDF says so, with a hand-made
 look: slight wobble of the edge from noise, thicker paint in the middle of strokes, the log
 grooves showing through (paint follows the normal map), flaking by mask. Each wall reads its
-placements from a small per-wall data texture written by the layout tool. Player wards use the
+placements (up to 48, sorted by left edge so the shader stops early) from a small per-house
+data texture written by the layout tool. Limewash keeps a small cool lift of its own, so in
+moon shadow it reads as limewash shade (`#AEB8C6`) and next to a lantern as warm cream,
+never as tan and never clipped to white. Player wards use the
 same SDF atlas through a decal-like projector with a "fresh paint" state (wet sheen, drips)
 that dries in 2 s. Result: unlimited different houses without hand-painted textures, and wards
 that clearly belong to the world.
@@ -129,6 +153,12 @@ dissolves into hair strands, a vodník bursts into water.
   Deck preset this is the ambient term only, on High SSIL adds the bounce.
 - **Lanterns**: omni, `#FFB35C`, energy 1.5 to 3, range 6 to 10 m, with a soft flicker in the
   view layer. Lanterns mark the path and the safe spots; a dead lantern is a story beat.
+  The lantern is a crafted object: a hexagonal iron cage that widens to the top, a strap
+  round the middle of the glass, a stepped cap with a chimney and a ring, standing on a round
+  post. The glass glows warm and falls off to the pane edges; the candle and its small
+  teardrop flame show through it from every side, the only near-white spot, a few pixels
+  wide. The bars cut the glow. The light sits at the flame, so its pool on the snow is
+  centred under the lantern.
 - **Fire**: hearths, bonfires and sun-ward burns are the brightest things on screen, with glow.
 - **Fog**: volumetric fog low and blue, thicker in valleys and the bog, so silhouettes stand
   out against it at 20 to 40 m.
@@ -158,7 +188,8 @@ Own, stylised PBR, made by Blender scripts and shaders; no photo textures, no st
 |---|---|---|
 | Muzzle flash | star-shaped burst in 2 frames plus an omni light for 2 frames, smoke puff that drifts | never covers the target |
 | Pellet and bullet hits on world | snow puffs, wood splinters, lime chips; decals fade after 30 s | |
-| Hits on creatures | material bursts: straw, fur and frost, light motes, ash, water | no blood, ever |
+| Hits on creatures | material bursts: straw, fur and frost, light motes, ash, water; on the creature a warm glint round the point that was hit for 0.09 s and a thin rim | no blood, ever; never a white body |
+| Creature deaths | the burst carries the kill within 0.1 s: straw strands (11 to 13 cm, tinted straw gold so they never turn into black shapes against the sky) fly out and fall, turn ember orange and burn out in 0.9 s, with embers and a pale smoke puff; the body is gone 0.1 s after the burst starts | no white silhouette, no body left behind |
 | Ward painting | the brush stroke follows the motif's path over 0.5 s, wet sheen, small drips | the stroke is readable from 10 m |
 | Ward live | a short white glow when it goes live | |
 | Sun burn | white-gold flames running along the motif lines; a burning creature trails fire | |
@@ -197,8 +228,12 @@ to 160 px. Never all caps for sentences; caps only for short labels.
 
 ## Menus and motion
 
-- Background: a live 3D shot of the village at night with snow and one lantern, slow wind;
-  no camera movement (rule 5), only the world moves.
+- Background: a live 3D shot composed for the menu (content/menu/backdrop.json), not a view
+  into a level: a fully painted house lit by its door lantern on the right, a painted house
+  and a lantern down the lane, the moon over the roofs, and a bubák standing still on the
+  path between the houses, backlit by the moon. The left side is shaded by a gradient for
+  the title and buttons. No camera movement (rule 5), only the world moves: snow, lantern
+  flicker, the bubák's idle, wind.
 - Panels: dark indigo with a white ornament border that "paints itself" in 0.25 s when a
   panel opens (stroke reveal), closes by fading in 0.15 s.
 - Focus: the focused button gets a hand-painted white underline stroke and a small sun motif

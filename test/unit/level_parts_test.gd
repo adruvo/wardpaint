@@ -118,3 +118,36 @@ func test_the_level_builder_assembles_every_part_of_level_one() -> void:
 	assert_int(world.find_children("*", "Lantern", true, false).size()).is_equal(
 		data.items("lanterns").size()
 	)
+
+
+func test_lantern_glass_and_cage_face_outward() -> void:
+	for st: SurfaceTool in [LanternMesh.glass(), LanternMesh.cage()]:
+		var mesh: ArrayMesh = MeshKit.finish(st, Materials.plain(&"iron"))
+		var arrays: Array = mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		assert_int(vertices.size() % 3).is_equal(0)
+		for start: int in range(0, vertices.size(), 3):
+			var a: Vector3 = vertices[start]
+			var turn: Vector3 = (vertices[start + 1] - a).cross(vertices[start + 2] - a)
+			if turn.length() < 0.000001:
+				continue
+			# Godot draws clockwise triangles as front faces: seen from the normal's side.
+			assert_float(turn.dot(normals[start])).is_less_equal(0.0)
+
+
+func test_lantern_glass_sits_inside_the_bars() -> void:
+	assert_float(LanternMesh.RADIUS_TOP).is_greater(LanternMesh.RADIUS_BOTTOM)
+	assert_float(Lantern.FLAME.y).is_between(LanternMesh.GLASS_BOTTOM, LanternMesh.GLASS_TOP)
+	assert_float(LanternMesh.FOOT).is_less(LanternMesh.GLASS_BOTTOM)
+
+
+func test_the_menu_backdrop_builds_its_village_and_creature() -> void:
+	var data: LevelData = LevelData.load_file(MenuScenery.BACKDROP)
+	assert_object(data).is_not_null()
+	var world: LevelWorld = auto_free(LevelBuilder.new().build(data))
+	assert_int(world.find_children("*", "Lantern", true, false).size()).is_greater_equal(2)
+	var creature: Dictionary = data.section("creature")
+	assert_bool(ResourceLoader.exists(LevelData.text(creature, "scene"))).is_true()
+	var camera: Dictionary = data.section("camera")
+	assert_float(LevelData.num(camera, "fov", 0.0)).is_between(30.0, 70.0)

@@ -98,41 +98,47 @@ def star(draw):
     c = BIG / 2
     for rotation in (0.0, math.pi / 4):
         points = [polar(c, c, BIG * 0.42, rotation + index * math.pi / 2) for index in range(4)]
-        draw.polygon(points, outline=255, width=int(BIG * 0.04))
+        draw.polygon(points, outline=255, width=int(BIG * 0.06))
     inner = [polar(c, c, BIG * (0.24 if index % 2 == 0 else 0.11), index * math.pi / 8) for index in range(16)]
     draw.polygon(inner, fill=255)
 
 
-def heart(draw):
+HEART_ROWS = [(1, 2, 3), (0, 1, 2, 3, 4), (0, 1, 2, 3, 4), (0, 1, 2, 3), (0, 1, 2), (0, 1), (0,)]
+
+
+def stepped_heart(draw, step, top):
+    """A heart of square steps, mirrored about the vertical axis; column 0 is the middle."""
     c = BIG / 2
-    step = BIG * 0.08
-    rows = [(-3, 1, 2), (-2, 0, 4), (-1, -1, 6), (0, -1, 6), (1, 0, 4), (2, 1, 2), (3, 2, 0)]
-    for row, start, count in rows:
-        for column in range(count):
+    for row, columns in enumerate(HEART_ROWS):
+        y = top + row * step
+        for column in columns:
             for side in (-1, 1):
-                x = c + side * (start + column + 0.5) * step - step / 2
-                y = c + row * step
-                draw.rectangle((x - step * 0.4, y - step * 0.4, x + step * 0.4, y + step * 0.4), fill=255)
-    draw.polygon([(c, c + step * 4.2), (c - step * 0.6, c + step * 3.2), (c + step * 0.6, c + step * 3.2)], fill=255)
+                x = c + side * column * step
+                draw.rectangle((x - step * 0.5, y, x + step * 0.5, y + step), fill=255)
+
+
+def heart(draw):
+    stepped_heart(draw, BIG * 0.1, BIG * 0.15)
+    draw.rectangle((BIG / 2 - BIG * 0.05, BIG * 0.15 + BIG * 0.1, BIG / 2 + BIG * 0.05, BIG * 0.15 + BIG * 0.2), fill=0)
 
 
 def tree(draw):
     c = BIG / 2
-    draw.line([(c, BIG * 0.92), (c, BIG * 0.1)], fill=255, width=int(BIG * 0.035))
+    draw.line([(c, BIG * 0.92), (c, BIG * 0.1)], fill=255, width=int(BIG * 0.055))
     for level in range(4):
         y = BIG * (0.78 - level * 0.17)
         reach = BIG * (0.3 - level * 0.05)
         for side in (-1, 1):
-            draw.line([(c, y), (c + side * reach, y - BIG * 0.12)], fill=255, width=int(BIG * 0.028))
+            draw.line([(c, y), (c + side * reach, y - BIG * 0.12)], fill=255, width=int(BIG * 0.045))
             x = c + side * reach
-            d = BIG * 0.04
+            d = BIG * 0.055
             draw.polygon([(x, y - BIG * 0.12 - d), (x + d, y - BIG * 0.12), (x, y - BIG * 0.12 + d), (x - d, y - BIG * 0.12)], fill=255)
     d = BIG * 0.06
     draw.polygon([(c, BIG * 0.05), (c + d, BIG * 0.11), (c, BIG * 0.17), (c - d, BIG * 0.11)], fill=255)
 
 
 def cross(draw):
-    width = int(BIG * 0.05)
+    width = int(BIG * 0.075)
     draw.line([(BIG * 0.15, BIG * 0.15), (BIG * 0.85, BIG * 0.85)], fill=255, width=width)
     draw.line([(BIG * 0.85, BIG * 0.15), (BIG * 0.15, BIG * 0.85)], fill=255, width=width)
     for x, y in ((0.5, 0.22), (0.78, 0.5), (0.5, 0.78), (0.22, 0.5)):
@@ -142,9 +148,10 @@ def cross(draw):
 def spiral(draw):
     c = BIG / 2
     points = [(c, c)]
-    length = BIG * 0.06
+    length = BIG * 0.1
     direction = 0
-    x, y = c, c
+    x, y = c - BIG * 0.05, c - BIG * 0.05
+    points = [(x, y)]
     for index in range(9):
         dx, dy = [(1, 0), (0, 1), (-1, 0), (0, -1)][direction % 4]
         x += dx * length
@@ -152,8 +159,8 @@ def spiral(draw):
         points.append((x, y))
         direction += 1
         if index % 2 == 1:
-            length += BIG * 0.075
-    draw.line(points, fill=255, width=int(BIG * 0.04), joint="curve")
+            length += BIG * 0.1
+    draw.line(points, fill=255, width=int(BIG * 0.065), joint="curve")
 
 
 def rosette_small(draw):
@@ -179,7 +186,7 @@ def teeth(draw):
 
 
 def zigzag(draw, rows=1):
-    width = int(BIG * 0.06)
+    width = int(BIG * (0.09 if rows == 1 else 0.075))
     for row in range(rows):
         offset = (row - (rows - 1) / 2) * BIG * 0.3
         points = []
@@ -192,15 +199,111 @@ def zigzag(draw, rows=1):
 
 def dots(draw):
     for index in range(4):
-        dot(draw, (index * BIG / 4 + BIG / 8, BIG / 2), BIG * 0.06)
+        dot(draw, (index * BIG / 4 + BIG / 8, BIG / 2), BIG * 0.085)
 
 
 def diamond_chain(draw):
     for index in range(3):
         cx = index * BIG / 3 + BIG / 6
         d = BIG / 6.5
-        draw.polygon([(cx, BIG / 2 - d), (cx + d, BIG / 2), (cx, BIG / 2 + d), (cx - d, BIG / 2)], outline=255, width=int(BIG * 0.035))
-    draw.line([(0, BIG / 2), (BIG, BIG / 2)], fill=255, width=int(BIG * 0.025))
+        draw.polygon([(cx, BIG / 2 - d), (cx + d, BIG / 2), (cx, BIG / 2 + d), (cx - d, BIG / 2)], outline=255, width=int(BIG * 0.06))
+        dot(draw, (cx, BIG / 2), BIG * 0.04)
+    draw.line([(0, BIG / 2), (BIG, BIG / 2)], fill=255, width=int(BIG * 0.04))
+
+
+def border(draw, kind):
+    """Edges of a register band: two lines, or two rows of dots."""
+    for y in (BIG * 0.06, BIG * 0.94):
+        if kind == "line":
+            draw.rectangle((0, y - BIG * 0.03, BIG, y + BIG * 0.03), fill=255)
+        else:
+            for x in (BIG * 0.25, BIG * 0.75):
+                dot(draw, (x, y), BIG * 0.05)
+
+
+def rosette_row(draw):
+    c = (BIG / 2, BIG / 2)
+    for index in range(6):
+        petal(draw, c, BIG * 0.04, BIG * 0.36, index / 6 * 2 * math.pi, BIG * 0.1)
+    dot(draw, c, BIG * 0.06)
+    border(draw, "dots")
+
+
+def heart_row(draw):
+    stepped_heart(draw, BIG * 0.095, BIG * 0.17)
+    border(draw, "line")
+
+
+def cross_row(draw):
+    width = int(BIG * 0.095)
+    draw.line([(BIG * 0.2, BIG * 0.2), (BIG * 0.8, BIG * 0.8)], fill=255, width=width)
+    draw.line([(BIG * 0.8, BIG * 0.2), (BIG * 0.2, BIG * 0.8)], fill=255, width=width)
+    for x in (0.0, 1.0):
+        d = BIG * 0.12
+        cx = BIG * x
+        draw.polygon([(cx, BIG / 2 - d), (cx + d, BIG / 2), (cx, BIG / 2 + d), (cx - d, BIG / 2)], fill=255)
+    border(draw, "dots")
+
+
+def sprig_row(draw):
+    c = BIG / 2
+    draw.line([(c, BIG * 0.84), (c, BIG * 0.2)], fill=255, width=int(BIG * 0.08))
+    for level in range(3):
+        y = BIG * (0.7 - level * 0.16)
+        reach = BIG * (0.32 - level * 0.06)
+        for side in (-1, 1):
+            draw.line([(c, y), (c + side * reach, y - BIG * 0.12)], fill=255, width=int(BIG * 0.07))
+    dot(draw, (c, BIG * 0.18), BIG * 0.06)
+    draw.rectangle((0, BIG * 0.88, BIG, BIG * 0.95), fill=255)
+
+
+def star_row(draw):
+    c = BIG / 2
+    inner = [polar(c, c, BIG * (0.4 if index % 2 == 0 else 0.17), index * math.pi / 8) for index in range(16)]
+    draw.polygon(inner, fill=255)
+    dot(draw, (c, c), BIG * 0.07)
+    draw.ellipse((c - BIG * 0.05, c - BIG * 0.05, c + BIG * 0.05, c + BIG * 0.05), fill=0)
+    border(draw, "line")
+
+
+def hook_row(draw):
+    """Running hooks: a square spiral that hands its line to the next tile."""
+    w = int(BIG * 0.1)
+    points = [(0, BIG * 0.78), (BIG * 0.72, BIG * 0.78), (BIG * 0.72, BIG * 0.24), (BIG * 0.28, BIG * 0.24),
+              (BIG * 0.28, BIG * 0.58), (BIG * 0.52, BIG * 0.58), (BIG * 0.52, BIG * 0.42)]
+    draw.line(points, fill=255, width=w, joint="curve")
+    draw.line([(BIG * 0.72, BIG * 0.78), (BIG, BIG * 0.78)], fill=255, width=w)
+
+
+def comb(draw):
+    """A frame band: a solid line with teeth on both sides, read from both edges."""
+    draw.rectangle((0, BIG * 0.42, BIG, BIG * 0.58), fill=255)
+    for index in range(3):
+        x = index * BIG / 3 + BIG / 6
+        for direction in (-1, 1):
+            tip = BIG / 2 + direction * BIG * 0.42
+            base = BIG / 2 + direction * BIG * 0.08
+            draw.polygon([(x - BIG * 0.1, base), (x + BIG * 0.1, base), (x, tip)], fill=255)
+
+
+def rosette_eight(draw):
+    c = (BIG / 2, BIG / 2)
+    for index in range(8):
+        petal(draw, c, BIG * 0.06, BIG * 0.42, index / 8 * 2 * math.pi, BIG * 0.08)
+    ring(draw, c, BIG * 0.47, BIG * 0.04)
+    dot(draw, c, BIG * 0.07)
+
+
+def tulip(draw):
+    """Stepped tulip on a stem, a common panel motif of painted walls."""
+    c = BIG / 2
+    draw.line([(c, BIG * 0.94), (c, BIG * 0.4)], fill=255, width=int(BIG * 0.06))
+    for side in (-1, 1):
+        petal(draw, (c, BIG * 0.68), 0.0, BIG * 0.3, -math.pi / 2 + side * 0.9, BIG * 0.07)
+    petal(draw, (c, BIG * 0.42), 0.0, BIG * 0.36, -math.pi / 2, BIG * 0.09)
+    for side in (-1, 1):
+        petal(draw, (c, BIG * 0.42), 0.0, BIG * 0.32, -math.pi / 2 + side * 0.5, BIG * 0.07)
+    dot(draw, (c, BIG * 0.06), BIG * 0.04)
 
 
 DRAW = {
@@ -220,6 +323,15 @@ DRAW = {
     "dots": dots,
     "diamond_chain": diamond_chain,
     "double_zigzag": lambda d: zigzag(d, 2),
+    "rosette_row": rosette_row,
+    "heart_row": heart_row,
+    "cross_row": cross_row,
+    "sprig_row": sprig_row,
+    "star_row": star_row,
+    "hook_row": hook_row,
+    "comb": comb,
+    "rosette_eight": rosette_eight,
+    "tulip": tulip,
 }
 
 
