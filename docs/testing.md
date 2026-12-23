@@ -113,8 +113,8 @@ teleporting):
   par is 410 s (fastest plus 30 s). Bot time x 1.6 is 9.5 to 13 minutes against the 16
   minutes gdd.md plans for level 1: the level is long enough in content, the bot plays it
   faster than a first-time player; the planned length is still to be checked with people.
-- Milestone 2a, level 1 with spawn masks, final bot: Pilgrim finished in 508 s (121 of 129
-  creatures), Shepherd 408 s (152 of 159), Night Watch 388 s (158 of 169), all without a
+- Milestone 2a, level 1 with spawn masks, final bot: Pilgrim finished in 504 s (119 of 129
+  creatures), Shepherd 455 s (149 of 159), Night Watch 388 s (158 of 169), all without a
   death. Hollow Night does not finish: two runs timed out at 1200 s (21 and 2 deaths), the
   bot with only the axe and the shotgun of level 1 is overrun by the wolf packs at double
   damage. This is the level meant not to be a first play; whether a person can finish it
