@@ -5,6 +5,7 @@ rem   tools\autoplay.cmd 1280x800           menus at Steam Deck size (any WxH wo
 rem   tools\autoplay.cmd 1920x1080 level    level 1 played by the bot, with frame sequences
 rem   tools\autoplay.cmd 1920x1080 arena    the proving yard: every weapon, ward and counter
 rem   tools\autoplay.cmd 1920x1080 viewmodels  every weapon idle and firing (framing sheet)
+rem   tools\autoplay.cmd 1920x1080 campaign   menu with a run, chapter screens, demo end card
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1

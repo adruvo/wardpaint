@@ -24,9 +24,11 @@ tools\export.cmd demo     build\windows-demo, build\linux-demo     feature tag "
 ```
 
 The demo is the same project exported with `custom_features="demo"`; `is_demo()` is then
-true. The demo content (gdd.md: levels 1 and 2, the time trial of level 1) is limited in game
-code by `is_full_game()`, and the other levels are left out of the demo export by the preset's
-exclude filter, so the demo never ships content it must not reveal.
+true. The demo content (gdd.md: levels 1 and 2, the time trial of level 1, listed in
+`content/demo/demo.tres`) is limited in game code by `CampaignFlow.current()` (a `Campaign`
+with the `DemoDef`), and every other campaign level file is left out of the demo export by
+the preset's exclude filter, so the demo never ships content it must not reveal. A test
+(`test/unit/demo_save_test.gd`) fails when a new campaign level is missing from that filter.
 
 Export templates for 4.7.2 must be installed (Editor > Manage Export Templates). CI installs
 them itself.
@@ -137,7 +139,20 @@ Stats (type INT, "increment only", set in Steamworks): `creatures_slain`,
 
 - Created as its own app in Steamworks ("Associated Packages & DLC" > add demo).
 - Uploaded with `ci/steam/app_build_demo.vdf`.
-- The demo save carries over: same Auto-Cloud root and file name as the full game.
+- The demo save carries over on one computer: both builds read and write
+  `user://save.json` in the same folder (`application/config/use_custom_user_dir` with
+  `custom_user_dir_name="Wardpaint"`, no feature override, the same for every preset), in
+  the same format. Finishing level 2 in the demo saves the run at The Granary's start and the
+  records; a full install continues there. Tested with a fixture written by the demo's own
+  code path (`test/fixtures/saves/demo_end_v3.json`).
+- Between computers, owner configuration in Steamworks, not code: Steam Cloud is stored per
+  app id, so the demo app's cloud copy of `save.json` is not the full game's. Either give the
+  demo app the same Auto-Cloud settings and check in the Steamworks documentation and with a
+  real upload whether a demo can share the parent app's cloud storage, or accept that the
+  carry-over works on the same machine only (the common case: the player installs the full
+  game where they played the demo). Nothing in the game pretends otherwise.
+- The end card's Wishlist button calls `open_store_page(GameConfig.STEAM_APP_ID)`: the full
+  game's id, never the demo's own. Without Steam it shows a toast instead.
 
 ### Cloud saves
 

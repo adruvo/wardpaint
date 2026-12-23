@@ -1,14 +1,16 @@
 extends Control
 ## Main menu over a live shot of the village: continue the saved run, start a new game,
-## the time trial once the level was finished, settings and quit. Works with keyboard,
-## gamepad and mouse.
+## the chapter screen once a level was finished (levels again, time trials, records),
+## settings and quit. Works with keyboard, gamepad and mouse.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+
+var _campaign: Campaign
 
 @onready var _content: MarginContainer = %Content
 @onready var _continue: Button = %Continue
 @onready var _play: Button = %Play
-@onready var _time_trial: Button = %TimeTrial
+@onready var _chapters: Button = %Chapters
 @onready var _settings: Button = %Settings
 @onready var _quit: Button = %Quit
 @onready var _demo_badge: PanelContainer = %DemoBadge
@@ -18,13 +20,14 @@ const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_scre
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_continue.pressed.connect(_launch.bind(LevelLaunch.Mode.CONTINUE))
-	_play.pressed.connect(_on_new_game)
-	_time_trial.pressed.connect(_launch.bind(LevelLaunch.Mode.TIME_TRIAL))
+	_campaign = CampaignFlow.current()
+	_continue.pressed.connect(_on_continue)
+	_play.pressed.connect(_on_new_game.bind(_campaign.first()))
+	_chapters.pressed.connect(_on_chapters)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
-	_continue.visible = not LevelLaunch.saved_run().is_empty()
-	_time_trial.visible = LevelLaunch.finished(&"last_lantern")
+	_continue.visible = not CampaignFlow.continuable_run(_campaign).is_empty()
+	_chapters.visible = _any_finished()
 	_demo_badge.visible = Platform.entitlements.is_demo()
 	RichPresence.menu(Platform.backend)
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -47,37 +50,63 @@ func _is_blocked() -> bool:
 	return _content.focus_behavior_recursive == Control.FOCUS_BEHAVIOR_DISABLED
 
 
-func _on_new_game() -> void:
+## Whether a level this build plays was finished once (the chapter screen has something).
+func _any_finished() -> bool:
+	for level_id: StringName in CampaignFlow.finished_levels():
+		if _campaign.playable(level_id):
+			return true
+	return false
+
+
+## A new run from a level (the first one, or one from the chapter screen): asks first when
+## a saved run would be lost, then picks the difficulty. blocked is the screen below.
+func _on_new_game(level_id: StringName, blocked: Control = null) -> void:
+	var below: Control = blocked if blocked != null else _content
 	if LevelLaunch.saved_run().is_empty():
-		_choose_difficulty()
+		_choose_difficulty(level_id, below)
 		return
+	var from_chapters: bool = blocked != null
 	var dialog: ConfirmDialog = ConfirmDialog.create(
-		"NEW_GAME_TITLE", "NEW_GAME_TEXT", "NEW_GAME_CONFIRM"
+		"CHAPTER_NEW_RUN_TITLE" if from_chapters else "NEW_GAME_TITLE",
+		"NEW_GAME_TEXT",
+		"CHAPTER_NEW_RUN_CONFIRM" if from_chapters else "NEW_GAME_CONFIRM"
 	)
-	UiOverlay.open(_content, dialog, self)
+	UiOverlay.open(below, dialog, self)
 	dialog.finished.connect(
 		func(confirmed: bool) -> void:
 			if confirmed:
-				_choose_difficulty()
+				_choose_difficulty(level_id, below)
 	)
 
 
-## A new game starts on the difficulty picked here (default Shepherd).
-func _choose_difficulty() -> void:
+## A new run starts on the difficulty picked here (default Shepherd).
+func _choose_difficulty(level_id: StringName, below: Control) -> void:
 	var dialog: DifficultyDialog = DifficultyDialog.create(LevelLaunch.difficulty, true)
-	UiOverlay.open(_content, dialog, self)
+	UiOverlay.open(below, dialog, self)
 	dialog.chosen.connect(
 		func(level: int) -> void:
 			LevelLaunch.difficulty = level
-			_launch(LevelLaunch.Mode.NEW)
+			_launch(level_id, LevelLaunch.Mode.NEW)
 	)
 
 
-func _launch(mode: LevelLaunch.Mode) -> void:
+func _on_continue() -> void:
+	var run: Dictionary = CampaignFlow.continuable_run(_campaign)
+	_launch(StringName(str(run.get("level", _campaign.first()))), LevelLaunch.Mode.CONTINUE)
+
+
+func _on_chapters() -> void:
+	var screen: ChapterScreen = ChapterScreen.create(_campaign, CampaignFlow.records())
+	UiOverlay.open(_content, screen, self)
+	screen.level_chosen.connect(func(level_id: StringName) -> void: _on_new_game(level_id, screen))
+	screen.trial_chosen.connect(_launch.bind(LevelLaunch.Mode.TIME_TRIAL))
+
+
+func _launch(level_id: StringName, mode: LevelLaunch.Mode) -> void:
 	if mode == LevelLaunch.Mode.NEW:
 		Save.data["run"] = {}
 		Save.save_game()
-	LevelLaunch.start(LevelLaunch.FIRST_LEVEL, mode)
+	LevelLaunch.start(CampaignFlow.path_of(level_id), mode)
 	SceneRouter.go_to(LevelLaunch.SCENE)
 
 

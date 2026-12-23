@@ -403,7 +403,8 @@ record keeps the easiest level that was played in the run.
 
 ## Time trial
 
-- Unlocked per level after finishing it once in the campaign.
+- Unlocked per level after finishing it once in the campaign (as built: from the chapter
+  screen of the main menu).
 - Fixed rules: Shepherd difficulty, the level's own weapon set and full limewash, no
   checkpoints, a fixed random seed. Restart is instant (under 0.5 s, no reload).
 - Par time is shown, set the way John Romero set Doom's: our own fastest run rounded, plus
@@ -540,6 +541,17 @@ Playing:
 Levels 1 and 2 plus the time trial of level 1, about 35 to 45 minutes. The demo save carries
 over to the full game. The demo ends on the street of Painted Houses with the first view of
 the granary and the striga on its roof.
+
+As built (milestone 3): the demo is the same game exported with the feature tag `demo`
+(`tools\export.cmd demo`); `content/demo/demo.tres` names its levels and time trials, and
+the demo export presets leave every other campaign level file out. Finishing Painted Houses
+in the demo shows the demo end card after the results card: thanks, "the night goes on at
+The Granary" with the run and records saved, Wishlist on Steam (the Steam overlay on the
+full game's store page, or a toast without Steam) and Back to the menu. The demo writes the
+run of The Granary's start into the save at that moment, in the same file and folder as the
+full game (`%APPDATA%\Wardpaint\save.json`), so the full game's Continue starts The Granary
+with the demo's weapons, wards and ammunition, and the chapter screen shows the demo's
+records and time trial. In the demo the Continue button hides a run it cannot play.
 
 ## Length
 

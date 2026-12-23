@@ -34,6 +34,7 @@ a hill the flat's `height` is the hill's height there.
 |---|---|
 | `id`, `name_key` | Level id (saves, records, ghosts) and its translated name |
 | `trial_fastest_seconds` | Our own fastest time trial run; par is that rounded to 10 s plus 30 s (gdd "Time trial", `TimeTrialRules.par_ms`). Left out: no par |
+| `loadout` | Optional: the least kit the level starts with, `{"weapons": [...], "wards": [...], "ammo": {"shells": 24}, "limewash": 60, "health": 100, "armour": 25}` (every field optional). Played without a carried run (chapter screen from this level, time trial, bot, tests) the painter starts with exactly this; arriving from the level before (results card Continue) the carried kit keeps the more of each (`Loadout.apply`). It should hold what the levels before hand out, so a level started on its own is fair. Level 1 has none |
 | `terrain` | `origin`, `size`, `seed`, `edge`, `edge_width`, `hills` [{`at`, `radius`, `height`}], `drifts` (snow against walls: {`from`, `to`, `width`, `height`}), `flats`, `paths`, `streams` [{`points`, `width`, `depth`, `ice`}] (see `Terrain`) |
 | `light` | `moon_pitch`, `moon_yaw`, `moon_energy`, `ambient`, `fog`, `volumetric_fog`, `exposure` |
 | `houses` | `id`, `at`, `size` [w, d], `yaw`, `rows` of logs, `seed` and `density` (0 sparse, 1 medium, 2 full) of the ornament layout, `floor`, `lit` windows, `door` {`wall`, `offset`, `width`, optional `leaf` and `key`}, `windows` |

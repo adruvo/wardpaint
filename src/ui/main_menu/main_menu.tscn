@@ -99,12 +99,12 @@ layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_NEW_GAME"
 
-[node name="TimeTrial" type="Button" parent="Content/Column"]
+[node name="Chapters" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 84)
 layout_mode = 2
 size_flags_horizontal = 0
-text = "MENU_TIME_TRIAL"
+text = "MENU_CHAPTERS"
 
 [node name="Settings" type="Button" parent="Content/Column"]
 unique_name_in_owner = true

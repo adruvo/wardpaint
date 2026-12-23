@@ -69,19 +69,99 @@ func test_new_game_is_focused_first_without_a_saved_run() -> void:
 	await runner.simulate_frames(3)
 	assert_str(_focused()).is_equal("Play")
 	var continue_button: Button = runner.find_child("Continue")
-	var trial: Button = runner.find_child("TimeTrial")
+	var chapters: Button = runner.find_child("Chapters")
 	assert_bool(continue_button.visible).is_false()
-	assert_bool(trial.visible).is_false()
+	assert_bool(chapters.visible).is_false()
 
 
-func test_continue_and_time_trial_show_when_the_save_has_them() -> void:
+func test_continue_and_chapters_show_when_the_save_has_them() -> void:
 	Save.data["run"] = {"level": "last_lantern", "checkpoint": "lodge"}
 	Save.data["levels"] = {"last_lantern": {"finished": true}}
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	assert_str(_focused()).is_equal("Continue")
-	var trial: Button = runner.find_child("TimeTrial")
-	assert_bool(trial.visible).is_true()
+	var chapters: Button = runner.find_child("Chapters")
+	assert_bool(chapters.visible).is_true()
+	Save.data["run"] = {}
+	Save.data["levels"] = {}
+
+
+func test_a_run_this_build_cannot_play_is_not_offered_to_continue() -> void:
+	Save.data["run"] = {"level": "no_such_level", "checkpoint": "start"}
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var continue_button: Button = runner.find_child("Continue")
+	assert_bool(continue_button.visible).is_false()
+	assert_str(_focused()).is_equal("Play")
+	Save.data["run"] = {}
+
+
+func test_the_chapter_screen_opens_with_keys_and_closes_back_to_its_button() -> void:
+	Save.data["levels"] = {"last_lantern": {"finished": true, "best_time_ms": 401200}}
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("Play")
+	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Chapters")
+	await _key(runner, KEY_ENTER)
+	var screen: ChapterScreen = runner.find_child("ChapterScreen")
+	assert_object(screen).is_not_null()
+	assert_str(_focused()).is_equal("LastLantern")
+	await _key(runner, KEY_RIGHT)
+	assert_str(_focused()).is_equal("LastLanternTrial")
+	await _key(runner, KEY_LEFT)
+	assert_str(_focused()).is_equal("LastLantern")
+	await _pad(runner, JOY_BUTTON_B)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("ChapterScreen", true, false)).is_null()
+	assert_str(_focused()).is_equal("Chapters")
+	Save.data["levels"] = {}
+
+
+## Levels of chapter 1 whose layout is not in the repository yet are simply not listed.
+func test_the_chapter_screen_lists_only_levels_whose_layout_exists() -> void:
+	var records: Dictionary = {}
+	for level_id: StringName in ContentLibrary.chapters()[0].levels:
+		records[String(level_id)] = {"finished": true}
+	Save.data["levels"] = records
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_ENTER)
+	var screen: ChapterScreen = runner.find_child("ChapterScreen")
+	for level_id: StringName in ContentLibrary.chapters()[0].levels:
+		var exists: bool = FileAccess.file_exists(CampaignFlow.path_of(level_id))
+		var button: Button = screen.level_button(level_id)
+		assert_bool(button != null).override_failure_message(String(level_id)).is_equal(exists)
+	Save.data["levels"] = {}
+
+
+func test_a_level_from_the_chapter_screen_asks_before_replacing_the_run() -> void:
+	Save.data["run"] = {"level": "last_lantern", "checkpoint": "lodge"}
+	Save.data["levels"] = {"last_lantern": {"finished": true}}
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	await _key(runner, KEY_DOWN)
+	await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Chapters")
+	await _key(runner, KEY_ENTER)
+	await _key(runner, KEY_ENTER)
+	var dialog: ConfirmDialog = runner.find_child("ConfirmDialog")
+	assert_object(dialog).is_not_null()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(dialog.cancel_button())
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("LastLantern")
+	await _key(runner, KEY_ENTER)
+	await _key(runner, KEY_RIGHT)
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("DifficultyDialog")).is_not_null()
+	assert_str(_focused()).is_equal("Shepherd")
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_str(_focused()).is_equal("LastLantern")
+	assert_str(str(LevelLaunch.saved_run().get("checkpoint"))).is_equal("lodge")
 	Save.data["run"] = {}
 	Save.data["levels"] = {}
 
