@@ -48,7 +48,7 @@ var _bind: float = 0.0
 var _slow: float = 1.0
 var _died_burning: bool = false
 var _glows: Array[StandardMaterial3D] = []
-var _light: OmniLight3D
+var _light: CarriedLight
 var _shield: float = 0.0
 
 
@@ -78,12 +78,9 @@ func setup(creature: CreatureState, model: PackedScene) -> void:
 		_overlays.append(overlay)
 		_prepare_surfaces(mesh_instance)
 	if def.light_energy > 0.0:
-		_light = OmniLight3D.new()
-		_light.omni_range = def.light_range
-		_light.light_energy = def.light_energy
-		_light.position = Vector3.UP * def.core_height
-		_light.shadow_enabled = false
+		_light = CarriedLight.new()
 		add_child(_light)
+		_light.setup(def)
 	if def.breath_fog:
 		_breathe()
 
@@ -167,9 +164,7 @@ func _light_up() -> void:
 	for material: StandardMaterial3D in _glows:
 		material.emission = wisp
 	if _light != null:
-		_light.light_color = wisp
-		_light.light_energy = def.light_energy * lerpf(1.0, LIGHT_WINDUP, _warm)
-		_light.visible = dying < 0.0
+		_light.shine(wisp, lerpf(1.0, LIGHT_WINDUP, _warm), dying < 0.0)
 
 
 ## Breath fog that puffs at the head bone, in the rhythm of the particles' cycle.

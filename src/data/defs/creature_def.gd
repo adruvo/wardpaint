@@ -84,6 +84,9 @@ enum Movement { WALK, FLY }
 ## A light the creature carries (the bludička): energy and range, 0 for none.
 @export var light_energy: float = 0.0
 @export var light_range: float = 0.0
+## Width in metres of the soft halo round that light, so it reads as a light at 30 m in
+## fog (0 for none).
+@export var halo_size: float = 0.0
 ## Breath fog at the head in the cold.
 @export var breath_fog: bool = false
 ## The sound it makes now and then while it lives, heard before it is seen (empty: none).

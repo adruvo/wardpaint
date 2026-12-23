@@ -145,6 +145,20 @@ creature. Death is a material event, never a body: straw bursts and burns, a wol
 dark smoke and fur, a wisp shatters into motes, a striga collapses into ash and cloth, a mora
 dissolves into hair strands, a vodník bursts into water.
 
+As built for the bludička, the striga and the alpha wolf (`art/blender/creatures/`):
+the bludička is an emissive sphere with five torn ribbon chains on springs and a face
+texture whose rim is the glow colour, so the face melts into the light; in the game it
+carries an omni light and a soft additive halo 2 m wide (`halo_size`), which is what makes
+it read as a light at 30 m in fog, and its glow materials follow the colour-safe palette.
+The striga's pale kerchief is its own material so the triangle reads at night; her eyes
+are dark until a wind-up warms them. The alpha wolf is the wolf's skeleton scaled by 1.44
+with its own mesh: a pale shaggy coat of soft forked locks (a light mane on neck and chest,
+frost on the back), a broad head with a heavy brow over small deep-set eye slits, a crest of
+thin icicles (deep blue at the root, near white at the tip) clustered along the neck ridge
+and spine with a few hanging from it and none on the skull, three pale scars where the fur
+is short (muzzle, left brow, right cheek), and breath fog puffing from the head bone. Deaths: motes for the wisp, ash and cloth scraps for the striga, the wolf's
+smoke and fur for the alpha.
+
 View models (the most looked-at objects in the game) follow these rules, built by
 `art/blender/viewmodels.py`:
 

@@ -155,7 +155,7 @@
 		{"to": [0, -40], "weapon": "nail_crank"},
 		{"to": [0, -44]},
 		{"wait": "wisps"},
-		{"to": [0, -63], "ward_at": [0, -66.5], "ward_slot": 2},
+		{"to": [0, -64], "ward_at": [0, -66.5], "ward_slot": 2},
 		{"to": [0, -66], "weapon": "rifle"},
 		{"wait": "striga"},
 		{"to": [0, -93], "weapon": "shotgun"},

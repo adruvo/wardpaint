@@ -40,6 +40,27 @@ def weights_at(point, segments, sharp=4.0, keep=3):
     return {name: score / total for score, name in kept if score / total > 0.02}
 
 
+def loft_point(rows, y, degrees):
+    """A point on the egg section of a loft table (rows of y, centre height, half width,
+    top, bottom; linear between rows) at y and an angle round it (0 = right side, 90 = top),
+    and its outward direction."""
+    centre, half, top, bottom = loft_section(rows, y)
+    a = math.radians(degrees)
+    lift = top if math.sin(a) >= 0 else bottom
+    point = Vector((half * math.cos(a), y, centre + lift * math.sin(a)))
+    out = Vector((math.cos(a) / max(half, 1e-3), 0.0, math.sin(a) / max(lift, 1e-3))).normalized()
+    return point, out
+
+
+def loft_section(rows, y):
+    for first, second in zip(rows, rows[1:]):
+        if first[0] <= y <= second[0]:
+            s = (y - first[0]) / (second[0] - first[0])
+            return [a + (b - a) * s for a, b in zip(first[1:], second[1:])]
+    row = rows[0] if y < rows[0][0] else rows[-1]
+    return list(row[1:])
+
+
 class Surface:
     """The ring grid of a loft, to place spikes and tufts on it."""
 

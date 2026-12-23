@@ -1,5 +1,7 @@
-"""The striga's mesh: bodice with a hunched back, the peaked kerchief, the gaunt face, sleeves
-and long bony hands, the pleated skirts, the apron and the distaff, skinned to her rig."""
+"""The striga's mesh, skinned to her rig: a greyed linen blouse over the hunched back with a
+dark indigo vest laid over it, full gathered sleeves, long bony hands, thin legs, the pleated
+skirts, the apron and the distaff; the face (striga_head) and the kerchief
+(striga_kerchief) on top."""
 
 import math
 import random
@@ -7,35 +9,33 @@ import random
 from mathutils import Vector
 
 from . import geometry as g
+from . import striga_head, striga_kerchief
 from .bubak_model import radial
-from .striga_model import (CLOTH, KERCHIEF, DISTAFF, DISTAFF_ABOVE, DISTAFF_BELOW, EYES, FINGER_SPLIT, FINGERS, FLAX, GRIP,
-                           HAND_END, HEAD_FRONT, HEAD_ORIGIN, HEAD_UP, INDIGO, OVER, RED, SKIN, SKIRT,
-                           SKIRT_CHAINS, SOCKET, WAIST, WOOD)
+from .striga_model import (CLOTH, DISTAFF, DISTAFF_ABOVE, DISTAFF_BELOW, FINGER_SPLIT, FINGERS, FLAX, GRIP, HAND_END,
+                           INDIGO, LINEN, OVER, RED, SKIN, SKIRT, SKIRT_CHAINS, SLEEVE, SLEEVE_SECTIONS, SOCKET, TORSO,
+                           TORSO_SECTIONS, WAIST, WOOD)
+from .striga_sheet import grid_normals, ring_point, sheet
 
 X = Vector((1.0, 0.0, 0.0))
 Z = Vector((0.0, 0.0, 1.0))
-# The face: (height along the head axis, half width, depth to the front, depth to the back).
-FACE = ((-0.16, 0.022, 0.05, 0.03), (-0.13, 0.042, 0.075, 0.05), (-0.09, 0.06, 0.088, 0.075),
-        (-0.04, 0.066, 0.094, 0.095), (0.01, 0.08, 0.1, 0.105), (0.06, 0.088, 0.104, 0.11),
-        (0.1, 0.082, 0.096, 0.104), (0.135, 0.06, 0.07, 0.08), (0.155, 0.025, 0.03, 0.035))
-EYE_HEIGHT = 0.03
-EYE_SIDE = 0.034
-# The kerchief: (height along the head axis, radius); the first row is its point.
-SCARF = ((0.47, 0.0), (0.37, 0.05), (0.26, 0.1), (0.15, 0.13), (0.06, 0.14), (-0.03, 0.148),
-         (-0.11, 0.165), (-0.18, 0.2), (-0.25, 0.26))
+# The vest over it: which torso rings, how far out from the body and the half width of the
+# open front in degrees.
+VEST = ((1, 0.02, 14.0), (2, 0.024, 15.0), (3, 0.03, 19.0), (4, 0.034, 26.0), (5, 0.03, 40.0))
+VEST_COLUMNS = 20
 
 
 def build(skeleton, armature, seed=17):
     rng = random.Random(seed)
     mesh = g.MeshData()
     torso(mesh, skeleton)
-    head(mesh, skeleton)
-    scarf(mesh, skeleton, rng)
+    vest(mesh, skeleton)
+    striga_head.head(mesh)
+    striga_kerchief.build(mesh, skeleton)
     for side in (1.0, -1.0):
         arm(mesh, skeleton, side)
-        hand(mesh, skeleton, side, rng)
+        hand(mesh, skeleton, side)
         leg(mesh, skeleton, side)
-    skirts(mesh, rng)
+    skirts(mesh)
     apron(mesh)
     distaff(mesh, rng)
     return mesh.build("striga_body", armature)
@@ -49,235 +49,66 @@ def flip(vector, side):
     return Vector((vector.x * side, vector.y, vector.z))
 
 
-def sheet(mesh, grid, uvs, material, skip=None, flip=False):
-    """Faces between rows of vertex indices; `uvs[i][j]` per vertex; `skip(i, j)` leaves a
-    face out (openings). A closed ring repeats its first vertex position at the end, so the
-    texture runs on across the seam."""
-    for i in range(len(grid) - 1):
-        for j in range(len(grid[0]) - 1):
-            if skip is not None and skip(i, j):
-                continue
-            corners = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
-            if flip:
-                corners.reverse()
-            mesh.face(tuple(grid[a][b] for a, b in corners), tuple(uvs[a][b] for a, b in corners), material)
-
-
 def torso(mesh, skeleton):
-    """An indigo bodice. The back bulges (the loft's `top` lies behind for an upright tube),
-    so the shoulders read as hunched."""
+    """The blouse body; only its front shows between the edges of the vest."""
     start = len(mesh.co)
-    centers = [Vector(c) for c in ((0, 0.0, 0.98), (0, 0.01, 1.12), (0, 0.03, 1.3), (0, 0.08, 1.48),
-                                   (0, 0.15, 1.64), (0, 0.22, 1.76), (0, 0.3, 1.84), (0, 0.37, 1.89))]
-    sections = [(0.14, 0.1, 0.1), (0.13, 0.1, 0.09), (0.13, 0.12, 0.09), (0.145, 0.16, 0.09),
-                (0.165, 0.21, 0.09), (0.165, 0.2, 0.07), (0.09, 0.1, 0.05), (0.05, 0.05, 0.045)]
-    g.loft(mesh, centers, sections, 14, CLOTH, INDIGO, 2.0, caps=(True, False))
+    g.loft(mesh, TORSO, TORSO_SECTIONS, 14, CLOTH, LINEN, 2.0, caps=(True, False))
     mesh.bind(start, skeleton.segments(["hips", "spine", "chest", "neck"]), sharp=3.0)
     sash = WAIST + Vector((0, 0.005, 0.0))
     g.rope_ring(mesh, sash, Z, 0.165, 0.028, CLOTH, RED, {"hips": 1.0}, segments=14, sides=5, squash=(1.0, 0.8))
 
 
-def head_frame(height, azimuth, out):
-    """A point at a height along the head axis, an azimuth round it (0 = the face) and a
-    distance out from the axis; and its outward direction."""
-    a = math.radians(azimuth)
-    direction = (HEAD_FRONT * math.cos(a) + X * math.sin(a)).normalized()
-    return HEAD_ORIGIN + HEAD_UP * height + direction * out, direction
-
-
-def face_radius(height, azimuth):
-    rows = FACE
-    height = max(rows[0][0], min(rows[-1][0], height))
-    for low, high in zip(rows, rows[1:]):
-        if low[0] <= height <= high[0]:
-            t = (height - low[0]) / (high[0] - low[0])
-            half, front, back = (low[k] + (high[k] - low[k]) * t for k in (1, 2, 3))
-            break
-    a = math.radians(azimuth)
-    depth = front if math.cos(a) > 0 else back
-    x = half * math.sin(a)
-    y = depth * math.cos(a)
-    radius = math.hypot(x, y)
-    hollow = 0.012 * math.exp(-((abs(azimuth) - 62.0) / 18.0) ** 2) * math.exp(-((height + 0.05) / 0.04) ** 2)
-    eyes = 0.014 * math.exp(-((abs(azimuth) - 21.0) / 11.0) ** 2) * math.exp(-((height - EYE_HEIGHT) / 0.022) ** 2)
-    return radius - hollow - eyes
-
-
-def head(mesh, skeleton):
-    """The gaunt face: hollow cheeks, a pointed chin, a long hooked nose, a thin dark mouth,
-    a heavy brow over two deep sockets with a glint at the bottom of each."""
-    weights = {"head": 1.0}
-    grid = []
-    uvs = []
-    columns = 18
-    heights = [FACE[0][0] + (FACE[-1][0] - FACE[0][0]) * k / 13 for k in range(14)]
-    for height in heights:
-        row = []
-        uv_row = []
-        for j in range(columns + 1):
-            azimuth = -180.0 + 360.0 * j / columns
-            point, out = head_frame(height, azimuth, face_radius(height, azimuth))
-            row.append(mesh.vert(point, weights if height > -0.1 else {"head": 0.8, "neck": 0.2}, out))
-            uv_row.append((j / columns, height * 3.0))
-        grid.append(row)
-        uvs.append(uv_row)
-    sheet(mesh, grid, uvs, SKIN, flip=True)
-    top, _ = head_frame(FACE[-1][0] + 0.01, 0.0, 0.0)
-    cap = mesh.vert(top, weights, HEAD_UP)
-    for j in range(columns):
-        mesh.face((grid[-1][j], grid[-1][(j + 1) % columns], cap), ((0, 0), (0.1, 0), (0.05, 0.1)), SKIN)
-    nose(mesh)
-    for side in (1.0, -1.0):
-        socket(mesh, side)
-    mouth(mesh)
-
-
-def nose(mesh):
-    weights = {"head": 1.0}
-    root, _ = head_frame(0.012, 0.0, 0.088)
-    tip = root + HEAD_FRONT * 0.065 - HEAD_UP * 0.05
-    hook = tip - HEAD_UP * 0.012 - HEAD_FRONT * 0.008
-    centers = [root - HEAD_FRONT * 0.01, root + HEAD_FRONT * 0.02 - HEAD_UP * 0.016,
-               root + HEAD_FRONT * 0.045 - HEAD_UP * 0.034, tip, hook]
+def vest(mesh, skeleton):
+    """A sleeveless indigo vest standing off the blouse, open down the front in a V, flared
+    over the hips, its edges piped in folk red."""
     start = len(mesh.co)
-    g.loft(mesh, centers, [(0.014, 0.012, 0.012), (0.012, 0.012, 0.012), (0.012, 0.011, 0.013),
-                           (0.01, 0.009, 0.009), (0.004, 0.004, 0.004)], 7, SKIN, (0.3, 0.5), 2.0,
-           caps=(False, True), side=X)
-    for index in range(start, len(mesh.co)):
-        mesh.weights[index] = weights
-
-
-def socket(mesh, side):
-    """A dark cup sunk into the face under a jutting brow, a cold glint at its bottom."""
-    weights = {"head": 1.0}
-    azimuth = math.degrees(math.atan2(EYE_SIDE, 0.09)) * side
-    centre, out = head_frame(EYE_HEIGHT, azimuth, face_radius(EYE_HEIGHT, azimuth) + 0.001)
-    across, up = g.frame(out, X)
-    rings = []
-    for depth, width, height in ((0.0, 0.026, 0.019), (-0.01, 0.02, 0.015), (-0.022, 0.011, 0.008)):
-        rings.append([mesh.vert(centre + out * depth + across * math.cos(a) * width + up * math.sin(a) * height,
-                                weights, out) for a in (2.0 * math.pi * k / 10 for k in range(10))])
-    for upper, lower in zip(rings, rings[1:]):
-        for k in range(10):
-            n = (k + 1) % 10
-            mesh.face((upper[k], upper[n], lower[n], lower[k]), ((0, 0), (0, 0), (0, 0), (0, 0)), SOCKET)
-    bottom = mesh.vert(centre + out * -0.03, weights, out)
-    for k in range(10):
-        mesh.face((rings[-1][k], rings[-1][(k + 1) % 10], bottom), ((0, 0), (0, 0), (0, 0)), SOCKET)
-    glint = centre + out * -0.02 - up * 0.004
-    tips = [mesh.vert(glint + axis * 0.0045, weights, out) for axis in (across, up, -across, -up)]
-    front = mesh.vert(glint + out * 0.004, weights, out)
-    for k in range(4):
-        a, b = tips[k], tips[(k + 1) % 4]
-        if (mesh.co[b] - mesh.co[a]).cross(mesh.co[front] - mesh.co[a]).dot(out) < 0:
-            a, b = b, a
-        mesh.face((a, b, front), ((0, 0), (0, 0), (0, 0)), EYES)
-    brow = centre + up * 0.024 + out * 0.006
-    g.spike(mesh, brow - across * 0.026 * side, across * side + out * 0.2 - up * 0.15, 0.055, 0.014, SKIN,
-            (0.2, 0.4), (0.25, 0.45), flat=up, sides=4, thickness=0.9, weights=weights, normal=out)
-
-
-def mouth(mesh):
-    weights = {"head": 1.0}
-    centre, out = head_frame(-0.085, 0.0, face_radius(-0.085, 0.0) + 0.002)
-    across, up = g.frame(out, X)
-    points = [centre + across * x + up * (0.002 - 0.008 * (x / 0.03) ** 2) for x in (-0.03, -0.015, 0.0, 0.015, 0.03)]
-    rows = [[mesh.vert(p + up * 0.003, weights, out) for p in points],
-            [mesh.vert(p - up * 0.003 - out * 0.002, weights, out) for p in points]]
-    for k in range(4):
-        mesh.face((rows[0][k], rows[1][k], rows[1][k + 1], rows[0][k + 1]), ((0, 0),) * 4, SOCKET)
-
-
-def scarf(mesh, skeleton, rng):
-    """The kerchief: a peaked linen cone over the head (the triangle that reads at 30 m), open
-    round the face, wrapped under the chin into a bib; its back point hangs between the
-    shoulder blades and swings. A knot under the chin."""
-    columns = 20
+    rows = []
+    for ring, grow, gap in VEST:
+        row = []
+        for j in range(VEST_COLUMNS + 1):
+            degrees = 270.0 + gap + (360.0 - 2.0 * gap) * j / VEST_COLUMNS
+            row.append(ring_point(TORSO, TORSO_SECTIONS, ring, degrees, grow))
+        rows.append(row)
+    flare = [(point - Z * 0.07 + Vector((out.x, out.y, 0.0)) * 0.035, out) for point, out in rows[0]]
+    rows.insert(0, flare)
     grid = []
     uvs = []
-    for i, (height, radius) in enumerate(SCARF):
-        row = []
-        uv_row = []
-        for j in range(columns + 1):
-            azimuth = -180.0 + 360.0 * j / columns
-            fold = 1.0 + 0.05 * math.sin(math.radians(azimuth) * 5.0 + i) * min(1.0, i / 3.0)
-            sag = 0.03 * max(0.0, math.cos(math.radians(azimuth))) * max(0.0, -height)
-            lift = -0.05 * max(0.0, -math.cos(math.radians(azimuth))) * max(0.0, -height - 0.1) * 6.0
-            reach = radius * fold * (1.12 if abs(math.sin(math.radians(azimuth))) > 0.6 else 1.0)
-            if -0.2 < height < 0.1 and abs(azimuth) < 90.0:
-                hug = math.cos(math.radians(azimuth)) ** 2 * 0.85
-                reach = reach * (1.0 - hug) + (face_radius(height, azimuth) + 0.014) * hug
-            point, out = head_frame(height - sag + lift, azimuth, reach)
-            if i == 0:
-                point = HEAD_ORIGIN + HEAD_UP * height - HEAD_FRONT * 0.02
-                out = HEAD_UP
-            if height > -0.1:
-                weights = {"head": 1.0}
-            elif height > -0.2:
-                weights = {"head": 0.7, "neck": 0.3}
-            else:
-                weights = {"head": 0.4, "neck": 0.4, "chest": 0.2}
-            row.append(mesh.vert(point, weights, out))
-            uv_row.append((j / columns * 2.0, i * 0.15))
-        grid.append(row)
-        uvs.append(uv_row)
-
-    def opening(i, j):
-        height = (SCARF[i][0] + SCARF[i + 1][0]) * 0.5
-        azimuth = abs(-180.0 + 360.0 * (j + 0.5) / columns)
-        if height > 0.1:
-            return False
-        width = 70.0 if height > -0.13 else 36.0 if height > -0.2 else 0.0
-        return azimuth < width
-
-    sheet(mesh, grid, uvs, KERCHIEF, opening)
-    knot, out = head_frame(-0.19, 0.0, 0.11)
-    g.loft(mesh, [knot + Z * 0.02, knot + out * 0.025, knot - Z * 0.03],
-           [(0.025, 0.02, 0.02), (0.035, 0.025, 0.025), (0.02, 0.015, 0.015)], 6, KERCHIEF, (0.0, 1.0), 1.0,
-           caps=(True, True))
-    for index in range(len(mesh.co) - 20, len(mesh.co)):
-        mesh.weights[index] = {"head": 0.5, "neck": 0.5}
-    tail(mesh, skeleton)
-
-
-def tail(mesh, skeleton):
-    """The kerchief's back point: a triangle hanging from the back of the head over the hump."""
-    top = skeleton.head("scarf_1")
-    mid = skeleton.head("scarf_2")
-    end = skeleton.specs["scarf_2"][2]
-    rows = 7
-    points = []
-    for i in range(rows):
-        s = 2.0 * i / (rows - 1)
-        points.append(top.lerp(mid, s) if s <= 1.0 else mid.lerp(end, s - 1.0))
-    widths = [0.3 * (1.0 - i / (rows - 1)) + 0.012 for i in range(rows)]
-    weights = []
-    for i in range(rows):
-        s = 2.0 * i / (rows - 1)
-        raw = {"head": max(0.0, 1.0 - s * 2.0), "scarf_1": max(0.0, 1.0 - abs(s - 0.75)),
-               "scarf_2": max(0.0, min(1.0, s - 0.75))}
-        total = sum(raw.values())
-        weights.append({k: w / total for k, w in raw.items() if w > 0})
-    g.ribbon(mesh, points, X, widths, KERCHIEF, (0.0, 1.0), (0.0, 0.6), weights, Vector((0.0, -1.0, 0.2)).normalized())
+    for i, row in enumerate(rows):
+        grid.append([mesh.vert(point, None, out) for point, out in row])
+        uvs.append([(INDIGO[0] + (INDIGO[1] - INDIGO[0]) * j / VEST_COLUMNS, point.z * 1.5)
+                    for j, (point, _) in enumerate(row)])
+    sheet(mesh, grid, uvs, CLOTH, flip=True)
+    grid_normals(mesh, grid)
+    mesh.bind(start, skeleton.segments(["hips", "spine", "chest", "neck", "shoulder_r", "shoulder_l"]), sharp=3.0)
+    edge = [grid[i][0] for i in reversed(range(len(grid)))] + grid[0][1:-1] + [grid[i][-1] for i in range(len(grid))]
+    begin = len(mesh.co)
+    g.loft(mesh, [mesh.co[v] + mesh.normals[v] * 0.004 for v in edge], [(0.008, 0.008, 0.008)] * len(edge), 4,
+           CLOTH, RED, 2.0)
+    mesh.bind(begin, skeleton.segments(["hips", "spine", "chest", "neck"]), sharp=3.0)
 
 
 def arm(mesh, skeleton, side):
-    """A long indigo sleeve from the shoulder, gathered at the wrist with a red cuff."""
+    """A full linen sleeve, gathered into pleats from the shoulder and at the wrist, where a
+    red band ties it and a small frill falls over the back of the hand."""
     s = suffix(side)
     start = len(mesh.co)
-    centers = [flip(Vector(c), side) for c in ((0.12, 0.22, 1.8), (0.24, 0.21, 1.77), (0.29, 0.23, 1.58),
-                                               (0.33, 0.25, 1.39), (0.355, 0.295, 1.22), (0.375, 0.335, 1.06))]
-    radii = ((0.075, 0.07, 0.06), (0.07, 0.065, 0.06), (0.055, 0.05, 0.05), (0.048, 0.045, 0.045),
-             (0.045, 0.04, 0.042), (0.05, 0.045, 0.045))
+    centers = [flip(c, side) for c in SLEEVE]
     segments = skeleton.segments(["chest", f"shoulder{s}", f"upper_arm{s}", f"forearm{s}"])
-    g.loft(mesh, centers, radii, 9, CLOTH, INDIGO, 2.0)
+    g.loft(mesh, centers, SLEEVE_SECTIONS, 10, CLOTH, LINEN, 2.0,
+           jitter=lambda i, j: 1.0 + (0.09 if j % 2 else -0.04) * (1.0 if 2 <= i < 7 else 0.2))
     mesh.bind(start, segments, sharp=4.0)
-    cuff = flip(Vector((0.377, 0.338, 1.055)), side)
-    g.rope_ring(mesh, cuff, centers[-1] - centers[-2], 0.046, 0.012, CLOTH, RED, {f"forearm{s}": 1.0},
-                segments=9, sides=4)
+    wrist = centers[-1]
+    along = (centers[-1] - centers[-2]).normalized()
+    begin = len(mesh.co)
+    g.loft(mesh, [wrist - along * 0.005, wrist + along * 0.02, wrist + along * 0.035],
+           [(0.047, 0.044, 0.044), (0.058, 0.055, 0.055), (0.064, 0.06, 0.06)], 10, CLOTH, LINEN, 2.0,
+           jitter=lambda i, j: 1.0 + (0.12 if j % 2 else -0.06) * i)
+    for index in range(begin, len(mesh.co)):
+        mesh.weights[index] = {f"forearm{s}": 1.0}
+    g.rope_ring(mesh, wrist, along, 0.046, 0.011, CLOTH, RED, {f"forearm{s}": 1.0}, segments=10, sides=4)
 
 
-def hand(mesh, skeleton, side, rng):
+def hand(mesh, skeleton, side):
     """A bony grey hand: a narrow palm and five long fingers with knuckle knobs and dark nails."""
     s = suffix(side)
     weights = {f"hand{s}": 1.0}
@@ -285,8 +116,8 @@ def hand(mesh, skeleton, side, rng):
     end = flip(HAND_END, side)
     start = len(mesh.co)
     centers = [wrist + (end - wrist) * t for t in (-0.15, 0.3, 0.75, 1.02)]
-    g.loft(mesh, centers, [(0.022, 0.026, 0.026), (0.02, 0.034, 0.034), (0.018, 0.038, 0.036),
-                           (0.016, 0.034, 0.03)], 8, SKIN, (0.0, 0.5), 2.0, caps=(False, True),
+    g.loft(mesh, centers, [(0.023, 0.027, 0.027), (0.021, 0.036, 0.036), (0.019, 0.04, 0.038),
+                           (0.017, 0.036, 0.032)], 8, SKIN, (0.05, 0.45), 2.0, caps=(False, True),
            side=Vector((0.0, 1.0, 0.0)))
     for index in range(start, len(mesh.co)):
         mesh.weights[index] = {f"forearm{s}": 0.4, f"hand{s}": 0.6} if index < start + 8 else weights
@@ -296,16 +127,16 @@ def hand(mesh, skeleton, side, rng):
         joint = knuckle + d * length * FINGER_SPLIT
         tip = knuckle + d * length
         a, b = f"finger_{number}a{s}", f"finger_{number}b{s}"
-        thick = 0.0105 if number > 1 else 0.012
+        thick = 0.012 if number > 1 else 0.0135
         rings = [(knuckle - d * 0.012, thick * 1.1, {f"hand{s}": 0.6, a: 0.4}),
-                 (knuckle + d * 0.006, thick * 1.35, {a: 1.0}),
+                 (knuckle + d * 0.006, thick * 1.45, {a: 1.0}),
                  (knuckle.lerp(joint, 0.5), thick * 0.8, {a: 1.0}),
-                 (joint - d * 0.004, thick * 1.2, {a: 0.5, b: 0.5}),
+                 (joint - d * 0.004, thick * 1.25, {a: 0.5, b: 0.5}),
                  (joint.lerp(tip, 0.45), thick * 0.75, {b: 1.0}),
                  (tip - d * 0.012, thick * 0.6, {b: 1.0}),
                  (tip, thick * 0.25, {b: 1.0})]
         begin = len(mesh.co)
-        g.loft(mesh, [r[0] for r in rings], [(r[1], r[1], r[1]) for r in rings], 6, SKIN, (0.6, 0.9), 3.0,
+        g.loft(mesh, [r[0] for r in rings], [(r[1], r[1], r[1]) for r in rings], 6, SKIN, (0.1, 0.4), 3.0,
                caps=(False, True))
         for ring, (_, _, ring_weights) in enumerate(rings):
             for index in range(begin + ring * 6, begin + ring * 6 + 6):
@@ -351,7 +182,7 @@ def skirt_weights(azimuth, along, chain, bones, parent="hips"):
     return weights
 
 
-def pleated(mesh, rows, columns, place, bones, band, rng):
+def pleated(mesh, rows, columns, place, bones, band):
     """A pleated skirt tier: `place(t, azimuth)` gives the point on the smooth tier for t from
     0 (waist) to 1 (hem); the pleats deepen towards the hem; the last rows are the red band."""
     grid = []
@@ -373,7 +204,7 @@ def pleated(mesh, rows, columns, place, bones, band, rng):
     sheet(mesh, grid, uvs, CLOTH)
 
 
-def skirts(mesh, rng):
+def skirts(mesh):
     (top_h, top_r), (knee_h, knee_r), (hem_h, hem_r) = SKIRT
 
     def long_skirt(t, azimuth):
@@ -387,7 +218,7 @@ def skirts(mesh, rng):
         point = Vector((WAIST.x, WAIST.y, height)) + out * radius
         return point, (out * 0.9 + Z * 0.25).normalized()
 
-    pleated(mesh, 9, 32, long_skirt, ["skirt_{n}_1", "skirt_{n}_2"], RED, rng)
+    pleated(mesh, 9, 32, long_skirt, ["skirt_{n}_1", "skirt_{n}_2"], RED)
     (o_top_h, o_top_r), (o_hem_h, o_hem_r) = OVER
 
     def over_skirt(t, azimuth):
@@ -397,7 +228,7 @@ def skirts(mesh, rng):
         radius = o_top_r + (o_hem_r - o_top_r) * math.sin(t * math.pi / 2) ** 0.8
         return Vector((WAIST.x, WAIST.y, height)) + out * radius, (out * 0.9 + Z * 0.3).normalized()
 
-    pleated(mesh, 6, 28, over_skirt, ["over_{n}"], RED, rng)
+    pleated(mesh, 6, 28, over_skirt, ["over_{n}"], RED)
 
 
 def apron(mesh):

@@ -147,16 +147,20 @@ def eye(mesh, surface, side):
             sides=4, thickness=0.4, weights={"head": 1.0}, normal=normal)
 
 
-def ear(mesh, side):
-    base = Vector((0.065 * side, 0.585, 0.86))
-    tip = Vector((0.105 * side, 0.54, 1.03))
+def ear(mesh, side, base=(0.065, 0.585, 0.86), tip=(0.105, 0.54, 1.03), width=0.06, inner_width=0.032,
+        flat=(0.0, 1.0, 0.0)):
+    """An ear from `base` to `tip` (the right one; x is mirrored by `side`) with its dark inside;
+    `flat` is the wide axis of its base."""
+    flat = Vector(flat)
+    base = Vector((base[0] * side, base[1], base[2]))
+    tip = Vector((tip[0] * side, tip[1], tip[2]))
     s = "_r" if side > 0 else "_l"
-    g.spike(mesh, base, tip - base, (tip - base).length, 0.06, FUR, (0.2, 0.75), (0.3, 0.92),
-            flat=Vector((0.0, 1.0, 0.0)), sides=4, thickness=0.5, weights={"head": 1.0},
+    g.spike(mesh, base, tip - base, (tip - base).length, width, FUR, (0.2, 0.75), (0.3, 0.92),
+            flat=flat, sides=4, thickness=0.5, weights={"head": 1.0},
             tip_weights={"ear" + s: 1.0})
     inner = base + Vector((0.0, 0.012, 0.01))
-    g.spike(mesh, inner, tip - inner, (tip - inner).length * 0.8, 0.032, MOUTH, (GUMS[0], 0.3), (GUMS[0], 0.6),
-            flat=Vector((0.0, 1.0, 0.0)), sides=4, thickness=0.3, weights={"head": 0.5, "ear" + s: 0.5},
+    g.spike(mesh, inner, tip - inner, (tip - inner).length * 0.8, inner_width, MOUTH, (GUMS[0], 0.3), (GUMS[0], 0.6),
+            flat=flat, sides=4, thickness=0.3, weights={"head": 0.5, "ear" + s: 0.5},
             tip_weights={"ear" + s: 1.0})
 
 
