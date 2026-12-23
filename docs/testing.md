@@ -32,7 +32,7 @@ tools\run_tests.cmd --headless                              all tests, no window
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 ```
 
-Exit code 0 means all passed. Milestone 2b: 463 tests (unit and integration together).
+Exit code 0 means all passed. Milestone 2b: 553 tests (unit and integration together).
 2a brought the arsenal (spin-up, ammunition per shot, the design table, weak points),
 things in flight (nails, salt pots, bounce, splash through no wall, creature shots slowed
 by difficulty and knots), the knot, the star and the counters, the difficulty levels with
