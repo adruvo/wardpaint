@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ChapterDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/chapter_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+number = 3
+levels = Array[StringName]([&"shepherds_hut", &"ice_cave", &"white_pass", &"morena"])
+level_name_keys = Array[String](["LEVEL_SHEPHERDS_HUT", "LEVEL_ICE_CAVE", "LEVEL_WHITE_PASS", "LEVEL_MORENA"])

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AchievementDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/achievement_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ACH_C2_PILGRIM"
+name_key = "ACH_C2_PILGRIM_NAME"
+description_key = "ACH_C2_PILGRIM_TEXT"
+kind = 1
+chapter = 2

@@ -15,6 +15,8 @@ var rng: SimRng
 var pickups: Dictionary[StringName, PickupDef] = {}
 ## The difficulty in force; changeable at any time (apply_difficulty).
 var difficulty: DifficultyDef
+## A weapon picked up goes into the hands (setting "auto weapon switch on pickup").
+var auto_switch: bool = true
 
 var _level_id: StringName = &""
 var _markers: Dictionary[StringName, Vector3] = {}
@@ -64,7 +66,7 @@ func take_pickup(pickup_id: StringName) -> bool:
 		return false
 	var def: PickupDef = pickups[pickup_id]
 	var taken: bool = PickupRules.apply(def, player, wards)
-	if taken and def.kind == PickupDef.Kind.WEAPON:
+	if taken and def.kind == PickupDef.Kind.WEAPON and auto_switch:
 		weapons.select(def.grants, player)
 	if taken and def.kind == PickupDef.Kind.SKETCH:
 		run.sketch = true

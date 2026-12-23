@@ -32,11 +32,17 @@ tools\run_tests.cmd --headless                              all tests, no window
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 ```
 
-Exit code 0 means all passed. Milestone 2a: 403 tests (unit and integration together),
-including the arsenal (spin-up, ammunition per shot, the design table, weak points),
+Exit code 0 means all passed. Milestone 2b: 463 tests (unit and integration together).
+2a brought the arsenal (spin-up, ammunition per shot, the design table, weak points),
 things in flight (nails, salt pots, bounce, splash through no wall, creature shots slowed
 by difficulty and knots), the knot, the star and the counters, the difficulty levels with
-their spawn masks and save migration, and nails through the real physics in level 1.
+their spawn masks and save migration, and nails through the real physics in level 1. 2b
+adds the time trial (par rule, plausibility, ascending local boards, `TrialBoard`, ghost
+format 2), input recordings and determinism, every achievement kind, the stat tally and
+`AchievementService` on `NullBackend` and `FakeSteam`, the 30 achievements and 3 chapters
+as content, rich presence and its token files, `findOrCreateLeaderboard` and the order
+check, and every milestone 2 setting (default, save and load, clamping, reset, applied at
+once, every settings row translated, tabs by key, pad shoulder and mouse).
 Reports go to `reports/`.
 
 What the shooter adds, all against sim classes without a level running:
@@ -79,10 +85,14 @@ Scene runner suites that load real scenes headless:
 
 ## Determinism test
 
-`InputRecorder` saves the `TickInput` stream and a state hash every 60 ticks. The test plays a
-recorded sim-only run (fixed seed, `GridWorldQuery`) twice and asserts identical hashes, and
-plays the committed recordings in `test/fixtures/replays/` to catch accidental changes to
-rules. A deliberate rule change updates the recording in the same commit, with a note.
+**(exists)** `InputRecorder` saves the `TickInput` stream and a state hash every 60 ticks.
+`test/unit/input_recorder_test.gd` plays a scripted sim-only run (`ReplayWorld` in
+`test/fixtures/replay_world.gd`: the motor on flat ground, weapons, nails in flight, a sun
+painted on the ground, two wolves and a bubák on `GridWorldQuery`) twice and asserts
+identical hashes, checks a different seed is caught at a hash tick, and replays the three
+committed recordings in `test/fixtures/replays/` (30 s each) to catch accidental changes
+to rules. A deliberate rule change re-records them with `tools\record_replays.cmd` in the
+same commit, with a note.
 
 ## Bot playthroughs
 

@@ -25,7 +25,7 @@ SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
 SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
 SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
 SETTINGS_UI_SCALE,Interface size,Veľkosť rozhrania
-SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
+SETTINGS_ACCESSIBILITY,Accessibility,Prístupnosť
 SETTINGS_LANGUAGE,Language,Jazyk
 SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
 SETTINGS_REDUCED_MOTION,Reduced motion,Obmedziť pohyb
@@ -129,7 +129,7 @@ SETTINGS_AIM,Aim,Mierenie
 SETTINGS_MOUSE_SENSITIVITY,Mouse sensitivity,Citlivosť myši
 SETTINGS_MOUSE_DPI,Mouse DPI,DPI myši
 SETTINGS_INVERT_Y,Invert vertical look,Obrátiť zvislý pohľad
-SETTINGS_PAD_SENSITIVITY,Gamepad sensitivity,Citlivosť gamepadu
+SETTINGS_PAD_SENSITIVITY,Horizontal sensitivity,Vodorovná citlivosť
 SETTINGS_PAD_CURVE,Stick curve,Krivka páčky
 SETTINGS_CURVE_EXPONENTIAL,Exponential,Exponenciálna
 SETTINGS_CURVE_LINEAR,Linear,Lineárna
@@ -217,3 +217,125 @@ ACTION_WARD_1,Sun ward,Slnečný znak
 ACTION_WARD_2,Knot ward,Uzlový znak
 ACTION_WARD_3,Star ward,Hviezdny znak
 RESULTS_DIFFICULTY,Difficulty,Obtiažnosť
+ACH_C1_PILGRIM_NAME,Chapter 1: Pilgrim,1. kapitola: Pútnik
+ACH_C1_PILGRIM_TEXT,Finish chapter 1 on Pilgrim or harder.,Dokonči 1. kapitolu na obtiažnosti Pútnik alebo ťažšej.
+ACH_C1_SHEPHERD_NAME,Chapter 1: Shepherd,1. kapitola: Bača
+ACH_C1_SHEPHERD_TEXT,Finish chapter 1 on Shepherd or harder.,Dokonči 1. kapitolu na obtiažnosti Bača alebo ťažšej.
+ACH_C1_NIGHT_WATCH_NAME,Chapter 1: Night Watch,1. kapitola: Nočná stráž
+ACH_C1_NIGHT_WATCH_TEXT,Finish chapter 1 on Night Watch or harder.,Dokonči 1. kapitolu na obtiažnosti Nočná stráž alebo ťažšej.
+ACH_C1_HOLLOW_NIGHT_NAME,Chapter 1: Hollow Night,1. kapitola: Dutá noc
+ACH_C1_HOLLOW_NIGHT_TEXT,Finish chapter 1 on Hollow Night or harder.,Dokonči 1. kapitolu na obtiažnosti Dutá noc alebo ťažšej.
+ACH_C2_PILGRIM_NAME,Chapter 2: Pilgrim,2. kapitola: Pútnik
+ACH_C2_PILGRIM_TEXT,Finish chapter 2 on Pilgrim or harder.,Dokonči 2. kapitolu na obtiažnosti Pútnik alebo ťažšej.
+ACH_C2_SHEPHERD_NAME,Chapter 2: Shepherd,2. kapitola: Bača
+ACH_C2_SHEPHERD_TEXT,Finish chapter 2 on Shepherd or harder.,Dokonči 2. kapitolu na obtiažnosti Bača alebo ťažšej.
+ACH_C2_NIGHT_WATCH_NAME,Chapter 2: Night Watch,2. kapitola: Nočná stráž
+ACH_C2_NIGHT_WATCH_TEXT,Finish chapter 2 on Night Watch or harder.,Dokonči 2. kapitolu na obtiažnosti Nočná stráž alebo ťažšej.
+ACH_C2_HOLLOW_NIGHT_NAME,Chapter 2: Hollow Night,2. kapitola: Dutá noc
+ACH_C2_HOLLOW_NIGHT_TEXT,Finish chapter 2 on Hollow Night or harder.,Dokonči 2. kapitolu na obtiažnosti Dutá noc alebo ťažšej.
+ACH_C3_PILGRIM_NAME,Chapter 3: Pilgrim,3. kapitola: Pútnik
+ACH_C3_PILGRIM_TEXT,Finish chapter 3 on Pilgrim or harder.,Dokonči 3. kapitolu na obtiažnosti Pútnik alebo ťažšej.
+ACH_C3_SHEPHERD_NAME,Chapter 3: Shepherd,3. kapitola: Bača
+ACH_C3_SHEPHERD_TEXT,Finish chapter 3 on Shepherd or harder.,Dokonči 3. kapitolu na obtiažnosti Bača alebo ťažšej.
+ACH_C3_NIGHT_WATCH_NAME,Chapter 3: Night Watch,3. kapitola: Nočná stráž
+ACH_C3_NIGHT_WATCH_TEXT,Finish chapter 3 on Night Watch or harder.,Dokonči 3. kapitolu na obtiažnosti Nočná stráž alebo ťažšej.
+ACH_C3_HOLLOW_NIGHT_NAME,Chapter 3: Hollow Night,3. kapitola: Dutá noc
+ACH_C3_HOLLOW_NIGHT_TEXT,Finish chapter 3 on Hollow Night or harder.,Dokonči 3. kapitolu na obtiažnosti Dutá noc alebo ťažšej.
+ACH_C1_BOSS_CLEAN_NAME,The Bell Rings Clean,Zvon zvoní čisto
+ACH_C1_BOSS_CLEAN_TEXT,Beat the Old Striga in the Belfry without being hit by her bell curse.,Poraz Starú strigu vo Zvonici bez zásahu jej zvonovou kliatbou.
+ACH_C2_BOSS_CLEAN_NAME,Out of Reach,Mimo dosahu
+ACH_C2_BOSS_CLEAN_TEXT,Beat the Vodník of the pond without being caught by his hook.,"Poraz vodníka z rybníka bez toho, aby ťa chytil hákom."
+ACH_C3_BOSS_CLEAN_NAME,First Morning,Prvé ráno
+ACH_C3_BOSS_CLEAN_TEXT,Beat Morena without being touched by her frost breath.,"Poraz Morenu bez toho, aby sa ťa dotkol jej mrazivý dych."
+ACH_C1_SECRETS_NAME,Chapter 1: Every Corner,1. kapitola: Každý kút
+ACH_C1_SECRETS_TEXT,Find every secret of chapter 1.,Nájdi všetky tajomstvá 1. kapitoly.
+ACH_C2_SECRETS_NAME,Chapter 2: Every Corner,2. kapitola: Každý kút
+ACH_C2_SECRETS_TEXT,Find every secret of chapter 2.,Nájdi všetky tajomstvá 2. kapitoly.
+ACH_C3_SECRETS_NAME,Chapter 3: Every Corner,3. kapitola: Každý kút
+ACH_C3_SECRETS_TEXT,Find every secret of chapter 3.,Nájdi všetky tajomstvá 3. kapitoly.
+ACH_ALL_SKETCHES_NAME,The Painter's Book,Maliarova kniha
+ACH_ALL_SKETCHES_TEXT,Find all ten lost painter's sketches.,Nájdi všetkých desať stratených maliarových skíc.
+ACH_C1_PAR_NAME,Chapter 1: Under Par,1. kapitola: Pod limitom
+ACH_C1_PAR_TEXT,Beat par in every level of chapter 1.,Prekonaj limit v každej úrovni 1. kapitoly.
+ACH_C2_PAR_NAME,Chapter 2: Under Par,2. kapitola: Pod limitom
+ACH_C2_PAR_TEXT,Beat par in every level of chapter 2.,Prekonaj limit v každej úrovni 2. kapitoly.
+ACH_C3_PAR_NAME,Chapter 3: Under Par,3. kapitola: Pod limitom
+ACH_C3_PAR_TEXT,Beat par in every level of chapter 3.,Prekonaj limit v každej úrovni 3. kapitoly.
+ACH_BURN_100_NAME,Hundred Fires,Sto ohňov
+ACH_BURN_100_TEXT,Set 100 creatures burning with sun wards.,Zapáľ slnečnými znakmi 100 tvorov.
+ACH_NO_PAINT_NAME,Dry Brush,Suchý štetec
+ACH_NO_PAINT_TEXT,Finish a level without painting a single ward.,Dokonči úroveň bez jediného namaľovaného znaku.
+ACH_AXE_ONLY_NAME,Shepherd's Axe,Valaška stačí
+ACH_AXE_ONLY_TEXT,Finish a level using no weapon but the axe.,Dokonči úroveň len s valaškou.
+ACH_LAST_LANTERN_NAME,The Last Lantern,Posledný lampáš
+ACH_LAST_LANTERN_TEXT,Finish The Last Lantern.,Dokonči úroveň Posledný lampáš.
+ACH_NO_DEATH_NAME,Unbroken Night,Nezlomená noc
+ACH_NO_DEATH_TEXT,Finish a level without dying.,Dokonči úroveň bez smrti.
+ACH_FIRST_TRIAL_NAME,Against the Clock,Proti času
+ACH_FIRST_TRIAL_TEXT,Finish a time trial.,Dokonči časovku.
+ACH_BEAT_GHOST_NAME,Faster Than Your Shadow,Rýchlejší než tieň
+ACH_BEAT_GHOST_TEXT,Beat the ghost of your personal best in a time trial.,V časovke poraz ducha svojho najlepšieho času.
+ACH_LONG_NIGHT_NAME,The Longest Night,Najdlhšia noc
+ACH_LONG_NIGHT_TEXT,"Put 1,000 creatures to rest.",Ulož na odpočinok 1 000 tvorov.
+TOAST_ACHIEVEMENT,Achievement: %s,Úspech: %s
+HUD_PAR,Par %s,Limit %s
+RESULTS_BOARD_ONLINE,Steam leaderboard,Rebríček na Steame
+RESULTS_BOARD_LOCAL,Times on this computer,Časy na tomto počítači
+RESULTS_BOARD_SENDING,Sending your time...,Posielam tvoj čas...
+RESULTS_BOARD_SENT,Time sent,Čas odoslaný
+RESULTS_BOARD_RANK,Rank %d,%d. miesto
+RESULTS_BOARD_OFFLINE,The leaderboard cannot be reached,Rebríček je nedostupný
+RESULTS_BOARD_REFUSED,Not sent: faster than a third of par,Neodoslané: rýchlejšie než tretina limitu
+RESULTS_BOARD_YOU,You,Ty
+PRESENCE_MENU,In the menu,V menu
+PRESENCE_CAMPAIGN,Chapter {chapter} - {level},{chapter}. kapitola - {level}
+PRESENCE_TIME_TRIAL,Time trial - {level},Časovka - {level}
+PRESENCE_LEVEL,{level},{level}
+LEVEL_PAINTED_HOUSES,Painted Houses,Maľované domy
+LEVEL_GRANARY,The Granary,Sýpka
+LEVEL_BELFRY,The Belfry,Zvonica
+LEVEL_WOODCUTTERS_PATH,Woodcutters' Path,Drevorubačský chodník
+LEVEL_CHARCOAL_BURNERS,Charcoal Burners,Uhliari
+LEVEL_FROZEN_BOG,Frozen Bog,Zamrznuté močiare
+LEVEL_MILL,The Mill,Mlyn
+LEVEL_MILL_POND,The Mill Pond,Mlynský rybník
+LEVEL_SHEPHERDS_HUT,The Shepherd's Hut,Salaš
+LEVEL_ICE_CAVE,The Ice Cave,Ľadová jaskyňa
+LEVEL_WHITE_PASS,The White Pass,Biely priesmyk
+LEVEL_MORENA,Morena,Morena
+SETTINGS_TAB_DISPLAY,Picture and sound,Obraz a zvuk
+SETTINGS_TAB_HUD,HUD,Rozhranie
+SETTINGS_TAB_CAMERA,Camera,Kamera
+SETTINGS_TAB_BINDINGS,Bindings,Klávesy
+HINT_TAB,Tabs,Karty
+SETTINGS_READING,Language and reading,Jazyk a čítanie
+SETTINGS_TEXT_SIZE,Text size,Veľkosť textu
+SETTINGS_SEEING,Seeing,Videnie
+SETTINGS_FLASH_REDUCTION,Flash reduction,Tlmiť záblesky
+SETTINGS_CAPTIONS_SECTION,Subtitles and captions,Titulky a popisy
+SETTINGS_CAPTION_SIZE,Caption size,Veľkosť popisov
+SETTINGS_CAPTION_BACKGROUND,Caption background,Pozadie popisov
+SETTINGS_CAPTION_DIRECTION,Say where a sound comes from,Uvádzať smer zvuku
+SETTINGS_SIZE_NORMAL,Normal,Bežná
+SETTINGS_SIZE_LARGE,Large,Veľká
+SETTINGS_SIZE_LARGEST,Largest,Najväčšia
+SETTINGS_BAND_NONE,None,Žiadne
+SETTINGS_BAND_DIM,Dimmed,Stmavené
+SETTINGS_BAND_SOLID,Solid,Plné
+SETTINGS_PLAYING,Playing,Hranie
+SETTINGS_AUTO_SWITCH,Switch to a weapon when picked up,Prepnúť na zdvihnutú zbraň
+SETTINGS_HUD,Corners,Rohy obrazovky
+SETTINGS_HUD_SCALE,HUD size,Veľkosť rozhrania v hre
+SETTINGS_HUD_OPACITY,HUD opacity,Krytie rozhrania v hre
+SETTINGS_MINIMAL_HUD,Minimal HUD (numbers only),Úsporné rozhranie (len čísla)
+SETTINGS_HUD_OUTLINE,High-contrast outline,Výrazný obrys
+SETTINGS_CROSSHAIR_SECTION,Crosshair,Zameriavač
+SETTINGS_CROSSHAIR_OPACITY,Crosshair opacity,Krytie zameriavača
+SETTINGS_CROSSHAIR_OUTLINE,Crosshair outline,Obrys zameriavača
+SETTINGS_CENTRE_DOT,Always-on centre dot,Stála bodka v strede
+SETTINGS_MOUSE,Mouse,Myš
+SETTINGS_GAMEPAD,Gamepad,Gamepad
+SETTINGS_PAD_SENSITIVITY_Y,Vertical sensitivity,Zvislá citlivosť
+SETTINGS_INNER_DEADZONE,Inner dead zone,Vnútorná mŕtva zóna
+SETTINGS_OUTER_DEADZONE,Outer dead zone,Vonkajšia mŕtva zóna
+CAPTION_WITH_DIRECTION,"%s, %s","%s, %s"

@@ -9,6 +9,7 @@ const CONVERGE_SECONDS: float = 0.1
 const NAIL_LENGTH: float = 0.9
 const POT_MODEL: String = "res://assets/models/viewmodels/salt_pot.glb"
 const POT_SPIN: float = 11.0
+const NAIL_GLINT: Color = Color("ff9a52")
 
 var session: Session
 
@@ -24,11 +25,16 @@ func _ready() -> void:
 	var iron: StandardMaterial3D = StandardMaterial3D.new()
 	iron.albedo_color = Color("3a3634")
 	iron.emission_enabled = true
-	iron.emission = Color("ff9a52")
+	iron.emission = Palette.glow(NAIL_GLINT)
 	iron.emission_energy_multiplier = 1.6
 	iron.metallic = 0.8
 	iron.roughness = 0.4
 	_nail_mesh.material = iron
+	Events.setting_changed.connect(
+		func(key: StringName) -> void:
+			if key == &"color_safe_palette" or key == &"":
+				iron.emission = Palette.glow(NAIL_GLINT)
+	)
 	_pot_scene = load(POT_MODEL) if ResourceLoader.exists(POT_MODEL) else null
 	if _pot_scene == null:
 		push_error("Missing salt pot model %s" % POT_MODEL)

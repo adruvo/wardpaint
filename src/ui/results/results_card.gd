@@ -15,10 +15,13 @@ var rows: Array[Array] = []
 var title_key: String = ""
 var stamped: bool = false
 var new_best: bool = false
+## The time trial's board; null after a campaign level.
+var board: TrialBoard
 
 var _values: Array[Label] = []
 var _continue: Button
 var _stamp: TextureRect
+var _board_panel: BoardPanel
 
 
 func _ready() -> void:
@@ -46,11 +49,20 @@ func _ready() -> void:
 	title.add_theme_font_size_override(&"font_size", 96)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	heading.add_child(title)
+	var body: HBoxContainer = HBoxContainer.new()
+	body.add_theme_constant_override(&"separation", 56)
+	column.add_child(body)
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override(&"h_separation", 60)
 	grid.add_theme_constant_override(&"v_separation", 10)
-	column.add_child(grid)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(grid)
+	if board != null:
+		body.add_child(VSeparator.new())
+		_board_panel = BoardPanel.new()
+		_board_panel.board = board
+		body.add_child(_board_panel)
 	for row: Array in rows:
 		var name_label: Label = Label.new()
 		name_label.text = str(row[0])
@@ -88,6 +100,12 @@ func _ready() -> void:
 	heading.add_child(_stamp)
 	UiOverlay.focus(_continue)
 	_count_up.call_deferred()
+
+
+## The time trial's time was implausible and not sent to the board.
+func board_refused() -> void:
+	if _board_panel != null:
+		_board_panel.refused()
 
 
 func _count_up() -> void:

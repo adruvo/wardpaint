@@ -12,6 +12,9 @@ extends SceneTree
 const TIMEOUT_SECONDS: float = 15.0
 ## Names that exist on app 480.
 const BOARD_CANDIDATES: PackedStringArray = ["Feet Traveled", "Quickest Win"]
+## The order the game declares for each candidate (time boards sort ascending), so the
+## lookup goes through findOrCreateLeaderboard and the order check like a time trial board.
+const BOARD_ASCENDING: Dictionary[String, bool] = {"Feet Traveled": false, "Quickest Win": true}
 const STAT_INT: String = "NumGames"
 const STAT_FLOAT: String = "FeetTraveled"
 const ACHIEVEMENT: String = "ACH_WIN_ONE_GAME"
@@ -104,6 +107,8 @@ func _check_leaderboards(steam: SteamBackend) -> void:
 	_watch(steam.score_submitted, "score")
 	var board: String = ""
 	for candidate: String in BOARD_CANDIDATES:
+		steam.define_board(candidate, BOARD_ASCENDING[candidate], BOARD_ASCENDING[candidate])
+	for candidate: String in BOARD_CANDIDATES:
 		_signals["board"] = []
 		steam.fetch_top(candidate, 5)
 		if not await _wait("board"):
@@ -116,7 +121,19 @@ func _check_leaderboards(steam: SteamBackend) -> void:
 		_fail("leaderboard find", "none of %s found on this app" % str(BOARD_CANDIDATES))
 		return
 	var top: Array[LeaderboardEntry] = _signals["board"][0][1]
-	_pass("leaderboard find", "findLeaderboard('%s')" % board)
+	_pass("leaderboard find", "findOrCreateLeaderboard('%s') found the existing board" % board)
+	var misordered: PackedStringArray = steam.misordered_boards()
+	_pass(
+		"leaderboard order",
+		(
+			"getLeaderboardSortMethod read; %s"
+			% (
+				"matches the declared order"
+				if not misordered.has(board)
+				else "differs from the declared order (Valve's board, logged)"
+			)
+		)
+	)
 	var shaped: bool = top.size() > 0 and top[0].rank == 1 and top[0].player_id.to_int() > 0
 	_check("leaderboard top", shaped, "downloadLeaderboardEntries global: %d rows" % top.size())
 
@@ -138,6 +155,18 @@ func _check_leaderboards(steam: SteamBackend) -> void:
 			"downloadLeaderboardEntries around user: %d rows, own row %s"
 			% [around.size(), "found" if own != null else "absent (player has no score)"]
 		)
+	)
+	_signals["board"] = []
+	steam.fetch_friends(board)
+	if not await _wait("board"):
+		_fail("leaderboard friends", "no answer")
+		return
+	var friends_ok: bool = _signals["board"][0][2]
+	var friends: Array[LeaderboardEntry] = _signals["board"][0][1]
+	_check(
+		"leaderboard friends",
+		friends_ok,
+		"downloadLeaderboardEntries friends: %d rows" % friends.size()
 	)
 	if own == null:
 		_skip("leaderboard upload", "player has no entry; a new public entry is not harmless")

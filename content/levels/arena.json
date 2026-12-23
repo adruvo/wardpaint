@@ -1,7 +1,6 @@
 {
 	"id": "arena",
 	"name_key": "LEVEL_ARENA",
-	"par_seconds": 0,
 	"terrain": {
 		"origin": [-40, -50],
 		"size": [80, 100],

@@ -64,9 +64,9 @@ benchmarks never touch a real Steam account. Only `tools\steam_check.cmd` turns 
 
 `tools\steam_check.cmd` runs the game's own `Platform` autoload headless against the running
 client with app 480 (Spacewar). The adapter code kept here is the template's, which was
-checked on 2026-12-12 with GodotSteam 4.24, Godot 4.7.2 on Windows. Wardpaint itself has not
-been run against Steam yet (no change to the kept calls since; run the check again before the
-first Steam build).
+checked on 2026-12-12 with GodotSteam 4.24, Godot 4.7.2 on Windows. Wardpaint's adapter
+with the milestone 2 calls was run on 2026-12-23 (GodotSteam 4.24, Godot 4.7.2, Windows):
+12 passed, 0 failed, 2 not checkable (upload without an own score, overlay).
 
 | Step | Calls proven (template run) |
 | --- | --- |
@@ -76,6 +76,7 @@ first Steam build).
 | achievement | `setAchievement`, `getAchievement`, `clearAchievement` on `ACH_WIN_ONE_GAME` (cleared again, not stored) |
 | rich presence | `setRichPresence` true, `clearRichPresence` |
 | leaderboards | `findLeaderboard("Feet Traveled")` with `leaderboard_find_result`, `downloadLeaderboardEntries` global and around the user with `leaderboard_scores_downloaded` |
+| leaderboards (2026-12-23) | `findOrCreateLeaderboard("Feet Traveled", 2, 1)` finds the existing board, `getLeaderboardSortMethod` reads its order (descending, as declared), `downloadLeaderboardEntries` with type 2 (friends) answers |
 | shutdown | `storeStats`, `steamShutdown` |
 
 The Spacewar stats are increment only; the check writes the current value back by default,
@@ -86,7 +87,7 @@ and `tools\steam_check.cmd --write-stats` raises them on purpose.
 | Not verified | Why | How to verify later |
 | --- | --- | --- |
 | `uploadLeaderboardScore` and `leaderboard_score_uploaded` | The test account has no Spacewar score, and creating a public entry is not harmless | Wardpaint's own app with a `time_c1_l1` board |
-| Ascending boards (lower time first) | Sort order is set in Steamworks per board | Own app |
+| Ascending boards (lower time first), creating a board | App 480 has fixed boards; creating one there is not harmless | Own app: the first time trial upload creates `time_<level id>` ascending |
 | `activateGameOverlayToStore` | The overlay exists only when Steam starts the game; in development runs the store page opens in the browser | Start the build from the Steam library |
 | Demo app id from Steam | Needs own app ids | Own app and demo app |
 
@@ -101,6 +102,11 @@ proven against Steam.
 - There is no `requestCurrentStats` since SDK 1.61; stats are ready after init.
 - `steamShutdown` is called on exit, also for `get_tree().quit()`.
 - `FakeSteam` answers in `run_callbacks()` like Steam, not inside the request call.
+- `findOrCreateLeaderboard` finds an existing board as it is, whatever order is passed; the
+  order only applies to a board it creates. So the adapter reads the order back with
+  `getLeaderboardSortMethod` and logs a mismatch instead of trusting the call.
+- The Steam overlay shows its own achievement popup; the game shows a toast only offline
+  (`notifies_unlocks()`).
 
 ## GodotSteam calls the adapter makes
 
@@ -110,8 +116,12 @@ For checking against a new GodotSteam release:
 `getSteamID`, `getPersonaName`, `getFriendPersonaName(steam_id)`, `setAchievement(name)`,
 `getAchievement(name) -> {ret, achieved}`, `clearAchievement(name)`, `setStatInt`,
 `getStatInt`, `setStatFloat`, `getStatFloat`, `storeStats`, `findLeaderboard(name)`,
+`findOrCreateLeaderboard(name, sort_method, display_type)` (sort 1 ascending, 2
+descending; display 1 numeric, 3 time in ms; used for boards declared with
+`define_board`), `getLeaderboardSortMethod(handle)` (the order check),
 `uploadLeaderboardScore(score, keep_best, details, handle)`,
-`downloadLeaderboardEntries(start, end, type, handle)`, property `leaderboard_details_max`,
+`downloadLeaderboardEntries(start, end, type, handle)` (type 0 global, 1 around the user,
+2 friends), property `leaderboard_details_max`,
 `isOverlayEnabled`, `activateGameOverlayToStore(app_id, flag)`,
 `setRichPresence(key, value)`, `clearRichPresence`.
 
