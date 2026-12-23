@@ -8,6 +8,8 @@ extends RefCounted
 const MAX_LIVE: int = 200
 const PLAYER_RADIUS: float = 0.35
 const PLAYER_HEIGHT: float = 1.8
+## Height above the player's feet a homing shot turns toward.
+const HOMING_HEIGHT: float = 1.2
 
 var shots: Array[Projectile] = []
 ## Speed of creature projectiles (difficulty); player projectiles never change.
@@ -84,6 +86,8 @@ func _advance(
 	var scale: float = 1.0
 	if shot.thrower == Projectile.Thrower.CREATURE:
 		scale = creature_speed_factor * wards.projectile_factor_at(shot.position)
+		if shot.def.homing_degrees > 0.0:
+			_home(shot, player_position + Vector3.UP * HOMING_HEIGHT, dt * scale)
 	shot.velocity.y -= shot.def.gravity * dt * scale
 	var from: Vector3 = shot.position
 	var to: Vector3 = from + shot.velocity * dt * scale
@@ -127,6 +131,24 @@ func _advance(
 		_touch_wall(shot, wall, events)
 		return
 	shot.position = to
+
+
+## Turns a homing shot toward the target by at most its turn rate, keeping its speed.
+static func _home(shot: Projectile, target: Vector3, dt: float) -> void:
+	var wanted: Vector3 = target - shot.position
+	var speed: float = shot.velocity.length()
+	if wanted.length_squared() < 0.0001 or speed < 0.0001:
+		return
+	var heading: Vector3 = shot.velocity / speed
+	var angle: float = heading.angle_to(wanted.normalized())
+	var most: float = deg_to_rad(shot.def.homing_degrees) * dt
+	if angle <= most:
+		shot.velocity = wanted.normalized() * speed
+		return
+	var axis: Vector3 = heading.cross(wanted.normalized())
+	if axis.length_squared() < 0.000001:
+		return
+	shot.velocity = heading.rotated(axis.normalized(), most) * speed
 
 
 func _touch_wall(shot: Projectile, wall: HitInfo, events: Array[ProjectileEvent]) -> void:

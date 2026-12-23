@@ -14,6 +14,8 @@ const MATTER_SOUND: Dictionary[Matter.Kind, StringName] = {
 	Matter.Kind.SNOW: &"snow",
 	Matter.Kind.ICE: &"snow",
 	Matter.Kind.NONE: &"snow",
+	Matter.Kind.LIGHT: &"light",
+	Matter.Kind.ASH: &"ash",
 }
 
 var loop: GameLoop
@@ -24,6 +26,8 @@ var view_model: ViewModelRig
 var projectiles: ProjectileView
 var trails: ShotTrail
 var hud: Hud
+## What the creatures' own shots look and sound like when they land.
+var creature_shots: CreatureShotFeedback
 
 var _spin: AudioStreamPlayer
 
@@ -76,6 +80,9 @@ func _shot(def: WeaponDef, impacts: Array[HitInfo]) -> void:
 
 func _on_projectile(event: ProjectileEvent) -> void:
 	var shot: Projectile = event.projectile
+	if shot.thrower == Projectile.Thrower.CREATURE:
+		creature_shots.on_event(event)
+		return
 	match event.kind:
 		ProjectileEvent.Kind.LAUNCHED:
 			projectiles.launched(shot, view_model.muzzle_position())

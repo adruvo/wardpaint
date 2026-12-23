@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ProjectileDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/projectile_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"curse_bolt"
+speed = 14.0
+gravity = 6.0
+radius = 0.18
+lifetime = 4.0
+look = &"curse_bolt"
+burst_sound = &"curse_burst"
+patch_seconds = 2.0
+patch_radius = 1.6
+patch_slow = 0.55

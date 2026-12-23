@@ -32,3 +32,9 @@ static func negative() -> Color:
 
 static func pickup() -> Color:
 	return Color("4cc9f0") if color_safe else Color("7ff2d0")
+
+
+## The bludička's cold light: the same spirit mint as pickups, so the colour-safe swap
+## covers both.
+static func wisp() -> Color:
+	return pickup()

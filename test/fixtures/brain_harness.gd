@@ -19,6 +19,8 @@ func _init(seed_value: int = 1) -> void:
 	context.dt = DT
 	context.tokens = AttackTokens.new(3)
 	context.rng = SimRng.new(seed_value)
+	context.ward_field = WardField.new(ContentLibrary.wards())
+	context.projectiles = ProjectileSystem.new()
 
 
 ## A creature facing the player with a started brain; an alerted one knows where the
@@ -48,7 +50,7 @@ func tick(subject: Brain, ticks: int = 1) -> void:
 		subject.creature.step_status(DT)
 		subject.step(context, query, eye())
 		if subject.creature.pack != null:
-			subject.creature.pack.update()
+			subject.creature.pack.update(DT)
 
 
 ## Ticks until the brain is in the state. Returns the ticks it took, or -1 when it never got

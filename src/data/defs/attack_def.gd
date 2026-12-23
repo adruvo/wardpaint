@@ -16,3 +16,11 @@ extends Resource
 ## Longest lunge in metres.
 @export var lunge_distance: float = 0.0
 @export var cooldown_seconds: float = 1.0
+## A ranged attack throws this from launch_height above the feet (the bludička's spark,
+## the striga's curse bolt); null for a grab or a lunge.
+@export var projectile: ProjectileDef
+@export var launch_height: float = 1.5
+
+
+func is_ranged() -> bool:
+	return projectile != null

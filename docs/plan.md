@@ -104,7 +104,9 @@ milestones are only content.
 - [x] Knot and star wards; ward counters (erase, wash, smear) as rules, looks and sounds,
   shown in the proving yard through the ward field (the creatures that use them come with
   the next item). Open: gdd.md ward rule 4, walkers pathing around live wards.
-- [ ] Bludička, striga, mora, vodník, alpha wolf: art, sound, AI, tests.
+- [x] Bludička, striga, alpha wolf: art, sound, AI, tests (set pieces in the proving yard
+  after the wolf pack; as built in gdd.md "Creatures").
+- [ ] Mora, vodník: art, sound, AI, tests.
 - [x] Difficulty levels with spawn masks; changeable at any time; tests (level 1 masked;
   bot runs on all four levels in testing.md).
 - [ ] Time trial: par, ghost, input recordings with determinism test, Steam leaderboards

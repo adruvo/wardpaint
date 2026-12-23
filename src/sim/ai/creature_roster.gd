@@ -1,6 +1,7 @@
 class_name CreatureRoster
 extends RefCounted
-## All creatures of the level with their brains, the attack tokens and the packs.
+## All creatures of the level with their brains, the attack tokens and the packs, and
+## the bludičky's shield over their neighbours.
 
 var defs: Dictionary[StringName, CreatureDef] = {}
 var creatures: Array[CreatureState] = []
@@ -8,6 +9,11 @@ var tokens: AttackTokens = AttackTokens.new(3)
 var rng: SimRng
 ## Multiplier of the damage the player takes (difficulty); 1 on Shepherd.
 var damage_factor: float = 1.0
+## What the brains may touch: the level's wards and things in flight (the session gives
+## its own), and the perches of the level.
+var wards: WardField = WardField.new([])
+var projectiles: ProjectileSystem = ProjectileSystem.new()
+var perches: Array[Vector3] = []
 
 var _brains: Dictionary[int, Brain] = {}
 var _packs: Dictionary[StringName, Pack] = {}
@@ -34,7 +40,10 @@ func spawn(
 	if not defs.has(def_id):
 		push_error("Unknown creature %s" % def_id)
 		return null
-	var creature: CreatureState = CreatureState.new(defs[def_id], _next_id, where)
+	var def: CreatureDef = defs[def_id]
+	if def.flies():
+		where += Vector3.UP * (def.hover_min + def.hover_max) * 0.5
+	var creature: CreatureState = CreatureState.new(def, _next_id, where)
 	_next_id += 1
 	creature.spawn_id = spawn_id
 	creature.facing = Vector3(facing.x, 0.0, facing.z).normalized()
@@ -79,14 +88,20 @@ func step(
 	_context.player_position = player_position
 	_context.player_alive = alive
 	_context.events = []
+	_context.ward_events = []
+	_context.projectile_events = []
 	_context.player_damage = 0.0
+	_context.ward_field = wards
+	_context.projectiles = projectiles
+	_context.perches = perches
+	_shield()
 	for creature: CreatureState in creatures:
 		if creature.fled:
 			continue
 		_context.events.append_array(creature.step_status(dt))
 		_brains[creature.id].step(_context, query, player_eye)
 	for pack: Pack in _packs.values():
-		pack.update()
+		pack.update(dt)
 	_context.player_damage *= damage_factor
 	return _context
 
@@ -128,6 +143,21 @@ func clear() -> void:
 	_brains.clear()
 	_packs.clear()
 	tokens.clear()
+
+
+## Every creature within a living shield giver's radius (not the giver itself) takes only
+## the giver's share of damage this tick.
+func _shield() -> void:
+	for creature: CreatureState in creatures:
+		creature.shield = 1.0
+	for giver: CreatureState in creatures:
+		if giver.def.shield_radius <= 0.0 or not giver.is_alive() or giver.fled:
+			continue
+		for creature: CreatureState in creatures:
+			if creature == giver or not creature.is_alive():
+				continue
+			if creature.position.distance_to(giver.position) <= giver.def.shield_radius:
+				creature.shield = minf(creature.shield, giver.def.shield_factor)
 
 
 func _pack(pack_key: StringName, def: CreatureDef) -> Pack:

@@ -6,6 +6,12 @@ extends Node
 ## flight are CombatFeedback's. No rules of its own.
 
 const STEP_DISTANCE: float = 2.1
+## Seconds between a creature's idle sounds, and the states it makes them in.
+const IDLE_MIN: float = 4.0
+const IDLE_MAX: float = 9.0
+const IDLE_STATES: Array[StringName] = [
+	&"idle", &"alert", &"approach", &"circle", &"hover", &"keep_distance"
+]
 
 var loop: GameLoop
 var flow: LevelFlow
@@ -20,6 +26,7 @@ var _walked: float = 0.0
 var _last_position: Vector3 = Vector3.ZERO
 var _burn_loops: Dictionary[int, AudioStreamPlayer3D] = {}
 var _last_hit_pause: int = -100000
+var _next_idle: Dictionary[int, float] = {}
 
 
 func bind(game_loop: GameLoop, level_flow: LevelFlow) -> void:
@@ -45,6 +52,7 @@ func bind(game_loop: GameLoop, level_flow: LevelFlow) -> void:
 func _physics_process(_delta: float) -> void:
 	if loop == null or loop.player == null:
 		return
+	_idle_voices(_delta)
 	var motor: PlayerMotor = loop.player.motor
 	if motor.jumped:
 		cues.own(&"jump", -4.0)
@@ -62,6 +70,21 @@ func _physics_process(_delta: float) -> void:
 			_walked = 0.0
 			cues.own(&"step_wood" if _on_wood() else &"step_snow", -8.0, 0.08)
 	_last_position = here
+
+
+## Now and then every living creature that has an idle sound makes it, while it is not
+## attacking, so creatures are heard before they are seen (docs/gdd.md, "Audio").
+func _idle_voices(dt: float) -> void:
+	for body: CreatureBody in loop.bodies():
+		var sound: StringName = body.state.def.idle_sound
+		if sound == &"" or not body.state.is_alive():
+			continue
+		var left: float = _next_idle.get(body.creature_id, randf_range(0.5, IDLE_MAX)) - dt
+		if left <= 0.0:
+			left = randf_range(IDLE_MIN, IDLE_MAX)
+			if IDLE_STATES.has(body.brain.state_name):
+				cues.at(sound, body.global_position + Vector3.UP * body.state.def.core_height, -3.0)
+		_next_idle[body.creature_id] = left
 
 
 func _on_ward(event: WardEvent) -> void:
@@ -126,7 +149,7 @@ func _on_creature(event: CreatureEvent) -> void:
 		CreatureEvent.Kind.ALERTED:
 			cues.at(StringName("%s_alert" % prefix), at)
 		CreatureEvent.Kind.HOWL:
-			cues.at(&"wolf_howl", at, 2.0, 0.02)
+			cues.at(StringName("%s_howl" % prefix), at, 2.0, 0.02)
 		CreatureEvent.Kind.WINDUP:
 			cues.at(StringName("%s_windup" % prefix), at, 2.0)
 			body.view.set_warm_eyes(true)
@@ -141,14 +164,13 @@ func _on_creature(event: CreatureEvent) -> void:
 			body.view.start_death()
 			var core: Vector3 = body.state.core()
 			var spray: Vector3 = ImpactEffects.toward_eye(core, rig.camera.global_position)
-			if body.state.def.matter == Matter.Kind.STRAW:
-				effects.play(ParticleKit.Kind.STRAW_DEATH, core, spray)
-				effects.play(ParticleKit.Kind.STRAW_SMOKE, core, spray)
-				effects.play(ParticleKit.Kind.EMBERS, core, spray)
-			else:
-				effects.play(ParticleKit.Kind.FUR_DEATH, core, spray)
-				effects.play(ParticleKit.Kind.FUR_TUFT, core, spray)
+			for kind: ParticleKit.Kind in ImpactEffects.death_kinds(body.state.def.matter):
+				effects.play(kind, core, spray)
 			hud.kill_marker()
+		CreatureEvent.Kind.LEAPT:
+			cues.at(StringName("%s_leap" % prefix), at)
+		CreatureEvent.Kind.PINNED:
+			cues.at(StringName("%s_hit" % prefix), at, 2.0)
 
 
 func _on_hurt(amount: float, from: Vector3) -> void:

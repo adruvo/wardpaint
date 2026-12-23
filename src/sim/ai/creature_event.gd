@@ -2,7 +2,9 @@ class_name CreatureEvent
 extends RefCounted
 ## Something a creature did or suffered this tick, for the view, sounds and captions.
 
-enum Kind { ALERTED, HOWL, WINDUP, ATTACK, HIT_PLAYER, HURT, STAGGERED, IGNITED, DIED, FLED }
+enum Kind {
+	ALERTED, HOWL, WINDUP, ATTACK, HIT_PLAYER, HURT, STAGGERED, IGNITED, DIED, FLED, LEAPT, PINNED
+}
 
 var kind: Kind = Kind.HURT
 var creature_id: int = -1

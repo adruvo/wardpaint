@@ -1,8 +1,8 @@
 class_name ProjectileDef
 extends Resource
 ## Something thrown or shot that flies through the world for a while: the nail crank's
-## nails, the salt pots, later the creatures' sparks and curse bolts (docs/architecture.md,
-## "Projectiles"). The damage comes from whoever launched it.
+## nails, the salt pots, the bludička's sparks and the striga's curse bolts
+## (docs/architecture.md, "Projectiles"). The damage comes from whoever launched it.
 
 @export var id: StringName = &""
 ## Launch speed in metres per second and gravity in metres per second squared.
@@ -26,6 +26,16 @@ extends Resource
 @export var look: StringName = &""
 @export var bounce_sound: StringName = &""
 @export var burst_sound: StringName = &""
+
+## A nail pins a creature that can be pinned to the wall behind it.
+@export var pins: bool = false
+## Degrees per second a creature's shot turns toward the player (the spark homes).
+@export var homing_degrees: float = 0.0
+## Where a creature's shot lands it leaves a patch that slows the player to patch_slow of
+## their speed for patch_seconds within patch_radius (the curse bolt).
+@export var patch_seconds: float = 0.0
+@export var patch_radius: float = 0.0
+@export var patch_slow: float = 1.0
 
 
 func splashes() -> bool:

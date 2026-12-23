@@ -234,6 +234,32 @@ architecture.md); every attack has a wind-up of at least 0.4 s with a sound and 
 every projectile is slower than the player (curse bolt 14 m/s, spark 9 m/s); creatures
 never spawn in the player's view within 8 m.
 
+### Bludička, striga and alpha wolf, as built
+
+All numbers live in `content/creatures/` and `content/projectiles/`; the proving yard
+(`content/levels/arena.json`) has a set piece for each after the wolf pack.
+
+- Bludička: hovers 1 to 4 m above the player's feet and 7 to 13 m away, drifting round
+  them and rising and sinking over 3.4 s. A player closer than 6 m makes it back off at
+  7 m/s, and it does not shoot then. Sparks fly at 9 m/s and turn up to 70° per second
+  toward the player's chest, so a side step at full run beats the first pass. Creatures
+  within 6 m of a living wisp take half damage (a cold rim on their outline shows it).
+  A nail pins it for 2.5 s to a wall up to 3 m behind it. Floor wards never touch it;
+  wall and door wards touch it when its body is level with the ward.
+- Striga: keeps 15 to 25 m away. Where the level has perches (roof ridges, wall tops,
+  woodpiles: `perches` in the layout) she leaps at 12 m/s to the nearest one in that band
+  after 1.2 s, and clings there while the player stays within 3 m of the band; without
+  perches she walks. Erasing comes first: the nearest acting ward within 10 m is gone after
+  2 s, a hit breaks it off, the wash recedes, and she waits 2 s before trying again. Curse
+  bolts fly on the low arc at 14 m/s (gravity 6) and leave a 1.6 m patch for 2 s where they
+  land, or under the player's feet on a hit; the player keeps 55 % of their speed there and
+  patches never stack.
+- Alpha wolf: leads the pack he spawns with. While he lives the pack never breaks, a second
+  wolf joins a lunge after 0.25 s (two at once, still within the three attack tokens), and
+  he gives the only alert howl. He howls the pack back when a member is more than 18 m from
+  the player or has fallen, at most every 7 s; members that hear it know where the player
+  is. His breath steams.
+
 ## Levels
 
 Ten levels in three chapters, plus three boss arenas. Each level introduces at most one

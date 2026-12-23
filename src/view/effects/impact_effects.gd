@@ -12,6 +12,9 @@ const BIG: Array[ParticleKit.Kind] = [
 	ParticleKit.Kind.MUZZLE_SMOKE,
 	ParticleKit.Kind.SALT_BURST,
 	ParticleKit.Kind.SALT_CLOUD,
+	ParticleKit.Kind.MOTE_DEATH,
+	ParticleKit.Kind.ASH_DEATH,
+	ParticleKit.Kind.CLOTH_SCRAPS,
 ]
 
 var _pools: Dictionary[ParticleKit.Kind, Array] = {}
@@ -63,4 +66,24 @@ static func kind_for(matter: Matter.Kind) -> ParticleKit.Kind:
 			return ParticleKit.Kind.STRAW_BURST
 		Matter.Kind.FUR:
 			return ParticleKit.Kind.FUR_TUFT
+		Matter.Kind.LIGHT:
+			return ParticleKit.Kind.MOTE_BURST
+		Matter.Kind.ASH:
+			return ParticleKit.Kind.ASH_BURST
 	return ParticleKit.Kind.SNOW_PUFF
+
+
+## The bursts that carry a creature's death, by what it is made of (art bible: straw
+## bursts and burns, a wolf falls into smoke and fur, a wisp shatters into motes, a striga
+## collapses into ash and cloth).
+static func death_kinds(matter: Matter.Kind) -> Array[ParticleKit.Kind]:
+	match matter:
+		Matter.Kind.STRAW:
+			return [
+				ParticleKit.Kind.STRAW_DEATH, ParticleKit.Kind.STRAW_SMOKE, ParticleKit.Kind.EMBERS
+			]
+		Matter.Kind.LIGHT:
+			return [ParticleKit.Kind.MOTE_DEATH, ParticleKit.Kind.SPARK_BURST]
+		Matter.Kind.ASH:
+			return [ParticleKit.Kind.ASH_DEATH, ParticleKit.Kind.CLOTH_SCRAPS]
+	return [ParticleKit.Kind.FUR_DEATH, ParticleKit.Kind.FUR_TUFT]

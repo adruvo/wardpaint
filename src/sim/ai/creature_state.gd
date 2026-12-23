@@ -29,6 +29,14 @@ var hit_left: float = 0.0
 var push: Vector3 = Vector3.ZERO
 ## Share of its speed it may use this tick: below 1 inside a knot ward (set by WardEffects).
 var slow: float = 1.0
+## Share of damage it takes this tick: below 1 inside a bludička's shield (set by the
+## roster).
+var shield: float = 1.0
+## Seconds it stays nailed to a wall, and where.
+var pinned_left: float = 0.0
+var pin_point: Vector3 = Vector3.ZERO
+## True while it clings to a perch (a striga on a roof ridge): no gravity, no walking.
+var perched: bool = false
 
 var _pack: WeakRef = null
 
@@ -68,6 +76,7 @@ func take_hit(amount: float, direction: Vector3, knockback: float) -> Array[Crea
 	var events: Array[CreatureEvent] = []
 	if not is_alive() or amount <= 0.0:
 		return events
+	amount *= shield
 	health = maxf(health - amount, 0.0)
 	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 	push += flat * knockback
@@ -85,6 +94,18 @@ func take_hit(amount: float, direction: Vector3, knockback: float) -> Array[Crea
 	return events
 
 
+func is_pinned() -> bool:
+	return pinned_left > 0.0 and is_alive()
+
+
+## Nails the creature to a wall point for the seconds.
+func pin(point: Vector3, seconds: float) -> void:
+	if not is_alive():
+		return
+	pin_point = point
+	pinned_left = maxf(pinned_left, seconds)
+
+
 ## Sets the creature on fire. Returns true when it was not burning before.
 func ignite(seconds: float, damage_per_second: float) -> bool:
 	if not is_alive():
@@ -100,6 +121,7 @@ func step_status(dt: float) -> Array[CreatureEvent]:
 	var events: Array[CreatureEvent] = []
 	stagger_left = maxf(stagger_left - dt, 0.0)
 	hit_left = maxf(hit_left - dt, 0.0)
+	pinned_left = maxf(pinned_left - dt, 0.0)
 	if burn_left <= 0.0 or not is_alive():
 		return events
 	var burn_time: float = minf(dt, burn_left)

@@ -17,12 +17,31 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 
 | name | seconds | loop | what it is |
 |---|---|---|---|
+| alpha_alert | 0.60 | no | Deep chesty bark of the alpha wolf, lower than a wolf's |
+| alpha_attack | 0.45 | no | Heavy lunge: claws in snow and a crushing snap |
+| alpha_death | 1.80 | no | Long falling groan, the body drops into snow, breath fades |
+| alpha_hit_1 | 0.50 | no | Short angry grunt, no yelp |
+| alpha_hit_2 | 0.50 | no | Grunt variant with a snarl |
+| alpha_howl | 2.80 | no | Low commanding howl that calls the pack back |
+| alpha_idle_1 | 1.80 | no | Deep rumbling growl with a frosty breath |
+| alpha_idle_2 | 1.80 | no | Growl variant |
+| alpha_windup | 0.55 | no | Rising snarl, loudest alpha sound |
+| axe_hit_ash | 0.40 | no | Axe into a striga: dry crack and a puff of ash |
 | axe_hit_fur | 0.40 | no | Axe into a wolf: meaty thud and fur |
+| axe_hit_light | 0.40 | no | Axe through a bludička: glassy shatter and a chime |
 | axe_hit_snow | 0.40 | no | Axe into snow: soft thump and spray |
 | axe_hit_straw | 0.45 | no | Axe into a bubák: thud and straw crunch |
 | axe_hit_wood | 0.50 | no | Axe chop into wood: knock, blade ring, splinters |
 | axe_swing_1 | 0.30 | no | Valaška whoosh, lower |
 | axe_swing_2 | 0.30 | no | Valaška whoosh, higher |
+| bludicka_alert | 0.60 | no | Bright two-note chime when a wisp notices you |
+| bludicka_attack | 0.40 | no | Soft pop as a spark leaves the wisp |
+| bludicka_death | 1.20 | no | The light shatters into tinkling motes that fade |
+| bludicka_hit_1 | 0.40 | no | Glassy ring with a wobble |
+| bludicka_hit_2 | 0.40 | no | Ring variant |
+| bludicka_idle_1 | 1.50 | no | Faint cold hum with a slow shimmer |
+| bludicka_idle_2 | 1.50 | no | Hum variant |
+| bludicka_windup | 0.55 | no | Rising shimmer as the wisp gathers its light |
 | bubak_alert | 1.00 | no | Straw jolt, sucked-in breath that stops dead, hiss |
 | bubak_attack | 0.35 | no | Grab swish and straw |
 | bubak_death | 1.50 | no | Straw burst, collapse, catching fire |
@@ -37,14 +56,19 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | crank_empty | 0.35 | no | Crank turned dry: ratchet clacks, no nails (stereo) |
 | crank_spin | 1.00 | yes | Nail crank drum turning: gear teeth 32 times a second over a low wooden rumble (stereo) |
 | creature_ignite | 0.80 | no | Whoosh as a creature catches fire |
+| curse_burst | 0.80 | no | Curse bolt landing: hollow thump and a sour hiss |
 | dog_bark_far | 1.00 | no | Two barks of a dog far down the valley |
 | door_creak | 1.50 | no | Wooden door creaking open |
 | door_locked | 0.80 | no | Locked door rattled twice |
 | fire | 4.00 | yes | Hearth crackle in a room |
 | gate_open | 2.00 | no | Latch, long creak, snow drag, gate hits the post |
 | ice_creak | 1.50 | no | Groaning ice with a falling ping |
+| impact_ash_1 | 0.30 | no | Shot into a striga: dull thud and dry rustle |
+| impact_ash_2 | 0.30 | no | Ash impact variant |
 | impact_fur_1 | 0.40 | no | Shotgun pellets into a wolf: thick wet thuds |
 | impact_fur_2 | 0.40 | no | Shotgun pellets into a wolf: thick wet thuds |
+| impact_light_1 | 0.30 | no | Shot into a wisp: bright glassy tick |
+| impact_light_2 | 0.30 | no | Light impact variant |
 | impact_snow_1 | 0.35 | no | Shotgun pellets into snow: puffs and spray |
 | impact_snow_2 | 0.35 | no | Shotgun pellets into snow: puffs and spray |
 | impact_straw_1 | 0.40 | no | Shotgun pellets into a bubák: thick thump and straw |
@@ -94,12 +118,22 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | sling_empty | 0.30 | no | Sling swung with no pot: leather whoosh only (stereo) |
 | sling_load | 0.40 | no | Salt pot taken from the bag into the pouch: cloth and a clay knock (stereo) |
 | sling_throw | 0.45 | no | Sling throw: rising whoosh and the snap of the cord (stereo) |
+| spark_burst | 0.40 | no | Spark hitting something: short crackle and a chime |
 | step_snow_1 | 0.36 | no | Footstep in cold crunchy snow |
 | step_snow_2 | 0.36 | no | Footstep in cold crunchy snow |
 | step_snow_3 | 0.36 | no | Footstep in cold crunchy snow |
 | step_snow_4 | 0.36 | no | Footstep in cold crunchy snow |
 | step_wood_1 | 0.40 | no | Footstep on floorboards |
 | step_wood_2 | 0.40 | no | Footstep on floorboards |
+| striga_alert | 0.60 | no | Sharp hiss through teeth |
+| striga_attack | 0.40 | no | Throw: cloth swish and a spat word |
+| striga_death | 1.40 | no | Choked wail, cloth collapsing, ash settling |
+| striga_hit_1 | 0.42 | no | Rasping cry |
+| striga_hit_2 | 0.42 | no | Cry variant |
+| striga_idle_1 | 1.60 | no | Low muttering, words you cannot make out |
+| striga_idle_2 | 1.60 | no | Muttering variant |
+| striga_leap | 0.50 | no | Skirts snapping in the air and a soft landing |
+| striga_windup | 0.60 | no | Rising chant, loudest striga sound |
 | ui_back | 0.22 | no | Two wood block knocks, falling |
 | ui_click | 0.15 | no | Hollow wood block |
 | ui_confirm | 0.60 | no | Wood block and small bell |

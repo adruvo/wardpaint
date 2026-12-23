@@ -171,9 +171,10 @@ func _arena() -> void:
 	_bursts["shot_revolver"] = 1
 	_bursts["shot_sling"] = 1
 	var pilot: BotPilot = _watch(runner)
-	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 300.0:
+	_watch_set_pieces(runner)
+	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 480.0:
 		await get_tree().process_frame
-		if runner.session.director.is_finished(&"pack"):
+		if runner.session.director.is_finished(&"alpha"):
 			break
 	pilot.stop()
 	print(pilot.report.text())
@@ -230,6 +231,27 @@ func _watch(runner: LevelRunner) -> BotPilot:
 		func(_amount: float, _from: Vector3) -> void: _burst("hurt", 12)
 	)
 	return pilot
+
+
+## The set pieces of the bludička, the striga and the alpha wolf: a sequence when each
+## first notices the player, when the striga leaps and when a nail pins a wisp.
+func _watch_set_pieces(runner: LevelRunner) -> void:
+	for kind: String in ["meet_bludicka", "meet_striga", "meet_alpha_wolf", "leapt", "pinned"]:
+		_bursts[kind] = 1
+	runner.loop.creature_happened.connect(
+		func(event: CreatureEvent) -> void: _set_piece_burst(runner, event)
+	)
+
+
+func _set_piece_burst(runner: LevelRunner, event: CreatureEvent) -> void:
+	if event.kind == CreatureEvent.Kind.LEAPT:
+		_burst("leapt", 24)
+	elif event.kind == CreatureEvent.Kind.PINNED:
+		_burst("pinned", 20)
+	elif event.kind in [CreatureEvent.Kind.ALERTED, CreatureEvent.Kind.HOWL]:
+		var creature: CreatureState = runner.session.roster.by_id(event.creature_id)
+		if creature != null:
+			_burst("meet_%s" % creature.def.id, 30)
 
 
 func _level_runner() -> LevelRunner:

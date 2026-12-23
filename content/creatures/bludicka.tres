@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/creature_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/data/defs/attack_def.gd" id="2"]
+[ext_resource type="Resource" path="res://content/projectiles/spark.tres" id="3"]
+
+[sub_resource type="Resource" id="spark"]
+script = ExtResource("2")
+id = &"spark"
+start_range = 18.0
+hit_range = 0.0
+windup_seconds = 0.5
+active_seconds = 0.1
+recovery_seconds = 0.6
+damage = 8.0
+cooldown_seconds = 1.6
+projectile = ExtResource("3")
+launch_height = 0.15
+
+[resource]
+script = ExtResource("1")
+id = &"bludicka"
+name_key = "CREATURE_BLUDICKA"
+brain = 2
+size_class = 0
+health = 20.0
+walk_speed = 4.0
+run_speed = 7.0
+turn_speed_degrees = 540.0
+radius = 0.18
+height = 0.3
+core_height = 0.15
+sight_range = 35.0
+view_cone_degrees = 360.0
+hearing_range = 30.0
+attacks = Array[ExtResource("2")]([SubResource("spark")])
+stagger_threshold = 30.0
+stagger_seconds = 0.7
+hit_react_seconds = 0.25
+matter = 16
+scene = "res://assets/models/creatures/bludicka.glb"
+sound_prefix = &"bludicka"
+movement = 1
+hover_min = 1.0
+hover_max = 4.0
+keep_min = 7.0
+keep_max = 13.0
+shy_distance = 6.0
+shield_radius = 6.0
+shield_factor = 0.5
+pin_reach = 3.0
+pin_seconds = 2.5
+light_energy = 1.2
+light_range = 5.0
+idle_sound = &"bludicka_idle"

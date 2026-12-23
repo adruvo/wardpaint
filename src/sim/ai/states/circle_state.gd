@@ -2,6 +2,11 @@ class_name CircleState
 extends BrainState
 ## Pack hunters orbit the player at the circle radius, then one at a time asks the pack
 ## and the attack tokens for a lunge (docs/gdd.md: "circle at 10 m, then one lunges").
+## While a leader lives, a second wolf joins a lunge at once (lunges in pairs), and the
+## leader stops to howl the strays back.
+
+## A wolf joins its partner's lunge after this beat, so the pair reads as two.
+const PAIR_DELAY: float = 0.25
 
 var _wait: float = 2.0
 var _direction: float = 1.0
@@ -32,7 +37,11 @@ func step(context: BrainContext) -> StringName:
 	intent().look_at_point(context.player_position)
 	if not brain.perception.remembers(def.memory_seconds):
 		return &"idle"
-	if time >= _wait and brain.perception.sees and context.player_alive:
+	var pack: Pack = creature().pack
+	if pack != null and pack.leader == creature() and pack.wants_call(context.player_position):
+		return &"call"
+	var ready: bool = time >= _wait or (pack != null and pack.pair_open() and time >= PAIR_DELAY)
+	if ready and brain.perception.sees and context.player_alive:
 		if _may_lunge(context):
 			return &"windup"
 	return &""

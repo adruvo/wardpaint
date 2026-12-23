@@ -2,7 +2,8 @@ class_name ProjectileRules
 extends RefCounted
 ## What a projectile's touch does to creatures: a direct hit with the weapon's weak point
 ## multiplier, or a burst whose splash falls off to the edge, is stopped by walls and pushes
-## light creatures outward (docs/gdd.md, "Weapons").
+## light creatures outward (docs/gdd.md, "Weapons"). A nail that hits a creature that can
+## be pinned (the bludička) nails it to the wall behind it, when one is close enough.
 
 ## Splash is measured from a little above the burst, so a pot on the snow still sees a
 ## creature standing next to it.
@@ -18,7 +19,7 @@ static func apply(
 		return []
 	match event.kind:
 		ProjectileEvent.Kind.HIT_CREATURE:
-			return _direct(event, roster, player_eye)
+			return _direct(event, roster, query, player_eye)
 		ProjectileEvent.Kind.BURST:
 			return splash(event.point, shot, roster, query, player_eye)
 	return []
@@ -66,7 +67,7 @@ static func distance_to_body(point: Vector3, creature: CreatureState) -> float:
 
 
 static func _direct(
-	event: ProjectileEvent, roster: CreatureRoster, player_eye: Vector3
+	event: ProjectileEvent, roster: CreatureRoster, query: WorldQuery, player_eye: Vector3
 ) -> Array[CreatureEvent]:
 	var shot: Projectile = event.projectile
 	var creature: CreatureState = roster.by_id(event.creature_id)
@@ -80,4 +81,24 @@ static func _direct(
 		hit.weak_point = creature.is_weak_point(event.point)
 		amount = DamageModel.damage_of(shot.weapon, shot.damage, hit)
 		knockback = DamageModel.knockback_of(shot.weapon, amount, creature.def)
-	return roster.hit(creature.id, amount, shot.velocity.normalized(), knockback, player_eye)
+	var events: Array[CreatureEvent] = roster.hit(
+		creature.id, amount, shot.velocity.normalized(), knockback, player_eye
+	)
+	if shot.def.pins and pin(creature, event.point, shot.velocity.normalized(), query):
+		events.append(CreatureEvent.make(CreatureEvent.Kind.PINNED, creature.id))
+	return events
+
+
+## Nails a living creature that can be pinned to the first wall behind it along the
+## nail's flight within its pin reach. Returns true when it was pinned.
+static func pin(
+	creature: CreatureState, point: Vector3, direction: Vector3, query: WorldQuery
+) -> bool:
+	var def: CreatureDef = creature.def
+	if def.pin_reach <= 0.0 or not creature.is_alive():
+		return false
+	var wall: HitInfo = query.ray(point, point + direction * def.pin_reach, WorldQuery.WORLD_MASK)
+	if wall == null:
+		return false
+	creature.pin(wall.point - direction * def.radius, def.pin_seconds)
+	return true

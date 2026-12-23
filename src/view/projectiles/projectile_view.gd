@@ -1,7 +1,8 @@
 class_name ProjectileView
 extends Node3D
 ## Draws what is in flight from ProjectileSystem every frame: a nail is a short dark iron
-## streak with a hot glint, a salt pot the clay pot model tumbling end over end. The rules
+## streak with a hot glint, a salt pot the clay pot model tumbling end over end, the
+## creatures' sparks and curse bolts their own glowing shapes (CreatureShotLooks). The rules
 ## launch from the eye; the drawing starts at the muzzle and closes onto the true path over
 ## the first tenth of a second, so shots leave the gun and still land where aimed.
 
@@ -69,6 +70,10 @@ func _process(delta: float) -> void:
 
 
 func _make(shot: Projectile) -> Node3D:
+	if shot.thrower == Projectile.Thrower.CREATURE:
+		var thrown: Node3D = CreatureShotLooks.make(shot.def.look)
+		add_child(thrown)
+		return thrown
 	if shot.def.look == &"salt_pot" and _pot_scene != null:
 		var pot: Node3D = _pot_scene.instantiate()
 		add_child(pot)
@@ -85,11 +90,14 @@ func _place(node: Node3D, shot: Projectile, at: Vector3, delta: float) -> void:
 	if heading.length_squared() < 0.5:
 		node.global_position = at
 		return
+	var up: Vector3 = Vector3.UP if absf(heading.y) < 0.95 else Vector3.RIGHT
+	if shot.thrower == Projectile.Thrower.CREATURE:
+		node.global_transform = Transform3D(Basis.looking_at(heading, up), at)
+		return
 	if shot.def.look == &"salt_pot":
 		node.global_position = at
 		node.rotate(heading.cross(Vector3.UP).normalized(), -POT_SPIN * delta)
 		return
-	var up: Vector3 = Vector3.UP if absf(heading.y) < 0.95 else Vector3.RIGHT
 	node.global_transform = Transform3D(
 		Basis.looking_at(heading, up), at - heading * NAIL_LENGTH * 0.5
 	)

@@ -2,8 +2,12 @@ class_name CreatureDef
 extends Resource
 ## One creature type (docs/gdd.md, "Creatures"). The brain kind picks the reusable states.
 
-enum BrainKind { WALKER, PACK_HUNTER }
+## WALKER approaches and grabs, PACK_HUNTER circles and lunges, FLYER hovers and shoots
+## from the air (the bludička), SKIRMISHER keeps its distance and shoots (the striga).
+enum BrainKind { WALKER, PACK_HUNTER, FLYER, SKIRMISHER }
 enum SizeClass { LIGHT, MEDIUM, HEAVY, BOSS }
+## WALK uses the navigation mesh and gravity; FLY moves straight through the air.
+enum Movement { WALK, FLY }
 
 @export var id: StringName = &""
 @export var name_key: String = ""
@@ -48,7 +52,47 @@ enum SizeClass { LIGHT, MEDIUM, HEAVY, BOSS }
 @export var matter: Matter.Kind = Matter.Kind.STRAW
 @export var scene: String = ""
 @export var sound_prefix: StringName = &""
+@export var movement: Movement = Movement.WALK
+## Flyers: the band of heights above the player's feet they hover in.
+@export var hover_min: float = 1.0
+@export var hover_max: float = 4.0
+## Flyers and skirmishers: the band of distances from the player they hold.
+@export var keep_min: float = 0.0
+@export var keep_max: float = 0.0
+## A player closer than this makes the creature drift away (0: never).
+@export var shy_distance: float = 0.0
+## Skirmishers that use the level's perches (roof ridges, wall tops) leap between them at
+## this speed (0: they walk).
+@export var leap_speed: float = 0.0
+## Creatures within the radius take this share of damage (the bludička's shield glow).
+@export var shield_radius: float = 0.0
+@export var shield_factor: float = 1.0
+## A nail that hits it pins it to a wall behind it within the reach, for the seconds.
+@export var pin_reach: float = 0.0
+@export var pin_seconds: float = 0.0
+## Erases the nearest ward within the reach over the seconds (the striga); after a hit
+## breaks it off she waits the cooldown before she tries again.
+@export var erase_reach: float = 0.0
+@export var erase_seconds: float = 2.0
+@export var erase_cooldown: float = 2.0
+## Pack leader (the alpha): while he lives the pack does not flee and two may lunge at
+## once; he howls the pack back when one strays beyond the distance or falls, at most
+## once per cooldown.
+@export var leads_pack: bool = false
+@export var call_distance: float = 18.0
+@export var call_cooldown: float = 8.0
+## A light the creature carries (the bludička): energy and range, 0 for none.
+@export var light_energy: float = 0.0
+@export var light_range: float = 0.0
+## Breath fog at the head in the cold.
+@export var breath_fog: bool = false
+## The sound it makes now and then while it lives, heard before it is seen (empty: none).
+@export var idle_sound: StringName = &""
 
 
 func first_attack() -> AttackDef:
 	return attacks[0] if not attacks.is_empty() else null
+
+
+func flies() -> bool:
+	return movement == Movement.FLY

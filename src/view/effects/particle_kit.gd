@@ -21,6 +21,14 @@ enum Kind {
 	SALT_CLOUD,
 	BIND_WISPS,
 	STAR_PUSH,
+	MOTE_BURST,
+	MOTE_DEATH,
+	SPARK_BURST,
+	ASH_BURST,
+	ASH_DEATH,
+	CLOTH_SCRAPS,
+	CURSE_BURST,
+	BREATH,
 }
 
 ## How a burst is shaded: lit by the scene, tinted (unshaded, so backlit straw stays
@@ -42,6 +50,13 @@ const BURSTS: Array[Kind] = [
 	Kind.SALT_CLOUD,
 	Kind.BIND_WISPS,
 	Kind.STAR_PUSH,
+	Kind.MOTE_BURST,
+	Kind.MOTE_DEATH,
+	Kind.SPARK_BURST,
+	Kind.ASH_BURST,
+	Kind.ASH_DEATH,
+	Kind.CLOTH_SCRAPS,
+	Kind.CURSE_BURST,
 ]
 
 const FX: String = "res://assets/textures/fx/"
@@ -57,6 +72,10 @@ const SMOKE: Color = Color(0.32, 0.33, 0.38, 0.55)
 const FIRE_CORE: Color = Color("ffe08a")
 const EMBER: Color = Color("e2582c")
 const SALT: Color = Color("eeece6")
+## The striga's ash and the violet of her curse (art bible palette, "Striga curse").
+const ASH: Color = Color(0.3, 0.29, 0.3, 0.8)
+const CLOTH: Color = Color("2a3050")
+const CURSE: Color = Color("9d7bd8")
 ## Ward glows (content/wards): the knot's cold blue, the star's white.
 const KNOT_GLOW: Color = Color(0.56, 0.78, 1.0)
 const STAR_GLOW: Color = Color(1.0, 0.95, 0.84)
@@ -122,6 +141,45 @@ static func make(kind: Kind) -> GPUParticles3D:
 			push.radial_velocity_min = 5.0
 			push.radial_velocity_max = 6.5
 			return ring
+		Kind.MOTE_BURST:
+			return _glow_burst(14, 0.5, Palette.wisp(), 0.05, 3.0, -0.6, -0.5)
+		Kind.MOTE_DEATH:
+			# The light shatters: motes fly from the whole ball and drift up as they fade.
+			var motes: GPUParticles3D = _glow_burst(70, 1.3, Palette.wisp(), 0.06, 3.2, -1.0, -0.7)
+			var scatter: ParticleProcessMaterial = motes.process_material
+			scatter.spread = 180.0
+			scatter.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			scatter.emission_sphere_radius = 0.15
+			return motes
+		Kind.SPARK_BURST:
+			return _glow_burst(18, 0.4, Palette.wisp(), 0.04, 4.0, 2.0, -0.6)
+		Kind.ASH_BURST:
+			return _burst(14, 0.9, "smoke.png", ASH, 0.18, 1.6, -0.4, 0.8)
+		Kind.ASH_DEATH:
+			# She collapses into ash: a grey column that sinks and spreads.
+			var ash: GPUParticles3D = _burst(36, 1.8, "smoke.png", ASH, 0.7, 1.2, 0.3, 1.0)
+			var column: ParticleProcessMaterial = ash.process_material
+			column.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			column.emission_box_extents = Vector3(0.3, 0.9, 0.3)
+			return ash
+		Kind.CLOTH_SCRAPS:
+			var cloth: GPUParticles3D = _burst(22, 1.6, "splinter.png", CLOTH, 0.16, 2.2, 3.0, 0.2)
+			var fall: ParticleProcessMaterial = cloth.process_material
+			fall.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			fall.emission_box_extents = Vector3(0.3, 0.8, 0.3)
+			fall.damping_min = 3.0
+			fall.damping_max = 5.0
+			return cloth
+		Kind.CURSE_BURST:
+			return _glow_burst(26, 1.0, CURSE, 0.08, 1.6, -1.4, 0.4)
+		Kind.BREATH:
+			var breath: GPUParticles3D = _burst(
+				6, 1.4, "smoke.png", Color(0.8, 0.86, 0.95, 0.3), 0.2, 0.7, -0.15, 1.6
+			)
+			breath.one_shot = false
+			breath.explosiveness = 0.85
+			breath.emitting = true
+			return breath
 	return _burst(1, 0.1, "soft_dot.png", Color.WHITE, 0.1, 0.0, 0.0, 0.0)
 
 

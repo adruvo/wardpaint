@@ -22,6 +22,18 @@ const CAPTIONS: Dictionary[StringName, String] = {
 	&"gate_open": "CAPTION_GATE",
 	&"dog_bark_far": "CAPTION_DOG",
 	&"ward_burn": "CAPTION_FIRE",
+	&"bludicka_idle": "CAPTION_WISP_HUM",
+	&"bludicka_alert": "CAPTION_WISP_CHIME",
+	&"bludicka_windup": "CAPTION_WISP_GATHER",
+	&"striga_idle": "CAPTION_STRIGA_MUTTER",
+	&"striga_alert": "CAPTION_STRIGA_HISS",
+	&"striga_windup": "CAPTION_STRIGA_CHANT",
+	&"striga_leap": "CAPTION_STRIGA_LEAP",
+	&"ward_erase": "CAPTION_WARD_ERASE",
+	&"alpha_howl": "CAPTION_ALPHA_HOWL",
+	&"alpha_alert": "CAPTION_ALPHA_BARK",
+	&"alpha_windup": "CAPTION_ALPHA_SNARL",
+	&"alpha_idle": "CAPTION_ALPHA_GROWL",
 }
 
 var listener: Node3D

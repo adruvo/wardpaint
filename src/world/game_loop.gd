@@ -58,13 +58,15 @@ func _physics_process(dt: float) -> void:
 		input = TickInput.new()
 		input.yaw = sampler.yaw
 		input.pitch = sampler.pitch
-	player.motor.speed_factor = 0.5 if session.wards.is_painting() else 1.0
+	var painting: float = 0.5 if session.wards.is_painting() else 1.0
+	player.motor.speed_factor = painting * session.patches.factor_at(player.global_position)
 	player.advance(input, dt)
 	_step_weapons(dt)
 	_step_wards(dt)
 	_step_projectiles(dt)
 	_step_creatures(dt)
 	session.player.step(dt)
+	session.patches.step(dt)
 	session.run.step(dt)
 
 
@@ -92,6 +94,7 @@ func clear_creatures() -> void:
 	_bodies.clear()
 	session.roster.clear()
 	session.projectiles.clear()
+	session.patches.clear()
 
 
 ## A creature outside the encounters (tests and the level bench), with its body.
@@ -164,6 +167,7 @@ func _step_projectiles(dt: float) -> void:
 			event, session.roster, query, player.eye()
 		):
 			creature_happened.emit(result)
+		_leave_patch(event)
 		if event.kind == ProjectileEvent.Kind.HIT_PLAYER and session.player.is_alive():
 			var lost: float = session.hurt_player(
 				event.projectile.damage * session.roster.damage_factor
@@ -172,6 +176,20 @@ func _step_projectiles(dt: float) -> void:
 			if not session.player.is_alive():
 				player_died.emit()
 		projectile_happened.emit(event)
+
+
+## A creature's shot that lands on the world or the player leaves its slowing patch
+## there (on the player's feet when it hit the player).
+func _leave_patch(event: ProjectileEvent) -> void:
+	var shot: Projectile = event.projectile
+	if shot.thrower != Projectile.Thrower.CREATURE:
+		return
+	var at: Vector3 = event.point
+	if event.kind == ProjectileEvent.Kind.HIT_PLAYER:
+		at = player.global_position
+	elif event.kind != ProjectileEvent.Kind.HIT_WORLD:
+		return
+	session.patches.leave(shot.def, at)
 
 
 func _step_wards(dt: float) -> void:
@@ -200,6 +218,10 @@ func _step_creatures(dt: float) -> void:
 	)
 	for event: CreatureEvent in context.events:
 		creature_happened.emit(event)
+	for event: WardEvent in context.ward_events:
+		ward_happened.emit(event)
+	for event: ProjectileEvent in context.projectile_events:
+		projectile_happened.emit(event)
 	if context.player_damage > 0.0 and alive:
 		var lost: float = session.hurt_player(context.player_damage)
 		player_hurt.emit(lost, context.player_damage_from)

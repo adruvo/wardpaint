@@ -15,6 +15,14 @@ var rng: SimRng
 var pickups: Dictionary[StringName, PickupDef] = {}
 ## The difficulty in force; changeable at any time (apply_difficulty).
 var difficulty: DifficultyDef
+## Patches the curse bolts leave that slow the player.
+var patches: SlowPatches
+## Roof ridges and wall tops of the level a perching creature may leap to.
+var perches: Array[Vector3] = []:
+	set(value):
+		perches = value
+		if roster != null:
+			roster.perches = value
 
 var _level_id: StringName = &""
 var _markers: Dictionary[StringName, Vector3] = {}
@@ -39,6 +47,10 @@ func reset(seed_value: int) -> void:
 	wards = WardField.new(ContentLibrary.wards())
 	projectiles = ProjectileSystem.new()
 	roster = CreatureRoster.new(ContentLibrary.creatures(), rng)
+	roster.wards = wards
+	roster.projectiles = projectiles
+	roster.perches = perches
+	patches = SlowPatches.new()
 	director = EncounterDirector.new(_markers)
 	run = RunState.new(_level_id)
 	run.time_trial = time_trial

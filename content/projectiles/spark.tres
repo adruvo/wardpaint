@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ProjectileDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/projectile_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"spark"
+speed = 9.0
+radius = 0.12
+lifetime = 4.0
+look = &"spark"
+burst_sound = &"spark_burst"
+homing_degrees = 70.0
