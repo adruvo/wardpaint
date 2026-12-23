@@ -43,6 +43,7 @@ func _run() -> void:
 	var saved: Dictionary = Save.data.get("run", {})
 	_check(str(saved.get("checkpoint", "")) == "lodge", "checkpoint written to the save")
 	var health: float = runner.session.player.health
+	var deaths_before: int = pilot.report.deaths
 	await _key(KEY_ESCAPE)
 	_check(get_tree().current_scene.find_child("PauseMenu", true, false) != null, "pause menu open")
 	for step: int in 3:
@@ -80,7 +81,7 @@ func _run() -> void:
 	var card: ResultsCard = get_tree().current_scene.find_child("ResultsCard", true, false)
 	_check(card != null, "results card shown")
 	if card != null:
-		_check_card(card, runner)
+		_check_card(card, runner, deaths_before + report.deaths)
 	_check(LevelLaunch.finished(&"last_lantern"), "level record saved as finished")
 	_check(LevelLaunch.saved_run().is_empty(), "finished run cleared from the save")
 	await _key(KEY_ENTER)
@@ -107,14 +108,17 @@ func _check_restored(runner: LevelRunner, health: float) -> void:
 	_check(runner.player.global_position.distance_to(spawn) < 1.0, "player at the lodge spawn")
 
 
-func _check_card(card: ResultsCard, runner: LevelRunner) -> void:
+## The forced death in the pack fight is one; the bot may die again in a later fight, so the
+## count must match the deaths the two pilots saw.
+func _check_card(card: ResultsCard, runner: LevelRunner, seen: int) -> void:
 	var deaths: String = str(runner.session.run.deaths)
 	var found: bool = false
 	for row: Array in card.rows:
 		if str(row[0]) == "RESULTS_DEATHS":
 			found = str(row[1]) == deaths
 	_check(found, "results card shows %s deaths" % deaths)
-	_check(runner.session.run.deaths == 1, "one death counted, got %d" % runner.session.run.deaths)
+	var counted: int = runner.session.run.deaths
+	_check(counted >= 1 and counted == seen, "deaths counted %d, seen %d" % [counted, seen])
 
 
 func _pilot(runner: LevelRunner) -> BotPilot:

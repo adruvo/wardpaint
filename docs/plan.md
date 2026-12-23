@@ -20,7 +20,7 @@ in its milestone is not started. Lint, tests and CI green before anything is mer
 - [x] Lint and tests green; GitHub Actions workflow for lint, tests, coverage, Windows and
   Linux export and a visual smoke run
 
-## Milestone 1: vertical slice (feel first)
+## Milestone 1: vertical slice (feel first) (done 2026-12-23 except the owner gates)
 
 Goal: one level, "The Last Lantern", in final quality: the axe, the shotgun, the sun ward,
 the bubák and the wolf, tuned until the shotgun and the movement hold up next to DUSK and
@@ -41,8 +41,8 @@ Order inside the milestone:
 6. HUD, pause menu, results card, play entry in the main menu, new menu look (palette,
    fonts, painted panels), first checkpoint and save of level records.
 
-Definition of done (status 2026-12-22, built by an agent; the three points that need people
-are not faked, they are the owner gates below):
+Definition of done (status 2026-12-23, built by an agent; the three points that need people
+are not faked, they are the owner gates below, and the pad point waits for the same people):
 
 - [x] Level 1 playable from the main menu to the results card and back, with one mid-level
   checkpoint; death and restart under 3 s (e2e run: restart 1.4 s of game time).
@@ -76,8 +76,8 @@ are not faked, they are the owner gates below):
 
 Level 1 is built to its full planned layout (gdd.md "Level 1, The Last Lantern, as
 built"): ten spaces, three key and lock pairs, five checkpoints, three secrets, 159 creatures
-on Shepherd. The bot finishes it in 356 to 479 s depending on the seed (bot time x 1.6 is 9.5 to 13
-minutes, before the secrets a player hunts for; the plan is 12 minutes since 2026-12-23,
+on Shepherd. The bot finishes it in 356 to 563 s depending on the seed and deaths (bot time x 1.6 is
+9.5 to 15 minutes, before the secrets a player hunts for; the plan is 12 minutes since 2026-12-23,
 see gdd.md "Level 1, The Last Lantern, as built" for why; real playtests decide). Difficulty selection and its
 factors (the sim has them, nothing sets them yet) are milestone 2.
 

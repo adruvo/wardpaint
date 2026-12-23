@@ -116,7 +116,8 @@ teleporting):
 start, walk to the first checkpoint with the bot, save, quit to menu, continue, check the
 restored state (health, ammo, opened doors, killed spawns), one real death (the bot stands
 still in the wolf fight) with the restart from the checkpoint timed (1.4 s of game time,
-limit 3 s), finish the level, check the results card numbers and the save record, quit.
+limit 3 s), finish the level, check the results card numbers (the deaths counted must
+match the deaths the bot saw: it can die again in a later fight) and the save record, quit.
 Exit code 0 and `E2E OK`. Runs in CI.
 
 ## Visual playtest and golden shots
