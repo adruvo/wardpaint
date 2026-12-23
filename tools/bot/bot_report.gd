@@ -53,3 +53,28 @@ func text() -> String:
 	lines.append("weapons used: %s" % ", ".join(PackedStringArray(weapons_used)))
 	lines.append("limewash every 5 s: %s" % str(Array(limewash)))
 	return "\n".join(lines)
+
+
+## The creatures still in the fight, so a failed run says who is stuck where, what its
+## brain is doing and whether the bot could see it.
+static func left_in_fight(runner: LevelRunner) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	var eye: Vector3 = runner.player.eye()
+	for creature: CreatureState in runner.session.roster.creatures:
+		if creature.is_alive() and not creature.fled:
+			var brain: Brain = runner.session.roster.brain_of(creature.id)
+			var seen: bool = runner.loop.query.line_of_sight(eye, creature.core())
+			parts.append(
+				(
+					"%s at %s (%s, %s, going to %s%s)"
+					% [
+						creature.def.id,
+						creature.position.round(),
+						brain.state_name if brain != null else &"none",
+						"in sight" if seen else "hidden",
+						brain.intent.target.round() if brain != null else Vector3.ZERO,
+						" round a ward" if brain != null and brain.detour.active else ""
+					]
+				)
+			)
+	return ", ".join(parts)

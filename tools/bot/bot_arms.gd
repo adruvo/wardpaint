@@ -94,3 +94,39 @@ static func clearance(query: WorldQuery, me: Vector3, direction: Vector3) -> Vec
 			push -= feeler * near
 	var eased: Vector3 = direction + Vector3(push.x, 0.0, push.z) * 0.8
 	return eased.normalized() if eased.length_squared() > 0.01 else direction
+
+
+## The flat direction of the first corner of the navigation path to a point, so the bot
+## walks around fences and houses instead of into them (to the nearest reachable place when
+## the point is off the mesh). A path that starts away from the bot (it stands off the mesh,
+## the nearest mesh is behind a wall) is no help: then it heads straight there.
+static func toward(runner: LevelRunner, point: Vector3) -> Vector3:
+	var me: Vector3 = runner.player.global_position
+	var map: RID = runner.get_world_3d().navigation_map
+	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, me, point, true)
+	var corner: Vector3 = point
+	if not path.is_empty() and _flat(path[0] - me).length() < 1.0:
+		for step: Vector3 in path:
+			if _flat(step - me).length() > 0.6:
+				corner = step
+				break
+	return _flat(corner - me).normalized()
+
+
+## The nearest creature the bot can see within sight, or null.
+static func pick_target(runner: LevelRunner, sight: float) -> CreatureState:
+	var best: CreatureState = null
+	var best_distance: float = sight
+	var eye: Vector3 = runner.player.eye()
+	for creature: CreatureState in runner.session.roster.creatures:
+		if not creature.targetable():
+			continue
+		var distance: float = eye.distance_to(creature.core())
+		if distance < best_distance and runner.loop.query.line_of_sight(eye, creature.core()):
+			best = creature
+			best_distance = distance
+	return best
+
+
+static func _flat(vector: Vector3) -> Vector3:
+	return Vector3(vector.x, 0.0, vector.z)

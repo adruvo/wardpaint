@@ -13,6 +13,9 @@ const TURN_DEGREES_PER_SECOND: float = 540.0
 const SIGHT: float = 30.0
 const ARRIVE: float = 0.7
 const STUCK_SECONDS: float = 0.8
+## Walking a route step without getting a metre closer for this long (sliding along a wall,
+## a path planned before a fight pushed the bot elsewhere) plans the way again.
+const NO_PROGRESS_SECONDS: float = 5.0
 const GIVE_UP_SECONDS: float = 1200.0
 ## After this long at a wait (or at the end of the route) with nothing in sight, the bot
 ## goes looking for the creatures still in the fight, as a player would.
@@ -45,6 +48,8 @@ var _target: CreatureState
 var _stuck: float = 0.0
 ## Times the bot got stuck since the current route step began.
 var _stuck_times: int = 0
+var _progress_best: float = INF
+var _progress_time: float = 0.0
 var _waited: float = 0.0
 var _last_health: float = 0.0
 var _done: bool = false
@@ -88,7 +93,13 @@ func _physics_process(dt: float) -> void:
 	if report.seconds > GIVE_UP_SECONDS:
 		report.failure = (
 			"time out at route step %d, standing at %s, path %s, stuck %d times; still fighting: %s"
-			% [_step, runner.player.global_position.round(), _path, _stuck_times, _left()]
+			% [
+				_step,
+				runner.player.global_position.round(),
+				_path,
+				_stuck_times,
+				BotReport.left_in_fight(runner)
+			]
 		)
 		_finish(false)
 		return
@@ -108,10 +119,13 @@ func _physics_process(dt: float) -> void:
 	if _is_passive():
 		BotKeys.release_all()
 		return
-	_target = _pick_target()
+	_target = BotArms.pick_target(runner, SIGHT)
 	if _target != null:
 		_seen += dt
 		_fight(dt)
+		# The fight moves the bot: the way to the route step is planned again afterwards.
+		_path = PackedVector3Array()
+		_progress_best = INF
 		return
 	_seen = 0.0
 	if _step >= _route.size():
@@ -164,6 +178,7 @@ func _follow(dt: float, step: Dictionary) -> void:
 		BotKeys.release_all()
 		_arrive(step, dt)
 		return
+	_watch_progress(_flat(goal - me).length(), dt)
 	if step.has("jump_at") and _flat(LevelData.vec3(step, "jump_at") - me).length() < 1.3:
 		BotKeys.tap(&"jump")
 	if _path.is_empty():
@@ -220,6 +235,8 @@ func _next() -> void:
 	_stuck_times = 0
 	_path = PackedVector3Array()
 	_path_index = 0
+	_progress_best = INF
+	_progress_time = 0.0
 	report.steps = _step
 
 
@@ -234,6 +251,22 @@ func _plan(goal: Vector3, straight: bool) -> void:
 	if straight or not reaches:
 		_path = PackedVector3Array([goal])
 	_path_index = 0
+
+
+## Plans the way to the route step again when the bot has not come a metre closer for
+## NO_PROGRESS_SECONDS, and counts it as being stuck.
+func _watch_progress(left: float, dt: float) -> void:
+	if left < _progress_best - 1.0:
+		_progress_best = left
+		_progress_time = 0.0
+		return
+	_progress_time += dt
+	if _progress_time >= NO_PROGRESS_SECONDS:
+		_progress_time = 0.0
+		_progress_best = INF
+		_stuck_times += 1
+		_path = PackedVector3Array()
+		BotKeys.tap(&"jump")
 
 
 ## Jumps when the bot pushes but does not move (a fence, a step it did not plan for).
@@ -263,7 +296,7 @@ func _fight(dt: float) -> void:
 	var away: Vector3 = _flat(me - core).normalized()
 	var side: Vector3 = away.cross(Vector3.UP)
 	if weapon == &"axe":
-		_drive(_toward(core) if distance > 1.6 else side)
+		_drive(BotArms.toward(runner, core) if distance > 1.6 else side)
 	elif distance < 5.0:
 		# Back off, unless a wall or a doorway is right behind (it would back into a house).
 		var waist: Vector3 = me + Vector3.UP
@@ -274,7 +307,7 @@ func _fight(dt: float) -> void:
 	elif distance > reach or (_seen > CLOSE_IN_AFTER and reach < 20.0):
 		# Out of the weapon's reach, or a long fight at range with a short weapon (wolves
 		# circle out of shotgun reach): close in. A long gun holds its ground.
-		_drive(_toward(core))
+		_drive(BotArms.toward(runner, core))
 	elif reach > 12.0:
 		# A long gun steps from side to side around where it stands instead of circling.
 		_drive(side * signf(sin(report.seconds * 2.5)))
@@ -288,20 +321,6 @@ func _fight(dt: float) -> void:
 		BotKeys.tap(&"fire")
 	else:
 		BotKeys.release_fire()
-
-
-func _pick_target() -> CreatureState:
-	var best: CreatureState = null
-	var best_distance: float = SIGHT
-	var eye: Vector3 = runner.player.eye()
-	for creature: CreatureState in runner.session.roster.creatures:
-		if not creature.targetable():
-			continue
-		var distance: float = eye.distance_to(creature.core())
-		if distance < best_distance and runner.loop.query.line_of_sight(eye, creature.core()):
-			best = creature
-			best_distance = distance
-	return best
 
 
 ## Turns toward a point at the bot's turn speed; returns the angle still left.
@@ -366,53 +385,11 @@ func _hunt(dt: float, encounter: StringName = &"") -> bool:
 			nearest = creature
 	if nearest == null:
 		return false
-	var direction: Vector3 = _toward(nearest.position)
+	var direction: Vector3 = BotArms.toward(runner, nearest.position)
 	_look_toward(runner.player.eye() + direction, dt)
 	_drive(direction)
 	_unstick(dt)
 	return true
-
-
-## The flat direction of the first corner of the navigation path to a point, so the bot
-## walks around fences and houses instead of into them (to the nearest reachable place when
-## the point is off the mesh). A path that starts away from the bot (it stands off the mesh,
-## the nearest mesh is behind a wall) is no help: then it heads straight there.
-func _toward(point: Vector3) -> Vector3:
-	var me: Vector3 = runner.player.global_position
-	var map: RID = runner.get_world_3d().navigation_map
-	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, me, point, true)
-	var corner: Vector3 = point
-	if not path.is_empty() and _flat(path[0] - me).length() < 1.0:
-		for step: Vector3 in path:
-			if _flat(step - me).length() > 0.6:
-				corner = step
-				break
-	return _flat(corner - me).normalized()
-
-
-## The creatures still in the fight, so a failed run says who is stuck where, what its
-## brain is doing and whether the bot could see it.
-func _left() -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	var eye: Vector3 = runner.player.eye()
-	for creature: CreatureState in runner.session.roster.creatures:
-		if creature.is_alive() and not creature.fled:
-			var brain: Brain = runner.session.roster.brain_of(creature.id)
-			var seen: bool = runner.loop.query.line_of_sight(eye, creature.core())
-			parts.append(
-				(
-					"%s at %s (%s, %s, going to %s%s)"
-					% [
-						creature.def.id,
-						creature.position.round(),
-						brain.state_name if brain != null else &"none",
-						"in sight" if seen else "hidden",
-						brain.intent.target.round() if brain != null else Vector3.ZERO,
-						" round a ward" if brain != null and brain.detour.active else ""
-					]
-				)
-			)
-	return ", ".join(parts)
 
 
 func _ground(at: Vector3) -> Vector3:
