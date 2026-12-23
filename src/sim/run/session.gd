@@ -41,7 +41,7 @@ func reset(seed_value: int) -> void:
 	wards = WardField.new(ContentLibrary.wards())
 	projectiles = ProjectileSystem.new()
 	roster = CreatureRoster.new(ContentLibrary.creatures(), rng)
-	roster.ward_field = wards
+	roster.attach(projectiles, wards)
 	director = EncounterDirector.new(_markers)
 	run = RunState.new(_level_id)
 	run.time_trial = time_trial

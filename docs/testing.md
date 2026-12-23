@@ -43,6 +43,11 @@ format 2), input recordings and determinism, every achievement kind, the stat ta
 as content, rich presence and its token files, `findOrCreateLeaderboard` and the order
 check, and every milestone 2 setting (default, save and load, clamping, reset, applied at
 once, every settings row translated, tabs by key, pad shoulder and mouse).
+The mora and the vodník add their brains (keyhole, star, pounce, pin;
+jet arc, salt, hook, washing wards), soul pots, smear by climbers, the low arc, the held
+player, their particle kits and the veil's light share, and three scenes in the proving
+yard (`test/integration/creatures_test.gd`: a pot shot through the real physics, a pin
+broken by a shot, a climb over a wall).
 Reports go to `reports/`.
 
 What the shooter adds, all against sim classes without a level running:
@@ -82,6 +87,9 @@ Scene runner suites that load real scenes headless:
   has a path to the player start, every key opens its door, the exit trigger ends the level.
 - Weapon and ward in a test arena: a scripted player fires at a creature body and the sim
   receives the hit; a ward painted on a doorway burns a creature that is driven through it.
+- Creatures in the proving yard **(exists for the mora and the vodník)**: a revolver shot on
+  a soul pot opens it and staggers him; the mora comes out, pins the player and a shot
+  throws her off; her body climbs a wall in its way and goes over it.
 
 ## Determinism test
 

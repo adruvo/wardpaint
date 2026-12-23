@@ -248,7 +248,7 @@ func _unstick(dt: float) -> void:
 
 
 func _fight(dt: float) -> void:
-	var core: Vector3 = _target.core()
+	var core: Vector3 = BotArms.target_point(_target, runner.player.eye())
 	var me: Vector3 = runner.player.global_position
 	var distance: float = _flat(core - me).length()
 	var crowd: int = BotArms.crowd_at(runner.session.roster, _target.position, 3.0)
@@ -295,7 +295,7 @@ func _pick_target() -> CreatureState:
 	var best_distance: float = SIGHT
 	var eye: Vector3 = runner.player.eye()
 	for creature: CreatureState in runner.session.roster.creatures:
-		if not creature.is_alive() or creature.fled:
+		if not creature.targetable():
 			continue
 		var distance: float = eye.distance_to(creature.core())
 		if distance < best_distance and runner.loop.query.line_of_sight(eye, creature.core()):

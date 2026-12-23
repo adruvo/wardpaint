@@ -66,7 +66,9 @@
 		{"id": "line_zone", "at": [0, 2], "size": [20, 3, 3], "requires_encounter": "crowd", "start": "line"},
 		{"id": "lane_zone", "at": [0, -8], "size": [8, 3, 3], "requires_encounter": "line", "start": "rush"},
 		{"id": "pack_zone", "at": [0, -24], "size": [20, 3, 3], "requires_encounter": "rush", "start": "pack"},
-		{"id": "exit", "at": [0, -36], "size": [8, 3, 3], "requires_encounter": "pack", "exit": true}
+		{"id": "mora_zone", "at": [8, -1], "size": [4, 3, 4], "requires_encounter": "pack", "start": "mora"},
+		{"id": "vodnik_zone", "at": [0, -3], "size": [4, 3, 2], "requires_encounter": "mora", "start": "vodnik"},
+		{"id": "exit", "at": [0, -36], "size": [8, 3, 3], "requires_encounter": "vodnik", "exit": true}
 	],
 	"spawns": [
 		{"id": "start", "at": [0, 36], "y": 0.1, "yaw": 0}
@@ -90,14 +92,18 @@
 		"pack_1": [-10, -34],
 		"pack_2": [0, -37],
 		"pack_3": [10, -34],
-		"pack_4": [0, -30]
+		"pack_4": [0, -30],
+		"mora_1": [15, -2.4],
+		"vodnik_1": [-2, 11]
 	},
 	"encounters": [
 		{"id": "range", "waves": [{"spawns": [{"creature": "bubak", "marker": "range_1", "alerted": false}, {"creature": "bubak", "marker": "range_2", "alerted": false}, {"creature": "bubak", "marker": "range_3", "alerted": false}, {"creature": "bubak", "marker": "range_4", "alerted": false}]}]},
 		{"id": "crowd", "waves": [{"spawns": [{"creature": "bubak", "marker": "crowd_1", "alerted": false}, {"creature": "bubak", "marker": "crowd_2", "alerted": false}, {"creature": "bubak", "marker": "crowd_3", "alerted": false}, {"creature": "bubak", "marker": "crowd_4", "alerted": false}, {"creature": "bubak", "marker": "crowd_5", "alerted": false, "from": "shepherd"}]}]},
 		{"id": "line", "waves": [{"spawns": [{"creature": "bubak", "marker": "line_1", "alerted": false}, {"creature": "bubak", "marker": "line_2", "alerted": false}, {"creature": "bubak", "marker": "line_3", "alerted": false}]}]},
 		{"id": "rush", "waves": [{"spawns": [{"creature": "bubak", "marker": "rush_1"}, {"creature": "bubak", "marker": "rush_2", "delay": 0.5}, {"creature": "bubak", "marker": "rush_3", "delay": 1.0, "from": "shepherd"}, {"creature": "bubak", "marker": "rush_1", "delay": 1.5, "from": "night_watch"}]}]},
-		{"id": "pack", "waves": [{"spawns": [{"creature": "wolf", "marker": "pack_1", "pack": "arena"}, {"creature": "wolf", "marker": "pack_2", "pack": "arena"}, {"creature": "wolf", "marker": "pack_3", "pack": "arena"}, {"creature": "wolf", "marker": "pack_4", "pack": "arena", "from": "shepherd"}, {"creature": "wolf", "marker": "pack_2", "pack": "arena", "delay": 0.8, "from": "hollow_night"}]}]}
+		{"id": "pack", "waves": [{"spawns": [{"creature": "wolf", "marker": "pack_1", "pack": "arena"}, {"creature": "wolf", "marker": "pack_2", "pack": "arena"}, {"creature": "wolf", "marker": "pack_3", "pack": "arena"}, {"creature": "wolf", "marker": "pack_4", "pack": "arena", "from": "shepherd"}, {"creature": "wolf", "marker": "pack_2", "pack": "arena", "delay": 0.8, "from": "hollow_night"}]}]},
+		{"id": "mora", "waves": [{"spawns": [{"creature": "mora", "marker": "mora_1", "alerted": false}]}]},
+		{"id": "vodnik", "waves": [{"spawns": [{"creature": "vodnik", "marker": "vodnik_1"}]}]}
 	],
 	"bot_route": [
 		{"to": [0, 33.4], "straight": true},
@@ -119,6 +125,10 @@
 		{"to": [0, -20], "ward_at": [0, -25], "ward_slot": 2},
 		{"to": [0, -24], "weapon": "nail_crank"},
 		{"wait": "pack"},
+		{"to": [8, -1], "weapon": "shotgun"},
+		{"wait": "mora"},
+		{"to": [0, -3], "weapon": "revolver"},
+		{"wait": "vodnik"},
 		{"to": [0, -36]}
 	],
 	"lights": [],
@@ -127,6 +137,7 @@
 	"views": [
 		{"id": "bench", "at": [0, 1.6, 35.5], "look": [0, 0.9, 31]},
 		{"id": "yard", "at": [0, 1.7, 24], "look": [0, 1.0, 0]},
-		{"id": "lane", "at": [0, 1.7, -4], "look": [0, 1.0, -20]}
+		{"id": "lane", "at": [0, 1.7, -4], "look": [0, 1.0, -20]},
+		{"id": "barn_wall", "at": [9, 1.6, 0], "look": [15, 0.6, -3]}
 	]
 }

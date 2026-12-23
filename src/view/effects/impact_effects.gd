@@ -12,6 +12,8 @@ const BIG: Array[ParticleKit.Kind] = [
 	ParticleKit.Kind.MUZZLE_SMOKE,
 	ParticleKit.Kind.SALT_BURST,
 	ParticleKit.Kind.SALT_CLOUD,
+	ParticleKit.Kind.HAIR_DEATH,
+	ParticleKit.Kind.WATER_DEATH,
 ]
 
 var _pools: Dictionary[ParticleKit.Kind, Array] = {}
@@ -54,9 +56,27 @@ static func toward_eye(from: Vector3, eye: Vector3) -> Vector3:
 	return (flat.normalized() + Vector3.UP * 0.4).normalized()
 
 
-## The burst that fits a matter (hits on snow, wood, straw, fur).
+## The bursts of a creature's death: it comes apart as what it is made of.
+static func death_kinds(matter: Matter.Kind) -> Array[ParticleKit.Kind]:
+	match matter:
+		Matter.Kind.STRAW:
+			return [
+				ParticleKit.Kind.STRAW_DEATH, ParticleKit.Kind.STRAW_SMOKE, ParticleKit.Kind.EMBERS
+			]
+		Matter.Kind.HAIR:
+			return [ParticleKit.Kind.HAIR_DEATH, ParticleKit.Kind.HAIR_BURST]
+		Matter.Kind.WATER:
+			return [ParticleKit.Kind.WATER_DEATH, ParticleKit.Kind.WATER_SPLASH]
+	return [ParticleKit.Kind.FUR_DEATH, ParticleKit.Kind.FUR_TUFT]
+
+
+## The burst that fits a matter (hits on snow, wood, straw, fur, hair, water).
 static func kind_for(matter: Matter.Kind) -> ParticleKit.Kind:
 	match matter:
+		Matter.Kind.HAIR:
+			return ParticleKit.Kind.HAIR_BURST
+		Matter.Kind.WATER:
+			return ParticleKit.Kind.WATER_SPLASH
 		Matter.Kind.WOOD:
 			return ParticleKit.Kind.SPLINTERS
 		Matter.Kind.STRAW:

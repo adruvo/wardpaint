@@ -45,10 +45,14 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | ice_creak | 1.50 | no | Groaning ice with a falling ping |
 | impact_fur_1 | 0.40 | no | Shotgun pellets into a wolf: thick wet thuds |
 | impact_fur_2 | 0.40 | no | Shotgun pellets into a wolf: thick wet thuds |
+| impact_hair_1 | 0.40 | no | Shotgun pellets into a mora: soft thud, strands spraying, hair swish |
+| impact_hair_2 | 0.40 | no | Shotgun pellets into a mora: soft thud, strands spraying, hair swish |
 | impact_snow_1 | 0.35 | no | Shotgun pellets into snow: puffs and spray |
 | impact_snow_2 | 0.35 | no | Shotgun pellets into snow: puffs and spray |
 | impact_straw_1 | 0.40 | no | Shotgun pellets into a bubák: thick thump and straw |
 | impact_straw_2 | 0.40 | no | Shotgun pellets into a bubák: thick thump and straw |
+| impact_water_1 | 0.40 | no | Shotgun pellets into a vodník: wet slap, squelch, water spraying from the coat |
+| impact_water_2 | 0.40 | no | Shotgun pellets into a vodník: wet slap, squelch, water spraying from the coat |
 | impact_wood_1 | 0.35 | no | Shotgun pellets into wood: ticks and splinters |
 | impact_wood_2 | 0.35 | no | Shotgun pellets into wood: ticks and splinters |
 | jump | 0.35 | no | Cloth whoosh, short breath, push-off crunch |
@@ -56,6 +60,16 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | land_soft | 0.30 | no | Small landing in snow |
 | lantern | 3.00 | yes | Lantern hiss and flicker |
 | level_exit | 2.00 | no | Drum, two bells, rising warm chord |
+| mora_alert | 0.90 | no | Sharp breath drawn in through the teeth, hair whip, short hiss out |
+| mora_attack | 0.45 | no | Lunge whoosh, hair swish, a huff of breath |
+| mora_death | 1.50 | no | Hiss running out, falling apart into the dry rustle of loose hair |
+| mora_emerge | 1.00 | no | Squeezing out of a keyhole: door groan, hair sliding through the gap, joints cracking |
+| mora_hit_1 | 0.50 | no | Pained whistling hiss |
+| mora_hit_2 | 0.50 | no | Hit variant, higher |
+| mora_idle_1 | 1.60 | no | Whispered almost-words, hair rustle, nails ticking on wood |
+| mora_idle_2 | 1.60 | no | Idle variant: slow rasping breaths in and out |
+| mora_pin | 1.20 | no | Her weight thumping onto the chest, then a pressing, choking hiss |
+| mora_windup | 0.60 | no | Breathy hiss rising for half a second, then dead silence, loudest mora sound |
 | nail_fire | 0.20 | no | One nail driven out by the spring: dull thwack, iron hiss, rattle (stereo) |
 | pickup_armour | 0.80 | no | Wool and creaking leather, low chime |
 | pickup_bullets | 0.80 | no | Paper cartridge pack picked up: rustle and brass clink |
@@ -105,6 +119,18 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | ui_confirm | 0.60 | no | Wood block and small bell |
 | ui_error | 0.30 | no | Two muffled low knocks |
 | ui_hover | 0.07 | no | Tiny high wood tick |
+| vodnik_alert | 1.20 | no | Deep bellow through a throat full of water |
+| vodnik_attack | 0.50 | no | Lip pop and a pressurised gush of spat water |
+| vodnik_death | 2.00 | no | Groan, the heavy body falling, water bursting out and running away, pots clinking, drips |
+| vodnik_douse | 1.00 | no | Salt fizzing and hissing on wet skin, the gurgle choking off |
+| vodnik_hit_1 | 0.60 | no | Wet grunt, slap and slosh |
+| vodnik_hit_2 | 0.60 | no | Hit variant, higher grunt |
+| vodnik_hook | 0.60 | no | Hook thrown: heavy whoosh, rope paying out, hard snap, spray |
+| vodnik_hook_windup | 0.70 | no | Wet rope whirled overhead faster and faster, sleeve flapping, drops flung off |
+| vodnik_idle_1 | 2.00 | no | Low wet hum, throat gurgle, drips off the coat |
+| vodnik_idle_2 | 2.00 | no | Idle variant, higher hum |
+| vodnik_pot | 1.00 | no | Soul pot lid cracking off, the soul rising as a breathy whistle and cold chimes |
+| vodnik_windup | 0.70 | no | Big gulping inhale with rising bubbles, cut off dead, loudest vodník sound |
 | ward_bell | 1.40 | no | Star ward push: a struck bell and a short shove of air |
 | ward_bind | 0.90 | no | A creature steps into a knot: cold falling chime and a tightening creak |
 | ward_brush | 0.50 | no | Wet limewash brush stroke |
@@ -117,6 +143,7 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | ward_smear | 0.60 | no | A mora dragging claws through wall paint: slick squelch and a scratch |
 | ward_warm | 0.90 | no | Soft warm whoosh, player standing in their own sun |
 | ward_wash | 1.00 | no | Water over limewash: a splash, the paint running off in a hiss |
+| water_splash | 0.60 | no | A thrown water jet landing and spattering out |
 | weapon_raise | 0.40 | no | Cloth and a metal clack when a weapon comes up |
 | wind | 12.00 | yes | Cold mountain wind with gusts and whistle (stereo) |
 | wolf_alert | 0.50 | no | Short bark |

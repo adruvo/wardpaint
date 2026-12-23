@@ -2,7 +2,9 @@ class_name CreatureDef
 extends Resource
 ## One creature type (docs/gdd.md, "Creatures"). The brain kind picks the reusable states.
 
-enum BrainKind { WALKER, PACK_HUNTER }
+## The values are stored in content files: the specials of later creatures have fixed
+## numbers of their own so lists merged from several branches never renumber them.
+enum BrainKind { WALKER, PACK_HUNTER, MORA = 20, VODNIK = 21 }
 enum SizeClass { LIGHT, MEDIUM, HEAVY, BOSS }
 
 @export var id: StringName = &""
@@ -51,7 +53,33 @@ enum SizeClass { LIGHT, MEDIUM, HEAVY, BOSS }
 @export var matter: Matter.Kind = Matter.Kind.STRAW
 @export var scene: String = ""
 @export var sound_prefix: StringName = &""
+## Seconds between its idle sounds while it idles or walks (0: none).
+@export var idle_sound_seconds: float = 0.0
+## Climbs walls and fences instead of walking round them (the mora); floor wards cannot
+## touch it while it is on a wall (docs/gdd.md "Wards" rule 2). Climbing speed in m/s.
+@export var climbs_walls: bool = false
+@export var climb_speed: float = 0.0
+## Starts hidden in a keyhole or a crack and comes out when the player is this close
+## (0: starts standing in the open).
+@export var emerge_distance: float = 0.0
+## Hidden outside light (the mora): the view draws a dark distortion until light reveals it.
+@export var light_revealed: bool = false
+## Soul pots on the belt (the vodník): centres from the feet like the weak point, their
+## radius, and the damage multiplier of a hit on a closed pot. A hit opens it and staggers.
+@export var pot_offsets: Array[Vector3] = []
+@export var pot_radius: float = 0.0
+@export var pot_multiplier: float = 1.0
+## Seconds a salt splash keeps its water attacks out (0: salt is only damage).
+@export var salt_seconds: float = 0.0
 
 
 func first_attack() -> AttackDef:
 	return attacks[0] if not attacks.is_empty() else null
+
+
+## The attack with the id, or null (creatures with more than one attack).
+func attack_named(attack_id: StringName) -> AttackDef:
+	for attack: AttackDef in attacks:
+		if attack.id == attack_id:
+			return attack
+	return null

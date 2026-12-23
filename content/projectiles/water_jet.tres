@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ProjectileDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/projectile_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"water_jet"
+speed = 13.0
+gravity = 9.0
+radius = 0.2
+lifetime = 2.5
+splash_radius = 1.5
+look = &"water_jet"
+burst_sound = &"water_splash"
+push_speed = 9.0
+push_lift = 3.5
+washes_wards = true

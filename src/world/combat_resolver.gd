@@ -47,6 +47,7 @@ func _shoot(
 	var def: WeaponDef = event.weapon
 	var totals: Dictionary[int, float] = {}
 	var directions: Dictionary[int, Vector3] = {}
+	var pots: Dictionary[int, Array] = {}
 	var nearest: float = 1000.0
 	for offset: Vector2 in event.offsets:
 		var bent: Vector3 = magnet.call(-aim_basis.z)
@@ -61,6 +62,12 @@ func _shoot(
 				break
 			var creature: CreatureState = session.roster.by_id(hit.creature_id)
 			hit.weak_point = creature != null and creature.is_weak_point(hit.point)
+			if creature != null:
+				DamageModel.mark_pot(hit, creature)
+				if hit.pot >= 0:
+					var struck_pots: Array = pots.get(hit.creature_id, [])
+					struck_pots.append(hit.pot)
+					pots[hit.creature_id] = struck_pots
 			totals[hit.creature_id] = (
 				totals.get(hit.creature_id, 0.0) + DamageModel.damage_of(def, event.damage, hit)
 			)
@@ -69,6 +76,10 @@ func _shoot(
 			passed.append(hit.rid)
 	for creature_id: int in totals:
 		_damage(creature_id, totals[creature_id], directions[creature_id], def, session, eye)
+	for creature_id: int in pots:
+		var struck: Array[int] = []
+		struck.assign(pots[creature_id])
+		creature_events.append_array(session.roster.open_pots(creature_id, struck))
 	if nearest <= 3.0 and def.point_blank_pause:
 		for result: CreatureEvent in creature_events:
 			point_blank_kill = point_blank_kill or result.kind == CreatureEvent.Kind.DIED
@@ -96,7 +107,7 @@ func _chop(
 	var best: CreatureState = null
 	var best_distance: float = 1000.0
 	for creature: CreatureState in session.roster.creatures:
-		if not creature.is_alive() or creature.fled:
+		if not creature.targetable():
 			continue
 		var to_core: Vector3 = creature.core() - eye
 		var reach: float = def.reach + creature.def.radius

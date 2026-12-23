@@ -1,5 +1,5 @@
 """Draws the effect textures (muzzle flash, smoke, embers, flames, straw bundles, single
-straw strands, fur bits, splinters, pickup ring) from numbers. White shapes on transparency:
+straw strands, fur bits, splinters, pickup ring, the mora's hair, water drops) from numbers. White shapes on transparency:
 the game tints them.
 
 Usage: python art/textures/build_fx.py assets/textures/fx
@@ -106,6 +106,28 @@ def strands(seed, size=128, count=9, width=0.035, bend=0.25):
     return gaussian_filter(alpha, 0.6)
 
 
+def hair(seed, size=128, count=3):
+    """Long pale hairs that wave along the whole tile: the mora comes apart into them."""
+    rng = np.random.default_rng(seed)
+    x, y = grid(size)
+    alpha = np.zeros_like(x)
+    for _ in range(count):
+        phase = rng.uniform(0, 2 * np.pi)
+        offset = rng.uniform(-0.25, 0.25)
+        across = x - offset - 0.12 * np.sin(y * rng.uniform(4.0, 7.0) + phase)
+        taper = np.clip(1.0 - np.abs(y) ** 3, 0.0, 1.0)
+        alpha = np.maximum(alpha, np.exp(-(across / 0.018) ** 2) * taper * rng.uniform(0.75, 1.0))
+    return gaussian_filter(alpha, 0.5)
+
+
+def droplet(size=64):
+    """A drop of water, longer than wide, brightest at its leading end."""
+    x, y = grid(size)
+    body = np.exp(-((x / 0.32) ** 2 + ((y + 0.15) / 0.62) ** 2) * 2.0)
+    glint = np.exp(-(((x + 0.1) / 0.1) ** 2 + ((y + 0.35) / 0.12) ** 2))
+    return np.clip(body * 0.8 + glint * 0.5, 0.0, 1.0)
+
+
 def splinter(seed, size=128):
     rng = np.random.default_rng(seed)
     x, y = grid(size)
@@ -161,6 +183,8 @@ def main():
     save(splinter(51), os.path.join(out, "splinter.png"))
     save(flame_sheet(), os.path.join(out, "flame_sheet.png"))
     save(ring(), os.path.join(out, "ring.png"))
+    save(hair(81), os.path.join(out, "hair_strand.png"))
+    save(droplet(), os.path.join(out, "droplet.png"))
     print("fx textures written to", out)
 
 

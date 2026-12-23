@@ -32,7 +32,7 @@ static func splash(
 	var def: ProjectileDef = shot.def
 	var centre: Vector3 = point + Vector3.UP * SPLASH_LIFT
 	for creature: CreatureState in roster.creatures.duplicate():
-		if not creature.is_alive() or creature.fled:
+		if not creature.targetable():
 			continue
 		var distance: float = distance_to_body(centre, creature)
 		if distance > def.splash_radius:
@@ -48,7 +48,21 @@ static func splash(
 		events.append_array(
 			roster.hit(creature.id, shot.damage * share, away.normalized(), knockback, player_eye)
 		)
+		if def.douses:
+			events.append_array(roster.douse(creature.id))
 	return events
+
+
+## Water from a creature's throw washes out the floor wards where it lands or splashes
+## (docs/gdd.md "Wards" rule 5): on a burst, on the snow, on a wall or on the player.
+static func wash(event: ProjectileEvent, wards: WardField) -> Array[WardEvent]:
+	var def: ProjectileDef = event.projectile.def
+	if not def.washes_wards:
+		return []
+	match event.kind:
+		ProjectileEvent.Kind.BURST, ProjectileEvent.Kind.HIT_WORLD, ProjectileEvent.Kind.HIT_PLAYER:
+			return wards.wash_at(event.point, def.splash_radius)
+	return []
 
 
 ## Distance from a point to the nearest part of a creature's standing column.
@@ -78,6 +92,13 @@ static func _direct(
 		var hit: HitInfo = HitInfo.new()
 		hit.distance = player_eye.distance_to(event.point)
 		hit.weak_point = creature.is_weak_point(event.point)
+		DamageModel.mark_pot(hit, creature)
 		amount = DamageModel.damage_of(shot.weapon, shot.damage, hit)
 		knockback = DamageModel.knockback_of(shot.weapon, amount, creature.def)
+		var events: Array[CreatureEvent] = roster.hit(
+			creature.id, amount, shot.velocity.normalized(), knockback, player_eye
+		)
+		if hit.pot >= 0:
+			events.append_array(roster.open_pots(creature.id, [hit.pot]))
+		return events
 	return roster.hit(creature.id, amount, shot.velocity.normalized(), knockback, player_eye)

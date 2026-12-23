@@ -27,6 +27,16 @@ extends Resource
 @export var bounce_sound: StringName = &""
 @export var burst_sound: StringName = &""
 
+## Creature throws: speed a hit gives the player away from the thrower (the water jet's
+## knockback) and its upward part.
+@export var push_speed: float = 0.0
+@export var push_lift: float = 0.0
+## Water: washes out the floor wards within the splash radius where it lands (docs/gdd.md
+## "Wards" rule 5).
+@export var washes_wards: bool = false
+## Salt: a burst stops the water of the creatures it splashes (the vodník, gdd: 5 s).
+@export var douses: bool = false
+
 
 func splashes() -> bool:
 	return splash_radius > 0.0

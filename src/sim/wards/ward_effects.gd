@@ -21,7 +21,10 @@ static func apply(
 		if not ward.acts():
 			continue
 		for creature: CreatureState in creatures:
-			if not creature.is_alive() or creature.fled:
+			if not creature.targetable():
+				continue
+			# Floor wards act on walkers; a climber on a wall is out of their reach (rule 2).
+			if ward.surface == Ward.Surface.FLOOR and creature.on_wall:
 				continue
 			match ward.def.effect:
 				WardDef.Effect.BURN:

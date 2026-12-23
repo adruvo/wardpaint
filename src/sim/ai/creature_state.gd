@@ -29,6 +29,15 @@ var hit_left: float = 0.0
 var push: Vector3 = Vector3.ZERO
 ## Share of its speed it may use this tick: below 1 inside a knot ward (set by WardEffects).
 var slow: float = 1.0
+## Still inside its keyhole (the mora before she comes out): nothing can see or hit it.
+var inside: bool = false
+## Where a climber is, reported by the world layer: on a wall, and the wall's normal.
+var on_wall: bool = false
+var wall_normal: Vector3 = Vector3.BACK
+## Seconds its water stays out after salt (docs/gdd.md, the vodník: 5 s).
+var doused_left: float = 0.0
+## Soul pots still closed, by index (empty for creatures without pots).
+var pots_closed: Array[bool] = []
 
 var _pack: WeakRef = null
 
@@ -38,10 +47,17 @@ func _init(creature_def: CreatureDef, creature_id: int, where: Vector3) -> void:
 	id = creature_id
 	position = where
 	health = def.health
+	for index: int in def.pot_offsets.size():
+		pots_closed.append(true)
 
 
 func is_alive() -> bool:
 	return health > 0.0
+
+
+## Alive, in the fight and out in the open: what shots, wards and aim may touch.
+func targetable() -> bool:
+	return is_alive() and not fled and not inside
 
 
 func is_burning() -> bool:
@@ -56,11 +72,45 @@ func core() -> Vector3:
 func is_weak_point(point: Vector3) -> bool:
 	if def.weak_point_radius <= 0.0:
 		return false
+	return local_point(def.weak_point_offset).distance_to(point) <= def.weak_point_radius
+
+
+## A point in the creature's own frame (x right, y up, z ahead, from the feet) in the world.
+func local_point(offset: Vector3) -> Vector3:
 	var ahead: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
 	var side: Vector3 = ahead.cross(Vector3.UP)
-	var offset: Vector3 = def.weak_point_offset
-	var centre: Vector3 = position + side * offset.x + Vector3.UP * offset.y + ahead * offset.z
-	return centre.distance_to(point) <= def.weak_point_radius
+	return position + side * offset.x + Vector3.UP * offset.y + ahead * offset.z
+
+
+## The closed soul pot a hit at the point lands on, or -1.
+func pot_at(point: Vector3) -> int:
+	for index: int in pots_closed.size():
+		var centre: Vector3 = local_point(def.pot_offsets[index])
+		if pots_closed[index] and centre.distance_to(point) <= def.pot_radius:
+			return index
+	return -1
+
+
+## Opens a closed pot: the soul flies out and the creature staggers (docs/gdd.md, the
+## vodník: "each one shot open staggers him"). Returns the events.
+func open_pot(index: int) -> Array[CreatureEvent]:
+	var events: Array[CreatureEvent] = []
+	if not is_alive() or index < 0 or index >= pots_closed.size() or not pots_closed[index]:
+		return events
+	pots_closed[index] = false
+	stagger_left = def.stagger_seconds
+	events.append(CreatureEvent.make(CreatureEvent.Kind.POT_OPENED, id, float(index)))
+	events.append(CreatureEvent.make(CreatureEvent.Kind.STAGGERED, id))
+	return events
+
+
+## Salt on its water. True when it had water to put out (it was not doused already).
+func douse() -> bool:
+	if def.salt_seconds <= 0.0 or not is_alive():
+		return false
+	var fresh: bool = doused_left <= 0.0
+	doused_left = def.salt_seconds
+	return fresh
 
 
 ## Applies a hit. Returns the events it caused (hurt, staggered, died).
@@ -100,6 +150,7 @@ func step_status(dt: float) -> Array[CreatureEvent]:
 	var events: Array[CreatureEvent] = []
 	stagger_left = maxf(stagger_left - dt, 0.0)
 	hit_left = maxf(hit_left - dt, 0.0)
+	doused_left = maxf(doused_left - dt, 0.0)
 	if burn_left <= 0.0 or not is_alive():
 		return events
 	var burn_time: float = minf(dt, burn_left)

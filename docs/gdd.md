@@ -240,6 +240,33 @@ architecture.md); every attack has a wind-up of at least 0.4 s with a sound and 
 every projectile is slower than the player (curse bolt 14 m/s, spark 9 m/s); creatures
 never spawn in the player's view within 8 m.
 
+### Mora and vodník, as built
+
+Numbers live in `content/creatures/mora.tres`, `vodnik.tres` and
+`content/projectiles/water_jet.tres`; both are in the proving yard (`arena.json`, after the
+wolf pack: the mora in the barn wall under the barn lamp, the vodník by the well).
+
+- **Mora.** Starts inside her crack or keyhole: no body, nothing can hit her, floor wards do
+  not touch her. She comes out (1 s, can be shot) when the player is within 9 m, unless a
+  live star touches the place she would come out of. She creeps at 6 m/s, straight at a
+  player she sees; her body climbs fences and walls in its way (3.5 m/s up, over the top,
+  lets go under a roof or when the goal is behind). On a wall floor wards miss her and each
+  wall ward she crawls onto is smeared once per crawl. From 5 m with an attack token: 0.5 s
+  wind-up, a 12 m/s leap of up to 6 m, 6 damage on contact, then the pin: the player can
+  neither walk nor jump and loses 12 a second until any hit (or a stagger) throws her off
+  at 7 m/s. Unseen she is a dark screen distortion with two faint eyes; lanterns, fires,
+  ward glows and the muzzle flash reveal her by distance (fast to show, slow to fade), and
+  she shows fully when burning, dying or on the player's chest. Death: hair strands.
+- **Vodník.** Wades at 4 m/s. Water jet: 0.6 s gulp, then a 13 m/s gravity arc aimed at
+  the chest from up to 14 m, 25 damage, knockback 9 m/s plus lift, every 2 s; it washes out
+  floor wards where it lands (1.5 m). A live floor ward toward the player within 14 m is
+  spat at first. Hook: from 5 to 12 m every 6 s, 0.7 s swing, 5 damage and a pull of 15 m/s
+  toward him plus 6 m/s up, missed when the player is out of sight. Three soul pots on the
+  belt: a hit on a closed pot deals x2 (instead of the weapon's weak point multiplier),
+  opens it for good and staggers him 1.2 s; otherwise only 150 damage at once staggers him,
+  and hits do not make him flinch. Salt dries him for 5 s: wind-ups still come, the spit
+  comes out empty, the hook still flies. Death: a burst of water.
+
 ## Levels
 
 Ten levels in three chapters, plus three boss arenas. Each level introduces at most one

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/creature_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/data/defs/attack_def.gd" id="2"]
+
+[sub_resource type="Resource" id="pounce"]
+script = ExtResource("2")
+id = &"pounce"
+start_range = 5.0
+hit_range = 1.4
+windup_seconds = 0.5
+active_seconds = 0.45
+recovery_seconds = 0.9
+damage = 6.0
+lunge_speed = 12.0
+lunge_distance = 6.0
+hold_dps = 12.0
+
+[resource]
+script = ExtResource("1")
+id = &"mora"
+name_key = "CREATURE_MORA"
+brain = 20
+size_class = 0
+health = 120.0
+walk_speed = 6.0
+run_speed = 6.0
+turn_speed_degrees = 720.0
+radius = 0.55
+height = 0.5
+core_height = 0.3
+sight_range = 30.0
+view_cone_degrees = 220.0
+hearing_range = 25.0
+attacks = Array[ExtResource("2")]([SubResource("pounce")])
+stagger_threshold = 40.0
+stagger_seconds = 0.8
+hit_react_seconds = 0.25
+knockback_scale = 1.0
+matter = 20
+scene = "res://assets/models/creatures/mora.glb"
+sound_prefix = &"mora"
+idle_sound_seconds = 4.0
+climbs_walls = true
+climb_speed = 3.5
+emerge_distance = 9.0
+light_revealed = true
+fears_wards = false

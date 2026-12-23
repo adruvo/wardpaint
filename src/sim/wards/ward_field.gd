@@ -196,6 +196,7 @@ func nearest(point: Vector3, reach: float) -> Ward:
 ## Applies the wards to creatures (WardEffects); a star with no pushes left is spent.
 func affect(creatures: Array[CreatureState]) -> Array[WardEvent]:
 	var events: Array[WardEvent] = WardEffects.apply(wards, creatures, clock)
+	_smear_under_climbers(creatures, events)
 	for ward: Ward in wards:
 		var spent: bool = ward.def.effect == WardDef.Effect.REPEL and ward.charges <= 0
 		if spent and ward.acts():
@@ -219,6 +220,26 @@ func live_count() -> int:
 func clear() -> void:
 	wards.clear()
 	_painting = null
+
+
+## A climber that crawls onto a wall ward smears it, once per crawl over (rule 5).
+func _smear_under_climbers(creatures: Array[CreatureState], events: Array[WardEvent]) -> void:
+	for ward: Ward in wards:
+		if ward.surface != Ward.Surface.WALL or not ward.acts():
+			continue
+		for creature: CreatureState in creatures:
+			if not creature.def.climbs_walls or not creature.targetable():
+				continue
+			var crawling: bool = (
+				creature.on_wall and ward.touches(creature.position, creature.def.radius)
+			)
+			if not crawling:
+				ward.crawled_by.erase(creature.id)
+			elif not ward.crawled_by.has(creature.id):
+				ward.crawled_by[creature.id] = true
+				for event: WardEvent in smear(ward):
+					event.creature_id = creature.id
+					events.append(event)
 
 
 func _owned(player: PlayerState) -> Array[WardDef]:

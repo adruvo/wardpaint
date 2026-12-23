@@ -1,7 +1,8 @@
 class_name FeedbackHub
 extends Node
 ## Turns what the rules report into what the player sees and hears: footsteps and
-## landings, the ward renderer and the wards' sounds, creature sounds, glints and deaths,
+## landings, the ward renderer and the wards' sounds, creature sounds (the later
+## creatures' own events are CreatureCues'), glints and deaths,
 ## pickups, doors, secrets, the HUD's damage arcs, the hit pause. Weapons and things in
 ## flight are CombatFeedback's. No rules of its own.
 
@@ -15,6 +16,7 @@ var rig: CameraRig
 var view_model: ViewModelRig
 var wards: WardRenderer
 var hud: Hud
+var creature_cues: CreatureCues = CreatureCues.new()
 
 var _walked: float = 0.0
 var _last_position: Vector3 = Vector3.ZERO
@@ -40,11 +42,17 @@ func bind(game_loop: GameLoop, level_flow: LevelFlow) -> void:
 	flow.board_broken.connect(_on_board)
 	flow.prompt.connect(hud.prompt)
 	cues.caption.connect(hud.caption)
+	creature_cues.loop = loop
+	creature_cues.cues = cues
+	creature_cues.effects = effects
+	creature_cues.hooks = HookLine.new()
+	add_child(creature_cues.hooks)
 
 
 func _physics_process(_delta: float) -> void:
 	if loop == null or loop.player == null:
 		return
+	creature_cues.step(Time.get_ticks_msec() * 0.001)
 	var motor: PlayerMotor = loop.player.motor
 	if motor.jumped:
 		cues.own(&"jump", -4.0)
@@ -143,14 +151,11 @@ func _on_creature(event: CreatureEvent) -> void:
 			body.view.start_death()
 			var core: Vector3 = body.state.core()
 			var spray: Vector3 = ImpactEffects.toward_eye(core, rig.camera.global_position)
-			if body.state.def.matter == Matter.Kind.STRAW:
-				effects.play(ParticleKit.Kind.STRAW_DEATH, core, spray)
-				effects.play(ParticleKit.Kind.STRAW_SMOKE, core, spray)
-				effects.play(ParticleKit.Kind.EMBERS, core, spray)
-			else:
-				effects.play(ParticleKit.Kind.FUR_DEATH, core, spray)
-				effects.play(ParticleKit.Kind.FUR_TUFT, core, spray)
+			for kind: ParticleKit.Kind in ImpactEffects.death_kinds(body.state.def.matter):
+				effects.play(kind, core, spray)
 			hud.kill_marker()
+		_:
+			creature_cues.on_event(event, body)
 
 
 func _on_hurt(amount: float, from: Vector3) -> void:

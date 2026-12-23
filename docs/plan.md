@@ -105,7 +105,8 @@ milestones are only content.
   shown in the proving yard through the ward field (the creatures that use them come with
   the next item). Ward rule 4 built in milestone 2b: walkers path round live floor
   wards (`WardDetour`); the pad weapon wheel (Y held) with slow time on the easy levels.
-- [ ] Bludička, striga, mora, vodník, alpha wolf: art, sound, AI, tests.
+- [ ] Bludička, striga, mora, vodník, alpha wolf: art, sound, AI, tests. Mora and vodník
+  done (gdd.md "Mora and vodník, as built"; in the proving yard after the wolf pack).
 - [x] Difficulty levels with spawn masks; changeable at any time; tests (level 1 masked;
   bot runs on all four levels in testing.md).
 - [x] Time trial: par, ghost, input recordings with determinism test, Steam leaderboards

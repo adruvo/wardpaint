@@ -34,6 +34,13 @@ var _bursts: Dictionary[String, int] = {
 	"ward_star": 1,
 	"bound": 1,
 	"repelled": 2,
+	"emerged": 1,
+	"pinned": 1,
+	"pot": 1,
+	"hooked": 1,
+	"jet": 1,
+	"kill_mora": 1,
+	"kill_vodnik": 1,
 }
 var _bursting: bool = false
 
@@ -182,9 +189,9 @@ func _arena() -> void:
 	_bursts["shot_revolver"] = 1
 	_bursts["shot_sling"] = 1
 	var pilot: BotPilot = _watch(runner)
-	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 300.0:
+	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 420.0:
 		await get_tree().process_frame
-		if runner.session.director.is_finished(&"pack"):
+		if runner.session.director.is_finished(&"vodnik"):
 			break
 	pilot.stop()
 	print(pilot.report.text())
@@ -192,6 +199,10 @@ func _arena() -> void:
 	for weapon: StringName in [&"revolver", &"nail_crank", &"sling", &"rifle", &"shotgun"]:
 		if not used.has(weapon):
 			_fail("the bot never fired the %s in the arena" % weapon)
+	for encounter: StringName in [&"mora", &"vodnik"]:
+		if not runner.session.director.is_finished(encounter):
+			_fail("the bot did not win the %s fight" % encounter)
+	await ArenaCreatures.new().show_all(runner, self)
 	await ArenaCounters.new().show_all(runner, self)
 	runner.set_difficulty(DifficultyDef.Level.HOLLOW_NIGHT)
 	await _wait(0.3)
@@ -235,11 +246,24 @@ func _watch(runner: LevelRunner) -> BotPilot:
 		func(event: ProjectileEvent) -> void:
 			if event.kind == ProjectileEvent.Kind.BURST:
 				_burst("burst", 16)
+			elif event.kind == ProjectileEvent.Kind.LAUNCHED and event.projectile.def.washes_wards:
+				_burst("jet", 24)
 	)
 	runner.loop.creature_happened.connect(
 		func(event: CreatureEvent) -> void:
-			if event.kind == CreatureEvent.Kind.DIED:
-				_burst("kill", 24)
+			match event.kind:
+				CreatureEvent.Kind.DIED:
+					var body: CreatureBody = runner.loop.body_of(event.creature_id)
+					var own: String = "kill_%s" % body.state.def.id if body != null else "kill"
+					_burst(own if _bursts.get(own, 0) > 0 else "kill", 24)
+				CreatureEvent.Kind.EMERGED:
+					_burst("emerged", 30)
+				CreatureEvent.Kind.PINNED:
+					_burst("pinned", 30)
+				CreatureEvent.Kind.POT_OPENED:
+					_burst("pot", 20)
+				CreatureEvent.Kind.HOOKED:
+					_burst("hooked", 20)
 	)
 	runner.loop.ward_happened.connect(
 		func(event: WardEvent) -> void:
