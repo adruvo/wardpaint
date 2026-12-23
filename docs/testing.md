@@ -154,7 +154,9 @@ teleporting):
   for its name, more than 12 or a time out is a balance or AI bug to look into. Night
   Watch and Shepherd stay at no death. A timed-out run now names each creature still in
   the fight with its state, whether the bot could see it, where it was going and whether
-  it was going round a ward.
+  it was going round a ward. A later CI end-to-end run timed out on a fourth stall: a wolf of a
+  broken pack held against a fence ran on the spot for good; a broken pack's wolf that
+  gains less than 1 m in 3 s is now cornered and fights to the end (`FleeState`).
 - The end-to-end run passed twice in a row on the final build (one death in the pack fight
   on purpose, restart at the lodge, then the whole level).
 - When it waits for a fight to end and nothing is in sight, the bot walks to the nearest

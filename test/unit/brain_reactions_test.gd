@@ -86,14 +86,32 @@ func test_a_broken_pack_leaves_the_fight_only_when_far_enough_and_long_enough() 
 	_h.tick(wolf)
 	assert_str(String(wolf.state_name)).is_equal("flee")
 	assert_str(String(wolf.intent.animation)).is_equal("run")
-	_h.tick(wolf, 240)
+	_h.tick(wolf, 120)
+	wolf.creature.position = Vector3(0, 0, -12)
+	_h.tick(wolf, 90)
 	assert_bool(wolf.creature.fled).is_false()
+	assert_str(String(wolf.state_name)).is_equal("flee")
 	wolf.creature.position = Vector3(0, 0, -20)
 	_h.tick(wolf)
 	assert_bool(wolf.creature.fled).is_true()
 	_h.tick(wolf, 60)
 	assert_str(String(wolf.state_name)).is_equal("flee")
 	assert_int(_h.count(CreatureEvent.Kind.FLED)).is_equal(1)
+
+
+func test_a_cornered_wolf_of_a_broken_pack_turns_and_fights() -> void:
+	var pack: Pack = Pack.new()
+	var wolf: Brain = _h.brain(&"wolf", Vector3(0, 0, -8), true, pack)
+	pack.add(CreatureState.new(_h.defs[&"wolf"], 99, Vector3(0, 0, -30)))
+	pack.fleeing = true
+	_h.tick(wolf)
+	assert_str(String(wolf.state_name)).is_equal("flee")
+	_h.tick(wolf, int(FleeState.CORNER_SECONDS / DT) + 2)
+	assert_bool(wolf.cornered).is_true()
+	assert_str(String(wolf.state_name)).is_not_equal("flee")
+	assert_bool(wolf.creature.fled).is_false()
+	_h.tick(wolf, 60)
+	assert_str(String(wolf.state_name)).is_not_equal("flee")
 
 
 func test_a_far_wolf_of_a_broken_pack_waits_three_seconds_before_it_is_gone() -> void:
