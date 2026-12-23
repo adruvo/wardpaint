@@ -9,6 +9,9 @@ extends RefCounted
 
 const DETOUR_LIMIT: float = 1.5
 const RECHECK_SECONDS: float = 0.5
+## After a look that found a ward on the way but no way round, the next look waits longer:
+## the answer rarely changes, and each look costs path queries.
+const NO_WAY_RECHECK_SECONDS: float = 2.0
 const GOAL_MOVED: float = 2.0
 const REACHED: float = 1.0
 ## Distance kept from the ward's edge, besides the creature's own radius.
@@ -26,12 +29,19 @@ const BRAVE_SECONDS: float = 4.0
 
 var waypoint: Vector3 = Vector3.ZERO
 var active: bool = false
+## True when the last look found a ward on the way (with or without a way round).
+var last_crossed: bool = false
 
 var _recheck_left: float = 0.0
 var _goal: Vector3 = Vector3.INF
 var _brave_left: float = 0.0
 var _stall_time: float = 0.0
 var _stall_best: float = INF
+
+
+## Spreads the looks of many creatures over the ticks instead of all on one.
+func _init(creature_id: int = 0) -> void:
+	_recheck_left = RECHECK_SECONDS * float(creature_id % 30) / 30.0
 
 
 ## Bends a path intent of the creature round live floor wards (changes intent.target).
@@ -54,11 +64,20 @@ func apply(
 		_brave_left = BRAVE_SECONDS
 		return
 	var goal: Vector3 = intent.target
-	if _recheck_left <= 0.0 or _flat(goal, _goal) > GOAL_MOVED:
+	if _recheck_left <= 0.0 or (_goal.is_finite() and _flat(goal, _goal) > GOAL_MOVED):
 		_recheck_left = RECHECK_SECONDS
 		_goal = goal
-		var around: Variant = route(creature.position, goal, wards, query, creature.def.radius)
+		var near: Array[Ward] = near_wards(creature.position, goal, wards, creature.def.radius)
+		last_crossed = false
+		var around: Variant = null
+		if not near.is_empty():
+			var path: PackedVector3Array = query.path(creature.position, goal)
+			last_crossed = first_touched(path, near, creature.def.radius) != null
+			if last_crossed:
+				around = route(creature.position, goal, near, query, creature.def.radius)
 		var was: Vector3 = waypoint
+		if around == null and last_crossed:
+			_recheck_left = NO_WAY_RECHECK_SECONDS
 		active = around is Vector3
 		if active:
 			waypoint = around
@@ -100,7 +119,17 @@ static func route(
 	var straight: float = length(path)
 	var best: Variant = null
 	var best_length: float = straight * DETOUR_LIMIT
-	for side: Vector3 in _candidates(from, goal, crossed, query, body, best_length):
+	var sides: Array[Vector3] = []
+	sides.assign(Array(_candidates(from, goal, crossed, query, body, best_length)))
+	sides.sort_custom(
+		func(a: Vector3, b: Vector3) -> bool:
+			return _flat(from, a) + _flat(a, goal) < _flat(from, b) + _flat(b, goal)
+	)
+	for side: Vector3 in sides:
+		# A path is never shorter than the straight line, so once the straight way through a
+		# point is longer than the best way found, no later point can win (sorted).
+		if _flat(from, side) + _flat(side, goal) > best_length:
+			break
 		var there: PackedVector3Array = query.path(from, side)
 		if there.is_empty() or _flat(there[there.size() - 1], side) > 0.5:
 			continue
@@ -115,6 +144,21 @@ static func route(
 		best = side
 		best_length = total
 	return best
+
+
+## The live floor wards that could matter on the way from `from` to `goal`: those inside
+## the ellipse a detour of DETOUR_LIMIT may reach (plus the ward's size), so a creature far
+## from every ward spends no path query on them.
+static func near_wards(
+	from: Vector3, goal: Vector3, wards: Array[Ward], body: float
+) -> Array[Ward]:
+	var found: Array[Ward] = []
+	var limit: float = _flat(from, goal) * DETOUR_LIMIT
+	for ward: Ward in _floor_wards(wards):
+		var reach: float = 2.0 * (ward.radius() + body + CLEARANCE)
+		if _flat(from, ward.position) + _flat(ward.position, goal) <= limit + reach:
+			found.append(ward)
+	return found
 
 
 ## Points beside the ward and the open passages that could lie on a short enough way.
