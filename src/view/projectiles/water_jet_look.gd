@@ -2,14 +2,32 @@ class_name WaterJetLook
 extends Node3D
 ## A water jet in flight (the vodník's): a stretched, glassy lump of water with a tail of
 ## drops falling off behind it. Built in code; ProjectileView points it along its flight.
+## The mesh, its material and the tail are built once and shared by every jet: a vodník
+## throws often, and new resources on each throw cost frames.
 
 const WATER: Color = Color(0.55, 0.7, 0.78, 0.55)
 const LENGTH: float = 0.9
 const RADIUS: float = 0.17
 
+static var _capsule: CapsuleMesh
+static var _tail: PackedScene
+
 
 func _ready() -> void:
+	if _capsule == null:
+		_build()
 	var lump: MeshInstance3D = MeshInstance3D.new()
+	lump.mesh = _capsule
+	lump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The capsule's long axis is Y; the jet flies along -Z.
+	lump.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	add_child(lump)
+	var tail: GPUParticles3D = _tail.instantiate() as GPUParticles3D
+	add_child(tail)
+	tail.emitting = true
+
+
+static func _build() -> void:
 	var capsule: CapsuleMesh = CapsuleMesh.new()
 	capsule.radius = RADIUS
 	capsule.height = LENGTH
@@ -23,11 +41,7 @@ func _ready() -> void:
 	water.emission_enabled = true
 	water.emission = Color(0.1, 0.16, 0.2)
 	capsule.material = water
-	lump.mesh = capsule
-	lump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# The capsule's long axis is Y; the jet flies along -Z.
-	lump.rotation = Vector3(PI * 0.5, 0.0, 0.0)
-	add_child(lump)
+	_capsule = capsule
 	var tail: GPUParticles3D = ParticleKit.spray(
 		40, 0.5, "droplet.png", CreatureBursts.WATER, 0.06, 0.8, 9.0, -0.4
 	)
@@ -41,5 +55,9 @@ func _ready() -> void:
 	process.angle_max = 0.0
 	process.angular_velocity_min = 0.0
 	process.angular_velocity_max = 0.0
-	add_child(tail)
-	tail.emitting = true
+	tail.emitting = false
+	_tail = PackedScene.new()
+	var packed: Error = _tail.pack(tail)
+	if packed != OK:
+		push_error("Water jet tail could not be packed (%s)" % error_string(packed))
+	tail.free()

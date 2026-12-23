@@ -117,7 +117,9 @@ milestones are only content.
   the current build, the rest wait for their levels; list in release.md).
 - [x] Full settings and accessibility list of gdd.md; colour-safe palette; captions
   (settings screen in six tabs, shots at 1920x1080 and 1280x800 from `tools\autoplay.cmd`).
-- [ ] Performance: the "all creatures" arena within the Deck budgets.
+- [ ] Performance: the "all creatures" arena within the Deck budgets. The bench exists
+  (`tools\creature_bench.cmd`, testing.md); a reading on a quiet machine and on a Deck is
+  still to be taken.
 
 ## Milestone 3: chapter 1 and the demo
 

@@ -235,13 +235,17 @@ path queries at once, all on the same tick (9 ms per vodník, 200 ms frames with
 them; now only wards a detour could reach are looked at, the points are tried shortest
 first, a look with no way round waits 2 s and creatures spread their looks over the
 ticks), and every mora walked the whole scene tree for lights once a second, all on the
-same frame (70 ms; now one shared list).
+same frame (70 ms; now one shared list). The bludička's sparks and the vodník's water jet
+built new meshes, materials and particles for each throw (50 to 500 ms frames); both now
+build them once and share them.
 
 | Date | Build | Scene | Device | p95 ms | Worst ms | Draw calls | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-12-22 | milestone 1 | level 1 pasture, 24 creatures | development PC (Ryzen 7 5800X, RTX 3070 Ti), Deck preset, 1280x800 window | 9.12 (avg 6.08, p99 10.60) | 19.57 | 403 | Not a Deck. GPU render 1.76 ms, render CPU 0.82 ms: the rest of the frame is game code and physics, so the Deck's slower CPU is the risk. The device measurement is an owner gate (plan.md). |
 | 2026-12-22 | milestone 1, full level 1, new ornament, lanterns, view models | level 1 pasture, 24 creatures | same PC and preset | 30.25 (avg 18.65, p99 37.33) | 95.88 | 457 | Not a valid budget reading: about 20 other Godot processes from other work were running. GPU render 2.80 ms (was 1.76), render CPU 3.67 ms, 1.24 M primitives: the full level puts more houses and props in view. Re-run on a quiet machine before judging the budget. |
 | 2026-12-22 | milestone 1 | same | same PC, High preset, 1920x1080 window | 12.56 (avg 8.50, p99 15.68) | 26.08 | 415 | GPU render 5.36 ms |
+| 2026-12-23 | milestone 2b, all seven creature kinds | all creatures bench: level 1 pasture, 24 creatures of every kind | same PC, Deck preset, 1280x800 window | 16.15 (avg 11.78, p99 18.56) | 43.70 | 824 | Not a valid budget reading: about 10 other Godot processes were running. GPU render 1.77 ms, render CPU 1.80 ms; one frame over 33 ms in 60 s after the fixes (sparks, water jet, ward detours, mora lights shared or spread). |
+| 2026-12-23 | same | same | same PC, High preset, 1920x1080 window | 15.79 (avg 12.74, p99 17.45) | 35.04 | 839 | Same caveat. GPU render 3.75 ms |
 
 ## CI
 
