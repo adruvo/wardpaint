@@ -1,0 +1,21 @@
+{
+	"compositions": [
+		{
+			"id": "key",
+			"level": "res://content/levels/last_lantern.json",
+			"at": [5.0, 1.1, 19.0],
+			"look": [-6.0, 1.9, 8.0],
+			"fov": 46.0,
+			"wide_fov": 30.0,
+			"creatures": [
+				{"kind": "bubak", "at": [-3.0, 0.0, 9.0], "facing": [0.6, 0.0, 0.8], "clip": "move"},
+				{"kind": "wolf", "at": [-0.5, 0.0, 12.0], "facing": [0.5, 0.0, 0.85], "clip": "move", "warm_eyes": true},
+				{"kind": "wolf", "at": [-6.0, 0.0, 12.5], "facing": [0.7, 0.0, 0.7], "clip": "idle"}
+			],
+			"wards": [
+				{"ward": "sun", "at": [1.5, 0.05, 14.5], "normal": [0, 1, 0], "aim": [-0.6, 0.0, -0.8]}
+			],
+			"sizes": [[920, 430], [462, 174], [1232, 706], [748, 896], [600, 900], [3840, 1240], [1438, 810]]
+		}
+	]
+}
