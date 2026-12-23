@@ -13,6 +13,9 @@ var intent: Intent = Intent.new()
 var state_name: StringName = &""
 ## Direction locked at the end of the wind-up, used by the attack.
 var attack_direction: Vector3 = Vector3.FORWARD
+## Seconds since the brain started, and when each attack with a cooldown may come again.
+var age: float = 0.0
+var ready_at: Dictionary[StringName, float] = {}
 
 var _states: Dictionary[StringName, BrainState] = {}
 var _state: BrainState
@@ -33,14 +36,16 @@ func _init(subject: CreatureState) -> void:
 	_add(&"hurt", HurtState.new())
 	_add(&"flee", FleeState.new())
 	_add(&"dead", DeadState.new())
+	BrainSpecials.add_states(self)
 
 
 func start(context: BrainContext, first: StringName = &"idle") -> void:
-	_switch(first, context)
+	_switch(BrainSpecials.first_state(creature.def) if first == &"idle" else first, context)
 
 
 func step(context: BrainContext, query: WorldQuery, player_eye: Vector3) -> void:
 	_tick += 1
+	age += context.dt
 	if _tick % SENSE_EVERY_TICKS == 0 and creature.is_alive():
 		var sense_dt: float = context.dt * float(SENSE_EVERY_TICKS)
 		perception.sense(creature, player_eye, query, sense_dt)
@@ -70,6 +75,21 @@ func release_attack(context: BrainContext) -> void:
 	context.tokens.release(creature.id)
 	if creature.pack != null:
 		creature.pack.end_lunge(creature.id)
+
+
+## Adds or replaces a state (a creature's specials, BrainSpecials).
+func add_state(state_key: StringName, state: BrainState) -> void:
+	_add(state_key, state)
+
+
+## True when the attack's cooldown is over.
+func is_ready(attack_id: StringName) -> bool:
+	return age >= ready_at.get(attack_id, 0.0)
+
+
+## Starts the attack's cooldown.
+func cool_down(attack: AttackDef) -> void:
+	ready_at[attack.id] = age + attack.cooldown_seconds
 
 
 func _override() -> StringName:

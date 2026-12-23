@@ -35,7 +35,7 @@ func ray(from: Vector3, to: Vector3, mask: int, exclude: Array[RID] = []) -> Hit
 		hit.matter = body.matter
 	elif collider != null and collider.has_meta(&"matter"):
 		var matter: int = collider.get_meta(&"matter", 0)
-		hit.matter = clampi(matter, 0, Matter.Kind.size() - 1) as Matter.Kind
+		hit.matter = matter as Matter.Kind if Matter.Kind.values().has(matter) else Matter.Kind.SNOW
 	else:
 		hit.matter = Matter.Kind.SNOW
 	if collider is Node:

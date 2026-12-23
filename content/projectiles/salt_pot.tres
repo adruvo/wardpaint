@@ -18,3 +18,4 @@ bursts_on_expiry = true
 look = &"salt_pot"
 bounce_sound = &"pot_bounce"
 burst_sound = &"pot_burst"
+douses = true

@@ -21,6 +21,13 @@ enum Kind {
 	SALT_CLOUD,
 	BIND_WISPS,
 	STAR_PUSH,
+	# Kinds of the later creatures (CreatureBursts), numbered apart so lists can grow.
+	HAIR_BURST = 40,
+	HAIR_DEATH = 41,
+	WATER_SPLASH = 42,
+	WATER_DEATH = 43,
+	POT_SHARDS = 44,
+	SOUL_MOTES = 45,
 }
 
 ## How a burst is shaded: lit by the scene, tinted (unshaded, so backlit straw stays
@@ -42,6 +49,12 @@ const BURSTS: Array[Kind] = [
 	Kind.SALT_CLOUD,
 	Kind.BIND_WISPS,
 	Kind.STAR_PUSH,
+	Kind.HAIR_BURST,
+	Kind.HAIR_DEATH,
+	Kind.WATER_SPLASH,
+	Kind.WATER_DEATH,
+	Kind.POT_SHARDS,
+	Kind.SOUL_MOTES,
 ]
 
 const FX: String = "res://assets/textures/fx/"
@@ -63,6 +76,8 @@ const STAR_GLOW: Color = Color(1.0, 0.95, 0.84)
 
 
 static func make(kind: Kind) -> GPUParticles3D:
+	if kind >= Kind.HAIR_BURST:
+		return CreatureBursts.make(kind)
 	match kind:
 		Kind.SNOW_PUFF:
 			return _burst(10, 0.55, "snow_puff.png", SNOW, 0.28, 2.6, 3.0, 0.5)
@@ -165,6 +180,21 @@ static func _burst(
 	particles.process_material = process
 	particles.draw_pass_1 = _quad(size, texture, look)
 	return particles
+
+
+## A one-shot spray for the kits of other files (CreatureBursts), same numbers as _burst.
+static func spray(
+	count: int,
+	lifetime: float,
+	texture: String,
+	color: Color,
+	size: float,
+	speed: float,
+	gravity: float,
+	growth: float,
+	look: Look = Look.LIT
+) -> GPUParticles3D:
+	return _burst(count, lifetime, texture, color, size, speed, gravity, growth, look)
 
 
 ## A glowing burst in a colour of its own (the ward effects), not the warm default.

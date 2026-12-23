@@ -19,9 +19,11 @@ import soundfile
 
 import arsenal
 import bubak
+import mora
 import music
 import player
 import ui
+import vodnik
 import wards
 import weapons
 import wolf
@@ -115,6 +117,29 @@ EFFECTS = {
     "wolf_death": (wolf.wolf_death, -5.0, False),
     "wolf_step_1": (wolf.wolf_step, -18.0, False),
     "wolf_step_2": (wolf.wolf_step, -18.0, False),
+    "mora_idle_1": (mora.mora_idle(0), -14.0, False),
+    "mora_idle_2": (mora.mora_idle(1), -14.0, False),
+    "mora_alert": (mora.mora_alert, -6.0, False),
+    "mora_emerge": (mora.mora_emerge, -8.0, False),
+    "mora_windup": (mora.mora_windup, -3.0, False),
+    "mora_attack": (mora.mora_attack, -6.0, False),
+    "mora_pin": (mora.mora_pin, -5.0, False),
+    "mora_hit_1": (mora.mora_hit(0), -6.0, False),
+    "mora_hit_2": (mora.mora_hit(1), -6.0, False),
+    "mora_death": (mora.mora_death, -6.0, False),
+    "vodnik_idle_1": (vodnik.vodnik_idle(0), -12.0, False),
+    "vodnik_idle_2": (vodnik.vodnik_idle(1), -12.0, False),
+    "vodnik_alert": (vodnik.vodnik_alert, -5.0, False),
+    "vodnik_windup": (vodnik.vodnik_windup, -3.0, False),
+    "vodnik_attack": (vodnik.vodnik_attack, -4.0, False),
+    "vodnik_hook_windup": (vodnik.vodnik_hook_windup, -5.0, False),
+    "vodnik_hook": (vodnik.vodnik_hook, -5.0, False),
+    "vodnik_hit_1": (vodnik.vodnik_hit(0), -6.0, False),
+    "vodnik_hit_2": (vodnik.vodnik_hit(1), -6.0, False),
+    "vodnik_death": (vodnik.vodnik_death, -4.0, False),
+    "vodnik_pot": (vodnik.vodnik_pot, -4.0, False),
+    "vodnik_douse": (vodnik.vodnik_douse, -6.0, False),
+    "water_splash": (vodnik.water_splash, -5.0, False),
     "wind": (world.wind, -13.0, True),
     "lantern": (world.lantern, -22.0, True),
     "fire": (world.fire, -15.0, True),
@@ -137,7 +162,8 @@ EFFECTS = {
 for number in range(1, 5):
     EFFECTS[f"step_snow_{number}"] = (player.step_snow, -14.0, False)
 IMPACTS = {"straw": (weapons.impact_straw, -4.0), "fur": (weapons.impact_fur, -4.0),
-           "wood": (weapons.impact_wood, -6.0), "snow": (weapons.impact_snow, -8.0)}
+           "wood": (weapons.impact_wood, -6.0), "snow": (weapons.impact_snow, -8.0),
+           "hair": (mora.impact_hair, -5.0), "water": (vodnik.impact_water, -5.0)}
 for number in range(1, 3):
     for material, (maker, peak) in IMPACTS.items():
         EFFECTS[f"impact_{material}_{number}"] = (maker, peak, False)

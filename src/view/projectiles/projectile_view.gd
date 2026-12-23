@@ -1,7 +1,8 @@
 class_name ProjectileView
 extends Node3D
 ## Draws what is in flight from ProjectileSystem every frame: a nail is a short dark iron
-## streak with a hot glint, a salt pot the clay pot model tumbling end over end. The rules
+## streak with a hot glint, a salt pot the clay pot model tumbling end over end, a water
+## jet a lump of water shedding drops (WaterJetLook). The rules
 ## launch from the eye; the drawing starts at the muzzle and closes onto the true path over
 ## the first tenth of a second, so shots leave the gun and still land where aimed.
 
@@ -69,6 +70,10 @@ func _process(delta: float) -> void:
 
 
 func _make(shot: Projectile) -> Node3D:
+	if shot.def.look == &"water_jet":
+		var jet: WaterJetLook = WaterJetLook.new()
+		add_child(jet)
+		return jet
 	if shot.def.look == &"salt_pot" and _pot_scene != null:
 		var pot: Node3D = _pot_scene.instantiate()
 		add_child(pot)
@@ -90,6 +95,9 @@ func _place(node: Node3D, shot: Projectile, at: Vector3, delta: float) -> void:
 		node.rotate(heading.cross(Vector3.UP).normalized(), -POT_SPIN * delta)
 		return
 	var up: Vector3 = Vector3.UP if absf(heading.y) < 0.95 else Vector3.RIGHT
+	if shot.def.look == &"water_jet":
+		node.global_transform = Transform3D(Basis.looking_at(heading, up), at)
+		return
 	node.global_transform = Transform3D(
 		Basis.looking_at(heading, up), at - heading * NAIL_LENGTH * 0.5
 	)

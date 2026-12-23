@@ -13,6 +13,8 @@ var sliding: bool = false
 var surface: GroundReport.Surface = GroundReport.Surface.NORMAL
 ## Multiplier set by the game, for example 0.5 while painting a ward.
 var speed_factor: float = 1.0
+## Held down (the mora's pin): no walking, no jumping, no sliding until she is thrown off.
+var held: bool = false
 ## Events of the last tick, read by the view (sounds, landing dip).
 var jumped: bool = false
 var landed: bool = false
@@ -36,9 +38,9 @@ func step(input: TickInput, dt: float) -> Vector3:
 	jumped = false
 	slide_started = false
 	_coyote = def.coyote_time if grounded else maxf(_coyote - dt, 0.0)
-	_buffer = def.jump_buffer if input.jump_pressed else maxf(_buffer - dt, 0.0)
+	_buffer = def.jump_buffer if input.jump_pressed and not held else maxf(_buffer - dt, 0.0)
 	_slide_cooldown = maxf(_slide_cooldown - dt, 0.0)
-	var wish: Vector3 = input.wish_direction()
+	var wish: Vector3 = Vector3.ZERO if held else input.wish_direction()
 	_update_crouch(input, wish, dt)
 	if _buffer > 0.0 and (grounded or _coyote > 0.0):
 		_jump()
@@ -59,6 +61,15 @@ func absorb(actual_velocity: Vector3, report: GroundReport) -> void:
 	_can_stand = report.can_stand
 	if grounded and velocity.y < 0.0:
 		velocity.y = 0.0
+
+
+## A shove from outside (a water jet's knockback, a hook's pull); an upward part lifts the
+## player off the ground so friction does not eat it at once.
+func shove(push: Vector3) -> void:
+	velocity += push
+	if push.y > 0.0:
+		grounded = false
+		_coyote = 0.0
 
 
 func horizontal_speed() -> float:

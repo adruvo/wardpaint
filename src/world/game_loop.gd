@@ -30,6 +30,8 @@ var input: TickInput = TickInput.new()
 var _resolver: CombatResolver = CombatResolver.new()
 var _bodies: Dictionary[int, CreatureBody] = {}
 var _models: Dictionary[StringName, PackedScene] = {}
+## A creature held the player down last tick (the mora's pin).
+var _pinned: bool = false
 
 
 func setup(
@@ -59,6 +61,7 @@ func _physics_process(dt: float) -> void:
 		input.yaw = sampler.yaw
 		input.pitch = sampler.pitch
 	player.motor.speed_factor = 0.5 if session.wards.is_painting() else 1.0
+	player.motor.held = _pinned and session.player.is_alive()
 	player.advance(input, dt)
 	_step_weapons(dt)
 	_step_wards(dt)
@@ -90,6 +93,7 @@ func clear_creatures() -> void:
 	for body: CreatureBody in _bodies.values():
 		body.queue_free()
 	_bodies.clear()
+	_pinned = false
 	session.roster.clear()
 	session.projectiles.clear()
 
@@ -164,7 +168,10 @@ func _step_projectiles(dt: float) -> void:
 			event, session.roster, query, player.eye()
 		):
 			creature_happened.emit(result)
+		for washed: WardEvent in ProjectileRules.wash(event, session.wards):
+			ward_happened.emit(washed)
 		if event.kind == ProjectileEvent.Kind.HIT_PLAYER and session.player.is_alive():
+			_knock_back(event.projectile)
 			var lost: float = session.hurt_player(
 				event.projectile.damage * session.roster.damage_factor
 			)
@@ -198,8 +205,15 @@ func _step_creatures(dt: float) -> void:
 	var context: BrainContext = session.roster.step(
 		dt, player.global_position, player.eye(), alive, query
 	)
+	for shot: Projectile in context.launched:
+		projectile_happened.emit(
+			ProjectileEvent.make(ProjectileEvent.Kind.LAUNCHED, shot, shot.position)
+		)
 	for event: CreatureEvent in context.events:
 		creature_happened.emit(event)
+	_pinned = context.pinned_by >= 0
+	if context.player_push.length_squared() > 0.0 and alive:
+		player.motor.shove(context.player_push)
 	if context.player_damage > 0.0 and alive:
 		var lost: float = session.hurt_player(context.player_damage)
 		player_hurt.emit(lost, context.player_damage_from)
@@ -210,6 +224,14 @@ func _step_creatures(dt: float) -> void:
 	_reap()
 
 
+## A creature's throw that hits the player knocks them away from where it came.
+func _knock_back(shot: Projectile) -> void:
+	var def: ProjectileDef = shot.def
+	var away: Vector3 = Vector3(shot.velocity.x, 0.0, shot.velocity.z).normalized()
+	if def.push_speed > 0.0:
+		player.motor.shove(away * def.push_speed + Vector3.UP * def.push_lift)
+
+
 func _spawn_body(creature: CreatureState) -> void:
 	var path: String = creature.def.scene
 	if not _models.has(creature.def.id):
@@ -218,8 +240,11 @@ func _spawn_body(creature: CreatureState) -> void:
 			push_error("Cannot load creature model %s" % path)
 			return
 		_models[creature.def.id] = model
-	var body: CreatureBody = CreatureBody.new()
+	var body: CreatureBody = ClimbingBody.new() if creature.def.climbs_walls else CreatureBody.new()
 	creatures_root.add_child(body)
+	if body is ClimbingBody:
+		var climber: ClimbingBody = body
+		climber.player = player
 	body.setup(creature, session.roster.brain_of(creature.id), _models[creature.def.id])
 	_bodies[creature.id] = body
 	creature_spawned.emit(body)
@@ -271,7 +296,7 @@ func _visible_cores() -> PackedVector3Array:
 	if query == null:
 		return cores
 	for creature: CreatureState in session.roster.creatures:
-		if not creature.is_alive() or creature.fled:
+		if not creature.targetable():
 			continue
 		var near: bool = creature.position.distance_to(player.global_position) < 40.0
 		if near and query.line_of_sight(player.eye(), creature.core()):

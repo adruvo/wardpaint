@@ -16,9 +16,19 @@ static func falloff(def: WeaponDef, distance: float) -> float:
 ## Damage of one pellet or blade hit.
 static func damage_of(def: WeaponDef, base: float, hit: HitInfo) -> float:
 	var amount: float = base * falloff(def, hit.distance)
-	if hit.weak_point:
+	if hit.pot >= 0:
+		amount *= hit.pot_multiplier
+	elif hit.weak_point:
 		amount *= def.weak_point_multiplier
 	return amount
+
+
+## Marks a hit that lands on a closed soul pot: the creature's own multiplier replaces the
+## weapon's weak point (docs/gdd.md, the vodník: pots x2).
+static func mark_pot(hit: HitInfo, creature: CreatureState) -> void:
+	hit.pot = creature.pot_at(hit.point)
+	if hit.pot >= 0:
+		hit.pot_multiplier = creature.def.pot_multiplier
 
 
 ## Knockback speed for a creature, scaled by the share of the full weapon damage dealt.

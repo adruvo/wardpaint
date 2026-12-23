@@ -37,6 +37,11 @@ including the arsenal (spin-up, ammunition per shot, the design table, weak poin
 things in flight (nails, salt pots, bounce, splash through no wall, creature shots slowed
 by difficulty and knots), the knot, the star and the counters, the difficulty levels with
 their spawn masks and save migration, and nails through the real physics in level 1.
+With the mora and the vodník: 437 tests, adding their brains (keyhole, star, pounce, pin;
+jet arc, salt, hook, washing wards), soul pots, smear by climbers, the low arc, the held
+player, their particle kits and the veil's light share, and three scenes in the proving
+yard (`test/integration/creatures_test.gd`: a pot shot through the real physics, a pin
+broken by a shot, a climb over a wall).
 Reports go to `reports/`.
 
 What the shooter adds, all against sim classes without a level running:
@@ -76,6 +81,9 @@ Scene runner suites that load real scenes headless:
   has a path to the player start, every key opens its door, the exit trigger ends the level.
 - Weapon and ward in a test arena: a scripted player fires at a creature body and the sim
   receives the hit; a ward painted on a doorway burns a creature that is driven through it.
+- Creatures in the proving yard **(exists for the mora and the vodník)**: a revolver shot on
+  a soul pot opens it and staggers him; the mora comes out, pins the player and a shot
+  throws her off; her body climbs a wall in its way and goes over it.
 
 ## Determinism test
 

@@ -53,6 +53,8 @@ WEAPON_SHOTGUN,Hunter's shotgun,Poľovnícka dvojka
 WARD_SUN,Sun ward,Slnečný znak
 CREATURE_BUBAK,Bubák,Bubák
 CREATURE_WOLF,Wolf,Vlk
+CREATURE_MORA,Mora,Mora
+CREATURE_VODNIK,Vodník,Vodník
 PICKUP_HERB,Herb bundle,Zväzok bylín
 PICKUP_HONEY_CAKE,Honey cake,Medovník
 PICKUP_SHEEPSKIN,Sheepskin,Kožuch
@@ -76,6 +78,17 @@ CAPTION_DOG,Dog barks far off,Pes šteká v diaľke
 CAPTION_DOOR,Door creaks,Vŕzganie dverí
 CAPTION_FIRE,Ward fire burns,Horí ochranný oheň
 CAPTION_GATE,Gate opens,Otvára sa brána
+CAPTION_MORA_EMERGE,Something squeezes through a crack,Niečo sa pretláča škárou
+CAPTION_MORA_GATHER,Mora coils to spring,Mora sa chystá na skok
+CAPTION_MORA_HISS,Mora hisses,Mora syčí
+CAPTION_MORA_PIN,Mora on your chest - hit her,Mora ti sedí na hrudi - udri ju
+CAPTION_MORA_WHISPER,Something whispers in the wall,V stene niečo šepká
+CAPTION_VODNIK_BELLOW,Vodník bellows,Vodník reve
+CAPTION_VODNIK_DOUSE,Salt hisses on the vodník,Soľ syčí na vodníkovi
+CAPTION_VODNIK_DRIP,Water drips and gurgles,Voda kvapká a bublá
+CAPTION_VODNIK_GULP,Vodník gulps water,Vodník hltá vodu
+CAPTION_VODNIK_HOOK,Vodník swings his hook,Vodník roztáča hák
+CAPTION_VODNIK_POT,A soul pot shatters,Hrnček s dušou praskol
 CAPTION_WOLF_BARK,Wolf barks,Vlk šteká
 CAPTION_WOLF_GROWL,Wolf growls,Vlk vrčí
 CAPTION_WOLF_HOWL,Wolf howls,Vlk zavýja

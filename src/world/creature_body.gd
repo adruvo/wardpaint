@@ -61,18 +61,29 @@ func advance(dt: float) -> void:
 	var direction: Vector3 = Vector3.ZERO
 	if intent.move != Intent.Move.STAND:
 		direction = _direction_to(intent)
-	var wanted: Vector3 = direction * intent.speed * state.slow
-	var push: Vector3 = state.push
-	state.push = push.move_toward(Vector3.ZERO, PUSH_DECAY * dt)
-	velocity.x = wanted.x + push.x
-	velocity.z = wanted.z + push.z
-	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * dt
-	move_and_slide()
+	_move(intent, direction, dt)
 	_speed = Vector2(velocity.x, velocity.z).length()
 	_turn(intent, direction, dt)
 	state.position = global_position
 	state.facing = -global_basis.z
 	view.animate(intent.animation, _speed, state.slow)
+
+
+## Walks: the intended speed plus knockback, with gravity. Climbers move their own way.
+func _move(intent: Intent, direction: Vector3, dt: float) -> void:
+	var wanted: Vector3 = direction * intent.speed * state.slow
+	var push: Vector3 = _take_push(dt)
+	velocity.x = wanted.x + push.x
+	velocity.z = wanted.z + push.z
+	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * dt
+	move_and_slide()
+
+
+## This tick's knockback, which then decays.
+func _take_push(dt: float) -> Vector3:
+	var push: Vector3 = state.push
+	state.push = push.move_toward(Vector3.ZERO, PUSH_DECAY * dt)
+	return push
 
 
 func _direction_to(intent: Intent) -> Vector3:

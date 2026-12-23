@@ -92,7 +92,7 @@ func _advance(
 	var target: int = -1
 	if shot.thrower == Projectile.Thrower.PLAYER:
 		for creature: CreatureState in creatures:
-			if not creature.is_alive() or creature.fled:
+			if not creature.targetable():
 				continue
 			var t: float = column_hit(
 				from, to, creature.position, creature.def.radius + reach, creature.def.height

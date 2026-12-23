@@ -9,6 +9,9 @@ var normal: Vector3 = Vector3.UP
 var distance: float = 0.0
 var matter: Matter.Kind = Matter.Kind.NONE
 var weak_point: bool = false
+## The closed soul pot it landed on (-1: none) and that pot's damage multiplier.
+var pot: int = -1
+var pot_multiplier: float = 1.0
 ## Direction the hit travelled, for knockback.
 var direction: Vector3 = Vector3.FORWARD
 ## Scene path of what was hit in the world (doors, breakable walls), empty for none.

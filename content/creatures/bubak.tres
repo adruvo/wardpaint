@@ -39,3 +39,4 @@ burn_multiplier = 2.0
 matter = 4
 scene = "res://assets/models/creatures/bubak.glb"
 sound_prefix = &"bubak"
+idle_sound_seconds = 5.0

@@ -41,6 +41,8 @@ func intent() -> Intent:
 
 ## Name of the state that chases the player for this kind of creature.
 func chase_state() -> StringName:
+	if BrainSpecials.CHASE.has(creature().def.brain):
+		return BrainSpecials.CHASE[creature().def.brain]
 	if creature().def.brain == CreatureDef.BrainKind.PACK_HUNTER:
 		return &"circle"
 	return &"approach"

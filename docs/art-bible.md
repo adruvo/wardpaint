@@ -145,6 +145,16 @@ creature. Death is a material event, never a body: straw bursts and burns, a wol
 dark smoke and fur, a wisp shatters into motes, a striga collapses into ash and cloth, a mora
 dissolves into hair strands, a vodník bursts into water.
 
+As built (`art/blender/creatures/mora_*.py`, `vodnik_*.py`): the mora has the base clips plus
+emerge (out of a crack, hair first) and pin (a looping press); her model lies flat on what she
+holds, the floor, a wall or the player's chest. Her skin and hair go through
+`assets/shaders/mora_veil.gdshader` (MoraVeil): unrevealed they bend and darken the picture
+behind them with a faint cold rim, revealed they show her pale skin and hair strands lit by
+the scene. The vodník adds hook wind-up and hook clips, a lid bone per soul pot (shrunk to
+nothing when the pot is shot open, with shards and rising soul lights), a steady drip from
+his coat hem (stops while salt dries him), a glassy water jet with a tail of drops and the
+hook on its rope drawn for the moment of the throw.
+
 View models (the most looked-at objects in the game) follow these rules, built by
 `art/blender/viewmodels.py`:
 

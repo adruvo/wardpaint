@@ -7,7 +7,7 @@ extends Node3D
 ## second after the burst starts.
 
 const BLEND: float = 0.12
-const LOOPS: Array[StringName] = [&"idle", &"move", &"run", &"burn"]
+const LOOPS: Array[StringName] = [&"idle", &"move", &"run", &"burn", &"pin"]
 const OVERLAY: Shader = preload("res://assets/shaders/creature_overlay.gdshader")
 const EYES_COLD: Color = Color(0.75, 0.86, 1.0)
 const EYES_WARM: Color = Color(1.0, 0.55, 0.18)
@@ -67,6 +67,7 @@ func setup(creature: CreatureState, model: PackedScene) -> void:
 		mesh_instance.material_overlay = overlay
 		_overlays.append(overlay)
 		_prepare_surfaces(mesh_instance)
+	CreatureLook.attach(self, _model)
 
 
 ## Plays a clip by name with a short blend; move clips follow the actual ground speed.

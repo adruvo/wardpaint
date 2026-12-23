@@ -11,6 +11,17 @@ var events: Array[CreatureEvent] = []
 ## Damage the player takes this tick from attacks that connected.
 var player_damage: float = 0.0
 var player_damage_from: Vector3 = Vector3.ZERO
+## What the creatures throw goes into the level's flight list; this tick's throws are
+## listed for the view.
+var projectiles: ProjectileSystem
+var launched: Array[Projectile] = []
+## The live wards, for creatures that read them (the vodník washes them out, the mora
+## stays in her keyhole behind a star).
+var ward_field: WardField
+## Speed to add to the player this tick (a hook's pull).
+var player_push: Vector3 = Vector3.ZERO
+## The creature holding the player down this tick (the mora's pin), -1 for none.
+var pinned_by: int = -1
 
 
 func flat_distance(from: Vector3) -> float:

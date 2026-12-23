@@ -1,0 +1,45 @@
+class_name WaterJetLook
+extends Node3D
+## A water jet in flight (the vodník's): a stretched, glassy lump of water with a tail of
+## drops falling off behind it. Built in code; ProjectileView points it along its flight.
+
+const WATER: Color = Color(0.55, 0.7, 0.78, 0.55)
+const LENGTH: float = 0.9
+const RADIUS: float = 0.17
+
+
+func _ready() -> void:
+	var lump: MeshInstance3D = MeshInstance3D.new()
+	var capsule: CapsuleMesh = CapsuleMesh.new()
+	capsule.radius = RADIUS
+	capsule.height = LENGTH
+	var water: StandardMaterial3D = StandardMaterial3D.new()
+	water.albedo_color = WATER
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water.roughness = 0.05
+	water.metallic_specular = 0.9
+	water.rim_enabled = true
+	water.rim = 0.6
+	water.emission_enabled = true
+	water.emission = Color(0.1, 0.16, 0.2)
+	capsule.material = water
+	lump.mesh = capsule
+	lump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The capsule's long axis is Y; the jet flies along -Z.
+	lump.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	add_child(lump)
+	var tail: GPUParticles3D = ParticleKit.spray(
+		40, 0.5, "droplet.png", CreatureBursts.WATER, 0.06, 0.8, 9.0, -0.4
+	)
+	tail.one_shot = false
+	tail.explosiveness = 0.0
+	tail.position = Vector3(0.0, 0.0, LENGTH * 0.4)
+	var process: ParticleProcessMaterial = tail.process_material
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	process.emission_sphere_radius = RADIUS
+	process.angle_min = 0.0
+	process.angle_max = 0.0
+	process.angular_velocity_min = 0.0
+	process.angular_velocity_max = 0.0
+	add_child(tail)
+	tail.emitting = true
