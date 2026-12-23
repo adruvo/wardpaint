@@ -14,6 +14,8 @@ var _path: String
 var _achievements: Dictionary[String, bool] = {}
 var _stats: Dictionary[String, float] = {}
 var _boards: Dictionary[String, Array] = {}
+## Boards declared ascending (lower first, times); every other board sorts descending.
+var _ascending: Dictionary[String, bool] = {}
 var _rich_presence: Dictionary[String, String] = {}
 
 
@@ -75,6 +77,12 @@ func store_stats() -> bool:
 	return _save()
 
 
+func define_board(board: String, ascending: bool, _shows_time: bool = false) -> void:
+	_ascending[board] = ascending
+	if _boards.has(board):
+		_boards[board].sort_custom(_sorter(board))
+
+
 func submit_score(
 	board: String,
 	score: int,
@@ -104,12 +112,12 @@ func add_local_score(
 			continue
 		found = true
 		var old_score: int = existing.get("score", 0)
-		if not keep_best or score > old_score:
+		if not keep_best or is_better(board, score, old_score):
 			rows[index] = row
 		break
 	if not found:
 		rows.append(row)
-	rows.sort_custom(_sort_rows)
+	rows.sort_custom(_sorter(board))
 	if rows.size() > MAX_ROWS_PER_BOARD:
 		rows.resize(MAX_ROWS_PER_BOARD)
 	_boards[board] = rows
@@ -127,6 +135,17 @@ func fetch_around_player(board: String, before: int = 4, after: int = 4) -> void
 	var first: int = maxi(rank - 1 - maxi(before, 0), 0)
 	var last: int = rank - 1 + maxi(after, 0)
 	leaderboard_received.emit(board, _entries(board, first, last - first + 1), true)
+
+
+## Offline there are no friends: the player's own row only.
+func fetch_friends(board: String) -> void:
+	var rank: int = _rank_of(board, LOCAL_PLAYER_ID)
+	leaderboard_received.emit(board, _entries(board, maxi(rank - 1, 0), 1 if rank > 0 else 0), true)
+
+
+## True when score ranks above other on the board (lower for ascending boards).
+func is_better(board: String, score: int, other: int) -> bool:
+	return score < other if _ascending.get(board, false) else score > other
 
 
 ## There is no store page without a platform.
@@ -148,10 +167,11 @@ func rich_presence() -> Dictionary[String, String]:
 	return _rich_presence.duplicate()
 
 
-func _sort_rows(a: Dictionary, b: Dictionary) -> bool:
-	var score_a: int = a.get("score", 0)
-	var score_b: int = b.get("score", 0)
-	return score_a > score_b
+func _sorter(board: String) -> Callable:
+	return func(a: Dictionary, b: Dictionary) -> bool:
+		var score_a: int = a.get("score", 0)
+		var score_b: int = b.get("score", 0)
+		return is_better(board, score_a, score_b)
 
 
 func _rank_of(board: String, id: String) -> int:
@@ -231,7 +251,7 @@ func _load() -> void:
 					var row: Dictionary = item
 					row["score"] = int(str(row.get("score", 0)).to_float())
 					rows.append(row)
-		rows.sort_custom(_sort_rows)
+		rows.sort_custom(_sorter(str(board)))
 		_boards[str(board)] = rows
 	local_player_name = str(data.get("player_name", local_player_name))
 

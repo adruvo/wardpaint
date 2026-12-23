@@ -67,7 +67,9 @@ func test_the_ghost_figure_plays_the_track_and_fades_near_the_viewer() -> void:
 	var end: Vector3 = track.position_at(track.duration())
 	var ghost: GhostFigure = auto_free(GhostFigure.new())
 	ghost.track = track
-	ghost.time = 100.0
+	var run: RunState = RunState.new(&"test_ghost_level", true)
+	run.elapsed = 100.0
+	ghost.run = run
 	var viewer: Node3D = auto_free(Node3D.new())
 	add_child(viewer)
 	viewer.position = end + Vector3(0.0, 0.0, -30.0)

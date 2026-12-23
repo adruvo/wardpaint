@@ -1,0 +1,25 @@
+"lang"
+{
+	"Language"	"slovak"
+	"Tokens"
+	{
+		"#Menu"	"V menu"
+		"#Campaign"	"%chapter%. kapitola - {#Level_%level%}"
+		"#TimeTrial"	"Časovka - {#Level_%level%}"
+		"#Level"	"{#Level_%level%}"
+		"#Level_arena"	"Skúšobný dvor"
+		"#Level_belfry"	"Zvonica"
+		"#Level_charcoal_burners"	"Uhliari"
+		"#Level_frozen_bog"	"Zamrznuté močiare"
+		"#Level_granary"	"Sýpka"
+		"#Level_ice_cave"	"Ľadová jaskyňa"
+		"#Level_last_lantern"	"Posledný lampáš"
+		"#Level_mill"	"Mlyn"
+		"#Level_mill_pond"	"Mlynský rybník"
+		"#Level_morena"	"Morena"
+		"#Level_painted_houses"	"Maľované domy"
+		"#Level_shepherds_hut"	"Salaš"
+		"#Level_white_pass"	"Biely priesmyk"
+		"#Level_woodcutters_path"	"Drevorubačský chodník"
+	}
+}

@@ -1,0 +1,25 @@
+"lang"
+{
+	"Language"	"english"
+	"Tokens"
+	{
+		"#Menu"	"In the menu"
+		"#Campaign"	"Chapter %chapter% - {#Level_%level%}"
+		"#TimeTrial"	"Time trial - {#Level_%level%}"
+		"#Level"	"{#Level_%level%}"
+		"#Level_arena"	"Proving Yard"
+		"#Level_belfry"	"The Belfry"
+		"#Level_charcoal_burners"	"Charcoal Burners"
+		"#Level_frozen_bog"	"Frozen Bog"
+		"#Level_granary"	"The Granary"
+		"#Level_ice_cave"	"The Ice Cave"
+		"#Level_last_lantern"	"The Last Lantern"
+		"#Level_mill"	"The Mill"
+		"#Level_mill_pond"	"The Mill Pond"
+		"#Level_morena"	"Morena"
+		"#Level_painted_houses"	"Painted Houses"
+		"#Level_shepherds_hut"	"The Shepherd's Hut"
+		"#Level_white_pass"	"The White Pass"
+		"#Level_woodcutters_path"	"Woodcutters' Path"
+	}
+}

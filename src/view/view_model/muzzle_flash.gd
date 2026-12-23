@@ -9,6 +9,7 @@ const SECONDS: float = 0.034
 ## 100 to 133 ms in 60 fps footage, docs/gdd.md "Feel numbers").
 const LIGHT_SECONDS: float = 0.09
 const LIGHT_ENERGY: float = 7.0
+const STAR_COLOR: Color = Color(2.4, 1.7, 1.0)
 const TEXTURES: Array[String] = [
 	"res://assets/textures/fx/muzzle_star_1.png", "res://assets/textures/fx/muzzle_star_2.png"
 ]
@@ -33,7 +34,7 @@ func _ready() -> void:
 	for path: String in TEXTURES:
 		var material: StandardMaterial3D = StandardMaterial3D.new()
 		material.albedo_texture = load(path)
-		material.albedo_color = Color(2.4, 1.7, 1.0)
+		material.albedo_color = STAR_COLOR
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -52,10 +53,12 @@ func _ready() -> void:
 
 
 func fire() -> void:
-	_quad.material_override = _materials[randi() % _materials.size()]
+	var material: StandardMaterial3D = _materials[randi() % _materials.size()]
+	material.albedo_color = FlashLimit.sprite(STAR_COLOR)
+	_quad.material_override = material
 	_quad.rotation.z = randf() * TAU
 	_quad.scale = Vector3.ONE * randf_range(0.85, 1.15)
-	_light.light_energy = LIGHT_ENERGY * size
+	_light.light_energy = FlashLimit.light(LIGHT_ENERGY * size)
 	_left = SECONDS
 	_light_left = LIGHT_SECONDS
 	_quad.visible = true
@@ -69,4 +72,4 @@ func _process(delta: float) -> void:
 	if _light_left > 0.0:
 		_light_left = maxf(_light_left - delta, 0.0)
 		var share: float = _light_left / LIGHT_SECONDS
-		_light.light_energy = LIGHT_ENERGY * size * share * share
+		_light.light_energy = FlashLimit.light(LIGHT_ENERGY * size) * share * share

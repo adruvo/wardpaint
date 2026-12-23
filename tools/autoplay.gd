@@ -81,20 +81,28 @@ func _smoke() -> void:
 	await _key(KEY_ENTER)
 	await _shot("settings_changed")
 	await _key(KEY_ENTER)
-	for step: int in 4:
+	for step: int in 3:
 		await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	await _wait(0.3)
 	await _shot("settings_slovak")
 	await _key(KEY_LEFT)
-	for step: int in 28:
-		await _key(KEY_DOWN)
+	# Every other tab: accessibility, HUD, camera, aim (by pad shoulder), bindings.
+	for tab: String in ["accessibility", "hud", "camera"]:
+		await _key(KEY_E)
+		await _wait(0.3)
+		await _shot("settings_" + tab)
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await _wait(0.3)
+	await _shot("settings_aim")
+	await _key(KEY_E)
 	await _wait(0.3)
 	await _shot("settings_controls")
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	_expect_scene("MainMenu")
 	await _shot("menu_after_settings")
+	await _results_card()
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	_expect_node("ConfirmDialog")
@@ -275,6 +283,45 @@ func _pad(button: JoyButton) -> void:
 		Input.parse_input_event(event)
 		await _wait(0.06)
 	await _wait(0.12)
+
+
+## The time trial results card with its board panel, over the menu: a local board seeded
+## with rivals in memory (nothing written), the run placed fourth.
+func _results_card() -> void:
+	var backend: NullBackend = NullBackend.new()
+	backend.initialize()
+	backend.define_board(TimeTrialRules.board_of(&"last_lantern"), true, true)
+	var rivals: PackedStringArray = ["Zuzka", "Matej", "Bohdana", "Ondrej", "Kvetka"]
+	for index: int in rivals.size():
+		backend.add_local_score(
+			TimeTrialRules.board_of(&"last_lantern"),
+			"r%d" % index,
+			rivals[index],
+			371_000 + index * 9_000
+		)
+	var card: ResultsCard = ResultsCard.new()
+	card.title_key = "LEVEL_LAST_LANTERN"
+	card.new_best = true
+	card.stamped = true
+	card.rows = [
+		["RESULTS_TIME", RunClock.format(394_250) + "  *"],
+		["RESULTS_BEST", RunClock.format(394_250)],
+		["RESULTS_PAR", RunClock.format(410_000)],
+		["RESULTS_KILLS", "31 / 34"],
+		["RESULTS_SECRETS", "2 / 3"],
+		["RESULTS_SKETCH", tr("RESULTS_YES")],
+		["RESULTS_DEATHS", "0"],
+		["RESULTS_DIFFICULTY", tr("DIFFICULTY_SHEPHERD")],
+	]
+	var board: TrialBoard = TrialBoard.new(backend, &"last_lantern")
+	card.board = board
+	get_tree().current_scene.add_child(card)
+	board.submit(394_250, 410_000, 1)
+	# The rows count up one after another; the stamp lands after the last.
+	await _wait(5.0)
+	await _shot("results_trial")
+	card.queue_free()
+	await _wait(0.3)
 
 
 ## A screenshot named by label (ArenaCounters calls this too).

@@ -70,6 +70,14 @@ ui_cancel={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"keycode":4194305), Object(InputEventJoypadButton,"button_index":1)]
 }
+ui_tab_prev={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":81), Object(InputEventKey,"keycode":4194323), Object(InputEventJoypadButton,"button_index":9)]
+}
+ui_tab_next={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"keycode":69), Object(InputEventKey,"keycode":4194324), Object(InputEventJoypadButton,"button_index":10)]
+}
 move_left={
 "deadzone": 0.3,
 "events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventKey,"physical_keycode":4194319), Object(InputEventJoypadButton,"button_index":13), Object(InputEventJoypadMotion,"axis":0,"axis_value":-1.0)]

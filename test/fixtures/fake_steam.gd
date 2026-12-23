@@ -24,6 +24,9 @@ var calls: PackedStringArray = PackedStringArray()
 var achievements: Dictionary[String, bool] = {}
 var stats: Dictionary[String, float] = {}
 var boards: Dictionary[String, int] = {"time_c1_l1": 11}
+## Sort method of each board handle (Steam.LeaderboardSortMethod: 1 ascending, 2 descending).
+var sort_methods: Dictionary[int, int] = {11: 1}
+var display_types: Dictionary[int, int] = {}
 var rows: Array[Dictionary] = []
 var overlay_enabled: bool = false
 var rich_presence: Dictionary[String, String] = {}
@@ -108,6 +111,22 @@ func findLeaderboard(leaderboard_name: String) -> void:
 		_queue.append(leaderboard_find_result.emit.bind(boards[leaderboard_name], 1))
 	else:
 		_queue.append(leaderboard_find_result.emit.bind(0, 0))
+
+
+## Like Steam: an existing board is found as it is; a missing one is made with the given
+## sort and display.
+func findOrCreateLeaderboard(leaderboard_name: String, sort_method: int, display_type: int) -> void:
+	calls.append("findOrCreate:%s:%d:%d" % [leaderboard_name, sort_method, display_type])
+	if not boards.has(leaderboard_name):
+		var handle: int = 100 + boards.size()
+		boards[leaderboard_name] = handle
+		sort_methods[handle] = sort_method
+		display_types[handle] = display_type
+	_queue.append(leaderboard_find_result.emit.bind(boards[leaderboard_name], 1))
+
+
+func getLeaderboardSortMethod(this_leaderboard: int = 0) -> int:
+	return sort_methods.get(this_leaderboard, 0)
 
 
 func uploadLeaderboardScore(

@@ -67,6 +67,32 @@ static func pickups() -> Dictionary[StringName, PickupDef]:
 	return result
 
 
+## The chapters of the campaign in order.
+static func chapters() -> Array[ChapterDef]:
+	var result: Array[ChapterDef] = []
+	for item: Resource in _load_folder("chapters"):
+		if item is ChapterDef:
+			result.append(item)
+	result.sort_custom(func(a: ChapterDef, b: ChapterDef) -> bool: return a.number < b.number)
+	return result
+
+
+## The chapter a level belongs to, null for levels outside the campaign (the proving yard).
+static func chapter_of(level_id: StringName) -> ChapterDef:
+	for chapter: ChapterDef in chapters():
+		if chapter.has_level(level_id):
+			return chapter
+	return null
+
+
+static func achievements() -> Array[AchievementDef]:
+	var result: Array[AchievementDef] = []
+	for item: Resource in _load_folder("achievements"):
+		if item is AchievementDef:
+			result.append(item)
+	return result
+
+
 ## Every resource file in content/<folder>, sorted by name so the order is stable.
 static func _load_folder(folder: String) -> Array[Resource]:
 	var result: Array[Resource] = []

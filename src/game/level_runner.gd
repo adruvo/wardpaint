@@ -27,6 +27,9 @@ var _views: LevelViews
 var _menus: CanvasLayer
 var _ghost: GhostFigure
 var _recording: GhostTrack
+var _ghost_flags: int = 0
+var _tally: RunTally
+var _achievements: AchievementService
 
 
 func _ready() -> void:
@@ -75,6 +78,13 @@ func _ready() -> void:
 	loop.creature_happened.connect(_count_kill)
 	loop.creature_spawned.connect(func(_body: CreatureBody) -> void: session.run.creatures_met += 1)
 	loop.player_died.connect(_on_died)
+	_watch_for_ghost()
+	_tally = RunTally.new()
+	add_child(_tally)
+	_tally.bind(loop, flow, session)
+	_achievements = AchievementService.new(Platform.backend)
+	session.auto_switch = Settings.data.auto_weapon_switch
+	Events.setting_changed.connect(_on_setting_changed)
 	flow.exit_reached.connect(_finish)
 	flow.checkpoint_reached.connect(func(_id: StringName) -> void: _save_checkpoint())
 	_begin()
@@ -92,13 +102,17 @@ func _begin() -> void:
 		_checkpoint = session.run.checkpoint_data(session.player)
 	if time_trial:
 		_start_time_trial()
+	hud.par_ms = data.par_ms() if time_trial else 0
+	RichPresence.level(Platform.backend, data.id, data.name_key, time_trial)
 
 
 func _physics_process(dt: float) -> void:
 	if _recording != null and state == State.PLAYING:
 		var weapon: WeaponDef = session.weapons.current_def()
 		var slot: int = weapon.slot if weapon != null else 0
-		_recording.record(dt, player.global_position, sampler.yaw, slot)
+		var where: Vector3 = player.global_position
+		_recording.record(dt, where, sampler.yaw, slot, sampler.pitch, _ghost_flags)
+	_ghost_flags = 0
 	if state == State.PLAYING and loop.input.use_pressed:
 		flow.use(player.eye())
 
@@ -163,6 +177,7 @@ func _capture_mouse() -> void:
 func _quit_to_menu() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_achievements.settle(_tally.tally, _records(), session.run, false)
 	Save.save_game()
 	SceneRouter.go_to_menu()
 
@@ -202,6 +217,7 @@ func _save_checkpoint() -> void:
 	_checkpoint = session.run.checkpoint_data(session.player)
 	Save.data["run"] = _checkpoint
 	Save.save_game()
+	_achievements.settle(_tally.tally, _records(), session.run, false)
 
 
 func _start_time_trial() -> void:
@@ -217,7 +233,7 @@ func _start_time_trial() -> void:
 		_ghost.viewer = rig
 		add_child(_ghost)
 	_ghost.track = GhostFigure.load_best(data.id)
-	_ghost.time = 0.0
+	_ghost.run = session.run
 	state = State.PLAYING
 	sampler.active = true
 
@@ -240,23 +256,61 @@ func _finish() -> void:
 	sampler.active = false
 	session.run.running = false
 	session.run.finished_encounters = session.director.finished.duplicate()
-	var levels: Dictionary = Save.data.get("levels", {})
+	var levels: Dictionary = _records()
 	var stored: Dictionary = levels.get(String(data.id), {})
 	var new_best: bool = LevelRecord.is_new_best(stored, session.run)
-	var par_ms: int = int(LevelData.num(data.root, "par_seconds", 0.0) * 1000.0)
+	var par_ms: int = data.par_ms()
 	var record: Dictionary = LevelRecord.merged(stored, session.run, par_ms, SECRET_TOTAL)
 	levels[String(data.id)] = record
 	Save.data["levels"] = levels
 	if not time_trial:
 		Save.data["run"] = {}
+		_tally.tally.add(StatTally.LEVELS_FINISHED)
+	var beat_ghost: bool = time_trial and new_best and _ghost != null and _ghost.track != null
 	if time_trial and new_best and _recording != null:
 		GhostFigure.save_best(data.id, _recording)
 	Save.save_game()
+	_achievements.settle(_tally.tally, levels, session.run, true, beat_ghost)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var card: ResultsCard = _views.results(session.run, par_ms, new_best, record)
 	card.continue_requested.connect(_quit_to_menu)
 	card.retry_requested.connect(_retry)
+	var board: TrialBoard = TrialBoard.new(Platform.backend, data.id) if time_trial else null
+	card.board = board
 	_menus.add_child(card)
+	if (
+		board != null
+		and not board.submit(session.run.elapsed_ms(), par_ms, session.difficulty.level)
+	):
+		card.board_refused()
+
+
+## The level records of the save ("levels").
+func _records() -> Dictionary:
+	var levels: Variant = Save.data.get("levels", {})
+	if levels is Dictionary:
+		var records: Dictionary = levels
+		return records
+	return {}
+
+
+## The ghost of a new best shows what the painter did: shots and ward strokes.
+func _watch_for_ghost() -> void:
+	loop.weapon_fired.connect(
+		func(event: WeaponEvent, _impacts: Array[HitInfo]) -> void:
+			if event.kind == WeaponEvent.Kind.SHOT or event.kind == WeaponEvent.Kind.SWING:
+				_ghost_flags |= GhostTrack.FIRED
+	)
+	loop.ward_happened.connect(
+		func(event: WardEvent) -> void:
+			if event.kind == WardEvent.Kind.STARTED:
+				_ghost_flags |= GhostTrack.PAINTED
+	)
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == &"auto_weapon_switch" or key == &"":
+		session.auto_switch = Settings.data.auto_weapon_switch
 
 
 func _retry() -> void:

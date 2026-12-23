@@ -171,6 +171,8 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	var runner: GdUnitSceneRunner = await _menu_on_settings()
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
+	await _key(runner, KEY_Q)
+	assert_int(screen.page).is_equal(SettingsPages.Page.BINDINGS)
 	var is_move_up: Callable = func(focused: Control) -> bool:
 		return focused is Button and (focused as Button).text == "W"
 	assert_bool(await _down_until(runner, is_move_up)).is_true()
@@ -186,6 +188,44 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	assert_bool(screen.is_listening()).is_false()
 	assert_str(button.text).is_equal("I")
 	Settings.reset_bindings()
+
+
+func test_tabs_switch_with_keys_and_shoulder_buttons() -> void:
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
+	await _key(runner, KEY_ENTER)
+	var screen: SettingsScreen = runner.find_child("SettingsScreen")
+	assert_int(screen.page).is_equal(SettingsPages.Page.DISPLAY)
+	await _key(runner, KEY_E)
+	assert_int(screen.page).is_equal(SettingsPages.Page.ACCESSIBILITY)
+	var focused: Control = get_viewport().gui_get_focus_owner()
+	assert_bool(focused is CheckButton and screen.is_ancestor_of(focused)).is_true()
+	await _pad(runner, JOY_BUTTON_RIGHT_SHOULDER)
+	assert_int(screen.page).is_equal(SettingsPages.Page.HUD)
+	await _pad(runner, JOY_BUTTON_LEFT_SHOULDER)
+	await _pad(runner, JOY_BUTTON_LEFT_SHOULDER)
+	assert_int(screen.page).is_equal(SettingsPages.Page.DISPLAY)
+	var tabs: Node = screen.find_child("Tabs", true, false)
+	var hud_tab: Button = tabs.get_child(SettingsPages.Page.HUD)
+	hud_tab.pressed.emit()
+	await runner.simulate_frames(2)
+	assert_int(screen.page).is_equal(SettingsPages.Page.HUD)
+	assert_bool(hud_tab.button_pressed).is_true()
+
+
+func test_hud_tab_changes_apply_at_once() -> void:
+	var runner: GdUnitSceneRunner = await _menu_on_settings()
+	await _key(runner, KEY_ENTER)
+	var screen: SettingsScreen = runner.find_child("SettingsScreen")
+	screen.show_page(SettingsPages.Page.HUD)
+	await runner.simulate_frames(2)
+	var slider: HSlider = screen.find_children("*", "HSlider", true, false)[0]
+	slider.grab_focus()
+	await _key(runner, KEY_LEFT)
+	assert_float(Settings.data.hud_scale).is_equal_approx(0.95, 0.001)
+	await _key(runner, KEY_ESCAPE)
+	var saved: SettingsData = SettingsData.new()
+	saved.load_from(_dir.path_join("settings.cfg"))
+	assert_float(saved.hud_scale).is_equal_approx(0.95, 0.001)
 
 
 func test_escape_asks_before_quitting_and_cancel_is_default() -> void:

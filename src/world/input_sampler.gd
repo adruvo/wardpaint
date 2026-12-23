@@ -8,8 +8,6 @@ extends Node
 const PITCH_LIMIT: float = deg_to_rad(88.0)
 const PAD_YAW_DEGREES: float = 280.0
 const PAD_PITCH_DEGREES: float = 190.0
-const PAD_INNER_DEADZONE: float = 0.12
-const PAD_OUTER_DEADZONE: float = 0.95
 const LATCHED: Array[StringName] = [
 	&"jump",
 	&"fire",
@@ -67,13 +65,18 @@ func _process(delta: float) -> void:
 	var stick: Vector2 = Input.get_vector(
 		&"look_left", &"look_right", &"look_up", &"look_down", 0.0
 	)
-	var shaped: Vector2 = shape_stick(stick, Settings.data.pad_curve)
+	var options: SettingsData = Settings.data
+	var shaped: Vector2 = shape_stick(
+		stick, options.pad_curve, options.pad_inner_deadzone, options.pad_outer_deadzone
+	)
 	if shaped.length_squared() <= 0.0:
 		return
 	_pad_aiming = true
-	var scale: float = Settings.data.pad_sensitivity * friction.call()
-	var turn_x: float = deg_to_rad(PAD_YAW_DEGREES) * shaped.x * scale * delta
-	var turn_y: float = deg_to_rad(PAD_PITCH_DEGREES) * shaped.y * scale * delta
+	var assist: float = friction.call()
+	var scale_x: float = options.pad_sensitivity * assist
+	var scale_y: float = options.pad_sensitivity_y * assist
+	var turn_x: float = deg_to_rad(PAD_YAW_DEGREES) * shaped.x * scale_x * delta
+	var turn_y: float = deg_to_rad(PAD_PITCH_DEGREES) * shaped.y * scale_y * delta
 	_turn(turn_x, turn_y * (-1.0 if Settings.data.invert_y else 1.0))
 
 
@@ -124,14 +127,15 @@ func set_look(new_yaw: float, new_pitch: float) -> void:
 	pitch = clampf(new_pitch, -PITCH_LIMIT, PITCH_LIMIT)
 
 
-## Dead zones and the response curve of a stick (docs/gdd.md, "Pad aiming").
-static func shape_stick(stick: Vector2, curve: SettingsData.PadCurve) -> Vector2:
+## Dead zones and the response curve of a stick (docs/gdd.md, "Pad aiming"): nothing
+## inside the inner zone, full turn from the outer zone on.
+static func shape_stick(
+	stick: Vector2, curve: SettingsData.PadCurve, inner: float, outer: float
+) -> Vector2:
 	var length: float = stick.length()
-	if length <= PAD_INNER_DEADZONE:
+	if length <= inner:
 		return Vector2.ZERO
-	var amount: float = clampf(
-		(length - PAD_INNER_DEADZONE) / (PAD_OUTER_DEADZONE - PAD_INNER_DEADZONE), 0.0, 1.0
-	)
+	var amount: float = clampf((length - inner) / maxf(outer - inner, 0.05), 0.0, 1.0)
 	match curve:
 		SettingsData.PadCurve.EXPONENTIAL:
 			amount = amount * amount

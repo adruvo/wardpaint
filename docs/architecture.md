@@ -185,12 +185,13 @@ graphics and controls.
 - `save.json` **(exists)**: `SaveStore` with atomic write, backup, recovery of corrupt files
   and of files from a newer build, and `SaveMigrations`.
 
-Save format version 1 **(exists)**. The template's v1 to v3 history was reset to one version
-before any release:
+Save format version 3 **(exists)**. The template's history was reset to one version before
+any release; v2 added `lowest_difficulty` to the run, v3 the run counts the achievements
+ask about (`wards_painted`, `weapons_used`, `burned`, `attacks_taken` in `level_state`):
 
 ```
 {
-  "version": 1,
+  "version": 3,
   "levels": {
     "c1_l1": {"finished": true, "best_time_ms": 412300, "secrets": ["c1_l1_s1"],
               "sketch": true, "best_difficulty": 2, "par_beaten": false}
@@ -206,7 +207,9 @@ before any release:
         "player": {"health": 87, "armour": 25, "limewash": 60, "weapons": ["axe", "shotgun"],
                    "ammo": {"shells": 18}, "wards": ["sun"]},
         "level_state": {"dead_spawns": [], "taken_items": [], "opened_doors": [],
-                        "found_secrets": []},
+                        "found_secrets": [], "wards_painted": 2,
+                        "weapons_used": ["axe", "shotgun"], "burned": 4,
+                        "attacks_taken": {"wolf_lunge": 3}},
         "elapsed_ms": 734000}
 ```
 
@@ -234,16 +237,29 @@ machines, and the design does not depend on them:
 - **Ghosts** for time trials are a recorded pose stream (position, yaw, pitch, weapon,
   action flags) at 20 Hz, delta-compressed, about 25 KB per 5 minutes. They play back
   exactly on any machine because nothing is simulated.
-- **Input recordings** (`InputRecorder`) store the `TickInput` stream plus a state hash every
-  60 ticks. On the same build and machine a replay re-simulates the run and must match every
-  hash. This is the determinism test in CI (sim only, with `GridWorldQuery`) and the bug
-  report tool for players ("send the replay file").
+- **Input recordings** (`InputRecorder` **(exists)**) store the `TickInput` stream (29
+  bytes a tick, zstd) plus a state hash (`SessionHash`: SHA-256 of the rng state, clock,
+  player, weapon, wards, projectiles and creatures with their brain states, rounded to
+  centimetres) every 60 ticks. On the same build and machine a replay re-simulates the run
+  and must match every hash; `replay()` returns the first tick that differs. The
+  determinism test in CI steps the rules without physics (`test/fixtures/replay_world.gd`,
+  `GridWorldQuery`), plays each scripted run twice and replays the committed recordings in
+  `test/fixtures/replays/`. A deliberate rule change re-records them with
+  `tools\record_replays.cmd`. Risk noted: the committed hashes come from Windows x86-64;
+  if the Linux CI runner ever rounds a float differently the test names the tick. The
+  player's bug report button ("send the replay file") is later work.
+- **Ghost format 2** **(exists)** adds the pitch and per-sample action flags (fired,
+  painted) so the ghost figure aims its brush and flashes when the run fired. Format 1 files
+  still load.
+- **Par** is the rule from Doom: our own fastest run (`trial_fastest_seconds` in the level
+  JSON) rounded to 10 s plus 30 s (`TimeTrialRules.par_ms`). The HUD shows it under the
+  clock; the clock turns to the danger colour past it.
 - All sim randomness comes from `SimRng` **(exists)** with the level's seed (time trial) or a
   seed stored in the run (campaign). View-only randomness (snow, sparks) uses its own
   generator and never feeds back into the sim.
-- Leaderboard entries carry the build version and difficulty in the details field; a time
-  under a third of par is rejected locally as implausible. No server-side validation (a
-  single player game without an own server).
+- Leaderboard entries carry the build number (1.2.3 is 10203) and difficulty in the details
+  field; a time under a third of par is not sent and is logged (`TrialBoard.submit`). No
+  server-side validation (a single player game without an own server).
 
 ## Platform layer (exists)
 
@@ -255,16 +271,15 @@ game code  ->  Platform.backend (PlatformBackend)  ->  NullBackend   (local JSON
 
 | Feature | Use in Wardpaint |
 |---|---|
-| Achievements, stats | `unlock_achievement`, `add_stat_int`, `store_stats` at level end and checkpoints |
-| Leaderboards | one board per level, `time_<level id>`, ascending in Steamworks; `submit_score(board, ms, details)` with details [build, difficulty] |
-| Rich presence | "Chapter 1 - The Granary", "Time trial - The Mill" |
+| Achievements, stats | `AchievementService.settle`: `add_stat_int` for the run's `StatTally`, then `unlock_achievement` for every `AchievementDef` whose rule holds (`AchievementRules`), then `store_stats`; at checkpoints, level end and when leaving a level. Offline the unlock shows as a toast |
+| Leaderboards | one board per level, `time_<level id>`, declared ascending with `define_board` so Steam finds or creates it ascending (`findOrCreateLeaderboard`) and a board made by hand the other way is logged (`misordered_boards`); `submit_score(board, ms, details)` with details [build, difficulty]; the results card shows rank and the rows around the player (`TrialBoard`) |
+| Rich presence | `RichPresence`: `steam_display` token `#Menu`, `#Campaign` ("Chapter 1 - The Last Lantern"), `#TimeTrial`, `#Level`, with `chapter` and `level` params; `status` carries the line in the game's language. Token files `ci/steam/rich_presence_<language>.vdf` are generated from `locale/strings.csv` |
 | Cloud | Steam Auto-Cloud of `save.json` (settings stay per machine) |
 | Store page | `open_store_page()` from the demo's end card |
 | Steam Input | the game reads Godot joypad input; Steam Input provides the Deck and gyro layer |
 
-To add for time trials: an ascending sort flag for `NullBackend` boards (today they sort
-descending, as Steam does by default), added with its test by the time trial milestone.
-Platform code is tested against `NullBackend` and `FakeSteam`, which mirrors the GodotSteam
+`NullBackend` boards sort descending unless declared ascending (`define_board`), with
+`is_better` deciding which score a keep-best upload keeps. Platform code is tested against `NullBackend` and `FakeSteam`, which mirrors the GodotSteam
 4.24 signatures. Details: [steam-integration.md](steam-integration.md).
 
 ## Rendering and levels
@@ -352,6 +367,19 @@ The theme is built in code from `Palette` by `ThemeBuilder`.
 
 The main menu today has Settings and Quit only. The play entry, the pause menu and the HUD
 come with the first level in milestone 1, built whole, not as empty screens.
+
+Settings **(exists, milestone 2)**: the screen has six tabs (picture and sound,
+accessibility, HUD and crosshair, camera, aim, bindings) switched with LB/RB, Q/E or Page
+Up/Down and by mouse (`SettingsScreen`, `SettingsPages`, `SettingsRows`,
+`SettingsBindings`). The milestone 2 options live in one table, `SettingsSchema` (section,
+limits; type from the default), so read, write, reset and clamping are one loop. Applied at
+once: `FlashLimit` (muzzle, burst and ward lights capped, flash sprites dimmed),
+`TextScale` (every theme font size from its built size), HUD scale/opacity/minimal/outline
+(`Hud._apply_options`), captions (`Captions`: size, band, direction), dead zones and split
+sensitivity (`InputSampler.shape_stick`). The colour-safe palette is one lookup:
+`Palette.role` for HUD and damage arcs, `Palette.glow` for content glow colours (ward glow
+and light, projectile glints) so folk red becomes #E08A1E and wisp green #4CC9F0 wherever
+they are drawn.
 
 ## Dev tools (exists)
 

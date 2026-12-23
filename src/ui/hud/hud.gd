@@ -3,16 +3,20 @@ extends CanvasLayer
 ## The in-level HUD (art bible "HUD"): corners only. Bottom left health and sheepskin on a
 ## carved board, bottom right ammo, the limewash bucket and the selected ward, top left
 ## keys, top right the time trial clock. In the middle only the crosshair, hit markers,
-## damage arcs, one-line prompts, short messages and sound captions.
+## damage arcs, one-line prompts, short messages and sound captions. The corners follow
+## the HUD scale, opacity, minimal and high-contrast settings; the crosshair has its own.
 
 const ATLAS: Texture2D = preload("res://assets/textures/ornament/ornament_atlas.png")
 const ICON_SHADER: Shader = preload("res://assets/shaders/ornament_icon.gdshader")
 const MESSAGE_SECONDS: float = 2.6
-const CAPTION_SECONDS: float = 2.4
 const PROMPT_USES: int = 3
+const OUTLINE: int = 6
+const OUTLINE_HIGH_CONTRAST: int = 14
 
 var session: Session
 var show_clock: bool = false
+## Par of the time trial in milliseconds, shown under the clock (0: none).
+var par_ms: int = 0
 
 var _crosshair: Crosshair
 var _arcs: DamageArcs
@@ -21,39 +25,50 @@ var _armour: Label
 var _ammo: Label
 var _cost: Label
 var _clock: Label
+var _par: Label
 var _prompt: Label
 var _message: Label
-var _caption: Label
+var _limewash: Label
+var _captions: Captions
+var _root: Control
 var _corners: HudCorners
 var _ward_icon: TextureRect
 var _ward_material: ShaderMaterial
 var _prompt_action: StringName = &""
 var _message_left: float = 0.0
-var _caption_left: float = 0.0
 var _cells: Dictionary[StringName, int] = {}
 
 
 func _ready() -> void:
 	layer = 5
 	_cells = OrnamentLibrary.cells()
+	var aim: Control = Control.new()
+	aim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	aim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(aim)
+	_arcs = DamageArcs.new()
+	aim.add_child(_arcs)
+	_crosshair = Crosshair.new()
+	aim.add_child(_crosshair)
+	_captions = Captions.new()
+	aim.add_child(_captions)
+	# The corners live in a root sized to the screen divided by the HUD scale and scaled
+	# back up, so anchored corners stay in the corners at every scale.
 	var root: Control = Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	_arcs = DamageArcs.new()
-	root.add_child(_arcs)
+	_root = root
 	_corners = HudCorners.new()
 	root.add_child(_corners)
-	_crosshair = Crosshair.new()
-	root.add_child(_crosshair)
-	_health = _label(root, 64, Color("e04a52"), Vector2(0, 1), Vector2(70, -134))
+	_health = _label(root, 64, Palette.negative(), Vector2(0, 1), Vector2(70, -134))
 	_armour = _label(root, 40, Color("f2eee3"), Vector2(0, 1), Vector2(306, -114))
 	_ammo = _label(root, 64, Color("f2eee3"), Vector2(1, 1), Vector2(-396, -134))
 	_cost = _label(root, 24, Color("aeb8c6"), Vector2(1, 1), Vector2(-122, -66))
 	_clock = _label(root, 44, Color("f2eee3"), Vector2(1, 0), Vector2(-250, 36))
-	_prompt = _centered(root, 34, 0.7)
-	_message = _centered(root, 30, 0.62)
-	_caption = _centered(root, 26, 0.86)
+	_par = _label(root, 26, Color("aeb8c6"), Vector2(1, 0), Vector2(-250, 92))
+	_limewash = _label(root, 40, Color("f2eee3"), Vector2(1, 1), Vector2(-216, -114))
+	_prompt = _centered(aim, 34, 0.7)
+	_message = _centered(aim, 30, 0.62)
 	_ward_material = ShaderMaterial.new()
 	_ward_material.shader = ICON_SHADER
 	_ward_material.set_shader_parameter(&"atlas", ATLAS)
@@ -65,6 +80,30 @@ func _ready() -> void:
 	_ward_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_ward_icon)
 	place(_ward_icon, Vector2(1, 1), Vector2(-146, -134))
+	get_viewport().size_changed.connect(_apply_options)
+	Events.setting_changed.connect(func(_key: StringName) -> void: _apply_options())
+	_apply_options()
+
+
+## HUD scale, opacity, minimal HUD and the high-contrast outline, applied at once.
+func _apply_options() -> void:
+	var options: SettingsData = Settings.data
+	var scale: float = options.hud_scale
+	_root.scale = Vector2(scale, scale)
+	_root.position = Vector2.ZERO
+	_root.size = get_viewport().get_visible_rect().size / scale
+	_root.modulate.a = options.hud_opacity
+	_corners.minimal = options.minimal_hud
+	_limewash.visible = options.minimal_hud
+	var outline: int = OUTLINE_HIGH_CONTRAST if options.hud_outline else OUTLINE
+	var outline_color: Color = Color(0, 0, 0, 1.0 if options.hud_outline else 0.8)
+	for label: Label in [
+		_health, _armour, _ammo, _cost, _clock, _par, _limewash, _prompt, _message
+	]:
+		label.add_theme_constant_override(&"outline_size", outline)
+		label.add_theme_color_override(&"font_outline_color", outline_color)
+	_health.add_theme_color_override(&"font_color", Palette.negative())
+	_captions.restyle()
 
 
 func bind(level_session: Session, camera: Camera3D) -> void:
@@ -97,12 +136,16 @@ func _process(delta: float) -> void:
 		)
 		_cost.text = str(roundi(cost))
 	_clock.visible = show_clock
+	_par.visible = show_clock and par_ms > 0
 	if show_clock:
-		_clock.text = RunClock.format(session.run.elapsed_ms())
+		var elapsed: int = session.run.elapsed_ms()
+		_clock.text = RunClock.format(elapsed)
+		var over: bool = par_ms > 0 and elapsed > par_ms
+		_clock.add_theme_color_override(&"font_color", Palette.negative() if over else Palette.TEXT)
+		_par.text = tr("HUD_PAR") % RunClock.format(par_ms)
+	_limewash.text = str(floori(player.limewash))
 	_message_left = maxf(_message_left - delta, 0.0)
 	_message.modulate.a = clampf(_message_left / 0.4, 0.0, 1.0)
-	_caption_left = maxf(_caption_left - delta, 0.0)
-	_caption.modulate.a = clampf(_caption_left / 0.4, 0.0, 1.0)
 	if _prompt_action != &"" and Input.is_action_just_pressed(_prompt_action):
 		_count_prompt_use(_prompt_action)
 		_prompt_action = &""
@@ -152,10 +195,8 @@ func ward_refused(reason: WardEvent.Reason) -> void:
 
 
 func caption(key: String, direction: String) -> void:
-	if not Settings.data.captions:
-		return
-	_caption.text = "[%s, %s]" % [tr(key), tr(direction)]
-	_caption_left = CAPTION_SECONDS
+	if Settings.data.captions:
+		_captions.show_caption(key, direction)
 
 
 func _prompt_uses(action: StringName) -> int:

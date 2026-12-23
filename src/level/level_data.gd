@@ -25,6 +25,12 @@ static func load_file(path: String) -> LevelData:
 	return data
 
 
+## Par of the time trial from the fastest run we made ourselves ("trial_fastest_seconds"),
+## 0 when the level has no time trial (docs/gdd.md "Time trial").
+func par_ms() -> int:
+	return TimeTrialRules.par_ms(roundi(num(root, "trial_fastest_seconds", 0.0) * 1000.0))
+
+
 func section(key: String) -> Dictionary:
 	return dict(root, key)
 

@@ -9,8 +9,10 @@ extends RefCounted
 ##     The shape of a level record and of the run checkpoint is in docs/architecture.md.
 ## v2: the run checkpoint also holds "lowest_difficulty" (difficulty changes at any time
 ##     since milestone 2; the record counts the easiest level played).
+## v3: the run checkpoint's level_state also counts what the achievements ask about a run:
+##     wards_painted, weapons_used, burned, attacks_taken.
 
-const CURRENT_VERSION: int = 2
+const CURRENT_VERSION: int = 3
 
 
 static func defaults() -> Dictionary:
@@ -47,6 +49,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 	var result: Dictionary = data.duplicate(true)
 	if version_of(result) == 1:
 		result = _v1_to_v2(result)
+	if version_of(result) == 2:
+		result = _v2_to_v3(result)
 	return _fill_missing(result, defaults())
 
 
@@ -58,6 +62,23 @@ static func _v1_to_v2(data: Dictionary) -> Dictionary:
 		if checkpoint.has("difficulty") and not checkpoint.has("lowest_difficulty"):
 			checkpoint["lowest_difficulty"] = checkpoint["difficulty"]
 	data["version"] = 2
+	return data
+
+
+## A run saved before v3 was not counted: it is taken as one that painted and used a weapon
+## other than the axe, so it cannot earn "without painting" or "axe only" by accident.
+static func _v2_to_v3(data: Dictionary) -> Dictionary:
+	var run: Variant = data.get("run")
+	if run is Dictionary:
+		var checkpoint: Dictionary = run
+		var state: Variant = checkpoint.get("level_state")
+		if state is Dictionary:
+			var level_state: Dictionary = state
+			level_state["wards_painted"] = 1
+			level_state["weapons_used"] = ["unknown"]
+			level_state["burned"] = 0
+			level_state["attacks_taken"] = {}
+	data["version"] = 3
 	return data
 
 
