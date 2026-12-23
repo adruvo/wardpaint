@@ -1,6 +1,7 @@
 // First person view models: drawn with their own fixed field of view, so the hands keep
 // their size whatever FOV the player picks, and pushed to the front of the depth range so
-// they never sink into a wall the player stands against.
+// they never sink into a wall the player stands against. The vertex colour tints the
+// albedo (the cold red of knuckles and finger tips on the hands; white elsewhere).
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
@@ -31,7 +32,7 @@ void vertex() {
 
 void fragment() {
 	vec4 albedo = texture(albedo_texture, UV) * albedo_color;
-	ALBEDO = albedo.rgb;
+	ALBEDO = albedo.rgb * COLOR.rgb;
 	ROUGHNESS = roughness * texture(roughness_texture, UV).g;
 	METALLIC = metallic * texture(metallic_texture, UV).b;
 	EMISSION = emission;

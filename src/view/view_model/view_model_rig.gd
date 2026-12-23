@@ -45,6 +45,7 @@ func _ready() -> void:
 			for clip: StringName in LOOPS:
 				if player.has_animation(clip):
 					player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	add_child(ViewModelLight.make())
 	muzzle = MuzzleFlash.new()
 	var shotgun: Node3D = _models.get(&"shotgun", null)
 	var anchor: Node = shotgun.find_child("muzzle", true, false) if shotgun != null else null

@@ -148,16 +148,32 @@ dissolves into hair strands, a vodník bursts into water.
 View models (the most looked-at objects in the game) follow these rules, built by
 `art/blender/viewmodels.py`:
 
-- Bare hands, never gloves: one soft palm piece, knuckle caps tinted cold red, nails, the
-  wrist on the forearm so the cuff covers the bend. Every held tool has a visible hand on it.
+- Bare hands, never gloves. Each hand is one smooth skinned surface (a coarse cage of palm
+  rings with the fingers and the thumb pulled out of it, subdivided twice), so palm, finger
+  webs and thenar flow into each other like flesh, and a bent finger folds softly at its
+  joint (weights shared half and half on the joint rings). Nails are separate plates. The
+  cold red of knuckles and finger tips is painted on the cage as a vertex tint; the skin
+  picture is painted in the hand's own frame (tendons fanning to the knuckles, wrinkles over
+  every finger joint, faint veins, palm creases, limewash specks). Every held tool has a
+  visible hand on it.
+- Sleeves are blueprint-dyed linen (modrotlač: indigo with pale resist-printed rosettes and
+  vines), gathered into folds at the wrist, with the red cross-stitch cuff band.
 - Drawn with their own vertical field of view of 50°, so the perspective stays flat and the
   sleeves do not swell towards the screen edge. Placed to stay readable at 16:9, 16:10 and
-  21:9 and to keep the grip hand left of the right HUD panel.
+  21:9 and to keep the grip hand left of the right HUD panel. A soft key light that lights
+  only the view model layer (`ViewModelLight`) keeps hands and engraving readable in the
+  darkest yard; world lights still colour them (moon blue, lantern warm).
 - The double shotgun is the hero: a side-by-side hammer gun drawn a fifth larger than life,
-  from the lower right towards the middle, both hands on it (right hand on the chequered wrist
-  with the finger on the trigger, left hand under the splinter fore-end). Ribbed barrels with a
-  brass bead, engraved lock plates, outside hammers, brass-capped hinge pin, bone tulip inlays
-  in the fore-end and stock. Its 0.75 s fire clip: hammers fall, a hard kick back and up that
+  from the lower right towards the middle, turned so its left side faces the eye (the lock
+  plate, the hammers and the fore-end read as a side view, not a tube seen end on); the
+  left forearm rises steeply from below the screen so only the hand and cuff show. Both
+  hands on it (right hand on the chequered wrist with the back of the hand up, left hand
+  under the splinter fore-end). Blued ribbed barrels with a brass bead, open chambers with a
+  bright ring, colour case hardened action and bar lock plates (straw, blue and plum
+  clouds), engraved with a double border that follows the plate, a sun rosette and acanthus
+  scrolls; flat swan-necked outside hammers; brass-capped hinge pin; walnut with its grain
+  along the stock; bone tulip inlays in the fore-end and stock; red paper shells with brass
+  heads and copper primers. Its 0.75 s fire clip: hammers fall, a hard kick back and up that
   fully recovers, the thumb pushes the top lever, the gun breaks open, two shells fly out, the
   left hand fetches two new ones and thumbs them in, the gun snaps shut and the hammers are
   cocked again.

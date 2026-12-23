@@ -1,6 +1,6 @@
-"""The painter's bare hand and wool sleeve, with bones for the forearm, the hand and three
-joints in every finger. Weathered skin, cold-reddened knuckles, nails, and an indigo knitted
-sleeve with the red embroidered cuff.
+"""The painter's bare hand and linen sleeve, with bones for the forearm, the hand and three
+joints in every finger. One smooth weathered hand (hand_mesh.py) with cold-reddened knuckles
+and nails, and a blueprint-dyed sleeve gathered at the wrist with the red embroidered cuff.
 
 A hand is built in its own frame: the wrist at the origin, fingers along +y, the back of the
 hand towards +z; a right hand has its thumb towards -x. A placement (a "hand frame") maps that
@@ -10,9 +10,9 @@ its length, so the sleeve follows the hand wherever it goes.
 
 import math
 
-import bmesh
 from mathutils import Matrix, Vector
 
+from viewmodels import hand_mesh
 from viewmodels import shapes as sh
 from viewmodels.motion import ease, turn
 
@@ -120,44 +120,24 @@ class Hand:
         return (self._local().to_3x3() @ Vector(direction)).normalized()
 
     def skin(self, skin):
-        """Hand, fingers, sleeve and the embroidered cuff onto the skin."""
+        """The hand (one smooth surface), the nails, the sleeve and the embroidered cuff."""
         local = self._local()
-        skin.add(_palm(), self.name, local, ("skin",))
-        sleeve_place = sh.aim(self.place.translation, self.place.translation + (self.place.translation - self.elbow), self.up)
-        skin.add(_wrist(), self.forearm, sleeve_place, ("skin",))
-        skin.add(sh.ellipsoid((0.02, 0.036, 0.016), 12, 6), self.name, local @ sh.frame((-0.027, 0.036, -0.01), (0, 0, -22)), ("skin",))
+        elbow = (local.inverted() @ self.elbow).normalized()
+        hand, groups = hand_mesh.build(FINGERS, THUMB_BASE, THUMB_WAY, THUMB, self.finger,
+                                       lambda joint: self.finger("thumb", joint), elbow)
+        bones = [{"hand": self.name, "forearm": self.forearm}.get(name, name) for name in groups]
+        skin.add_weighted(hand, bones, local, ("skin",))
         for finger, (x, y, lengths, radius) in FINGERS.items():
-            skin.add(_knuckle(radius * 1.05, radius * 0.95, 0.0075), self.name, local @ sh.frame((x, y - 0.006, 0.0105)), ("knuckle",))
-            start = Vector((x, y, -0.002))
-            for joint, length in enumerate(lengths):
-                bone = self.finger(finger, joint)
-                r0 = radius * (1 - 0.08 * joint)
-                rod = sh.capsule(length, r0, r0 * 0.92, sides=10, caps=2, squash=(1.0, 0.86))
-                skin.add(rod, bone, local @ Matrix.Translation(start), ("skin",))
-                if joint == 0:
-                    cap = _knuckle(r0 * 0.95, r0 * 0.8, r0 * 0.45)
-                    skin.add(cap, bone, local @ sh.frame(start + Vector((0, length, r0 * 0.5))), ("knuckle",))
-                if joint == 2:
-                    skin.add(_nail(r0, length), bone, local @ Matrix.Translation(start), ("nail",))
-                start = start + Vector((0, length, 0))
-        start = THUMB_BASE.copy()
-        thumb_frame = sh.aim((0, 0, 0), THUMB_WAY, THUMB_UP)
-        for joint, length in enumerate(THUMB):
-            r0 = 0.0135 * (1 - 0.1 * joint)
-            rod = sh.capsule(length, r0, r0 * 0.9, sides=10, caps=2, squash=(1.0, 0.82))
-            place = local @ Matrix.Translation(start) @ thumb_frame
-            skin.add(rod, self.finger("thumb", joint), place, ("skin",))
-            if joint == 1:
-                skin.add(_knuckle(r0 * 0.9, r0 * 0.8, r0 * 0.45), self.finger("thumb", joint), place @ sh.frame((0, 0, r0 * 0.5)), ("knuckle",))
-            if joint == 2:
-                skin.add(_nail(r0, length), self.finger("thumb", joint), place, ("nail",))
-            start = start + THUMB_WAY * length
-        sleeve = sh.tube([(0, -0.5, 0), (0, -0.27, 0), (0, -0.12, 0), (0, -0.06, 0)],
-                         (0.064, 0.058, 0.05, 0.047), 16)
-        skin.add(sleeve, self.forearm, sleeve_place @ Matrix.Diagonal((1.0, 1.0, 0.86, 1.0)), ("sleeve",))
-        band = sh.lathe([(0.0485, -0.062), (0.0505, -0.058), (0.0505, -0.03), (0.0485, -0.026),
-                         (0.036, -0.026), (0.036, -0.05)], 16, edge_rows=(0, 2, 3, 4), squash=(1.0, 0.86))
-        _band_uv(band, -0.058)
+            tip = Vector((x, y + lengths[0] + lengths[1], 0.0))
+            skin.add(_nail(radius, lengths[2]), self.finger(finger, 2), local @ Matrix.Translation(tip), ("nail",))
+        thumb_tip = THUMB_BASE + THUMB_WAY * (THUMB[0] + THUMB[1])
+        place = local @ Matrix.Translation(thumb_tip) @ sh.aim((0, 0, 0), THUMB_WAY, THUMB_UP)
+        skin.add(_nail(0.0125, THUMB[2]), self.finger("thumb", 2), place, ("nail",))
+        sleeve_place = sh.aim(self.place.translation, self.place.translation + (self.place.translation - self.elbow), self.up)
+        skin.add(_sleeve(), self.forearm, sleeve_place @ Matrix.Diagonal((1.0, 1.0, 0.86, 1.0)), ("sleeve",))
+        band = sh.lathe([(0.0505, -0.074), (0.0525, -0.07), (0.0525, -0.036), (0.0505, -0.032),
+                         (0.038, -0.032), (0.038, -0.06)], 20, edge_rows=(0, 2, 3, 4), squash=(1.0, 0.86))
+        _band_uv(band, -0.07)
         skin.add(band, self.forearm, sleeve_place, ("cuff", "sleeve"))
 
     def pose(self, pose, hand_frame, curls, spread=0.0):
@@ -176,34 +156,27 @@ class Hand:
                 pose.local(self.finger(finger, joint), turn((-angles[joint], 0, fan)))
 
 
-def _palm():
-    """The palm and back of the hand in one soft piece: rounded at the wrist, wide and flat
-    over the knuckle line."""
-    return sh.loft([(0.0, 0.03, 0.017, 0.0), (0.025, 0.036, 0.0185, -0.002), (0.055, 0.041, 0.016, -0.002),
-                    (0.08, 0.043, 0.0135, 0.0), (0.092, 0.04, 0.011, 0.001)], 18, 2.5, (0.014, 0.007))
-
-
-def _wrist():
-    """The wrist and the end of the forearm, along the forearm into the sleeve."""
-    return sh.loft([(-0.09, 0.028, 0.021, 0.0), (-0.03, 0.028, 0.019, 0.0), (0.0, 0.029, 0.017, 0.0)],
-                   14, 2.2, (0.0, 0.01))
-
-
-def _knuckle(across, along, height):
-    """A knuckle bump rising along +z, mapped so the texture centre sits on its top."""
-    piece = sh.ellipsoid((across, height, along), 10, 5)
-    uv = piece.loops.layers.uv.verify()
-    for face in piece.faces:
-        for loop in face.loops:
-            loop[uv].uv = (0.5 + loop.vert.co.x / across * 0.5, 0.5 + loop.vert.co.z / along * 0.5)
-    bmesh.ops.rotate(piece, verts=piece.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.radians(90), 3, "X"))
-    return piece
-
-
 def _nail(radius, length):
-    """The nail on the back of a finger's last joint."""
-    return _placed(sh.ellipsoid((radius * 0.72, length * 0.42, radius * 0.22), 8, 4),
-                   sh.frame((0, length * 0.62, radius * 0.72), (-6, 0, 0)))
+    """The nail on the back of a finger's last joint: a low rounded plate, its free edge
+    just short of the tip."""
+    plate = sh.loft([(0.0, radius * 0.62, radius * 0.12, 0.0), (length * 0.55, radius * 0.7, radius * 0.14, 0.0),
+                     (length * 0.86, radius * 0.6, radius * 0.11, -radius * 0.04)], 12, 3.2, (0.002, 0.003))
+    return _placed(plate, sh.frame((0, length * 0.12, radius * 0.86), (-7, 0, 0)))
+
+
+def _sleeve():
+    """The blueprint-dyed linen sleeve: wide at the elbow, gathered into folds at the cuff."""
+    rows = [(-0.5, 0.068), (-0.36, 0.066), (-0.25, 0.062), (-0.16, 0.058), (-0.11, 0.056), (-0.075, 0.053), (-0.06, 0.05)]
+    sides = 20
+    piece = sh.lathe([(r, y) for y, r in rows], sides)
+    for vert in piece.verts:
+        y = vert.co.y
+        around = math.atan2(vert.co.z, vert.co.x)
+        gather = max(0.0, min(1.0, (y + 0.25) / 0.19))
+        fold = math.sin(around * 5 + y * 30) * 0.0035 + math.sin(around * 3 - y * 18) * 0.0025
+        vert.co.x *= 1 + fold / 0.06 * (0.4 + gather)
+        vert.co.z *= 1 + fold / 0.06 * (0.4 + gather)
+    return piece
 
 
 def _placed(piece, place):

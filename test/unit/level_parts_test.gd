@@ -73,14 +73,20 @@ func test_every_house_stands_on_level_ground() -> void:
 		var turn: float = deg_to_rad(LevelData.num(house, "yaw", 0.0))
 		var low: float = INF
 		var high: float = -INF
-		for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3.ZERO]:
+		for corner: Vector3 in [
+			Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3.ZERO
+		]:
 			var spot: Vector3 = at + (corner * size * 0.5).rotated(Vector3.UP, turn)
 			var height: float = terrain.height_at(spot.x, spot.z)
 			low = minf(low, height)
 			high = maxf(high, height)
-		assert_float(high - low).override_failure_message(
-			"house %s stands on a slope of %.2f m" % [house.get("id", "?"), high - low]
-		).is_less(0.12)
+		(
+			assert_float(high - low)
+			. override_failure_message(
+				"house %s stands on a slope of %.2f m" % [house.get("id", "?"), high - low]
+			)
+			. is_less(0.12)
+		)
 
 
 func test_fences_props_forests_and_pickups_build_with_collision() -> void:

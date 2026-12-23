@@ -20,17 +20,18 @@ PICK = frame((0.06, 0.32, -0.46), (0.1, 0.6, 0.8), (0.3, -0.8, 0.2))
 
 FIRE_GUN = Track(
     (0.0, REST[0] + REST[1]),
-    (0.045, (0.006, -0.09, 0.034, 17, -4, -3), "snap"),
-    (0.11, (0.0, 0.008, -0.01, -3, 1, 0.5), "smooth"),
-    (0.17, (0.0, 0.0, 0.0, 0.5, 0.0, 0.0), "smooth"),
+    (0.032, (0.01, -0.125, 0.046, 23, -5, -4), "snap"),
+    (0.1, (0.0, 0.014, -0.016, -4.5, 1.5, 0.8), "smooth"),
+    (0.165, (0.0, -0.004, 0.003, 1.0, 0.0, 0.0), "smooth"),
     (0.27, LOAD[0] + LOAD[1], "out"),
     (0.32, (0.0, 0.035, 0.052, 11, -29, 12), "out"),
     (0.38, LOAD[0] + LOAD[1], "smooth"),
     (0.49, (0.0, 0.032, 0.048, 16, -26, 11), "smooth"),
     (0.535, (0.0, 0.038, 0.042, 14, -27, 12), "out"),
     (0.59, (0.0, 0.032, 0.048, 16, -26, 11), "smooth"),
-    (0.635, (0.0, 0.01, 0.018, 8, -7, 3), "snap"),
-    (0.685, (0.0, 0.002, -0.004, -2, -1, 0), "smooth"),
+    (0.635, (0.0, 0.012, 0.024, 10, -7, 3), "snap"),
+    (0.67, (0.0, -0.006, -0.012, -4, -1, 0), "snap"),
+    (0.71, (0.0, 0.002, 0.002, 0.8, 0, 0), "smooth"),
     (0.75, REST[0] + REST[1], "smooth"),
 )
 FIRE_OPEN = Track((0.21, (0,)), (0.3, (sg.OPEN,), "back"), (0.6, (sg.OPEN,)), (0.635, (0,), "in"))
@@ -56,7 +57,7 @@ def shape(model, pose, gun, angle=0.0, trigger=0.0, left=None, shells=True, load
     pose.local("barrels", turn((angle, 0, 0)))
     pose.local("lever", turn((0, 0, LEVER_DEGREES * lever)))
     for index, side in enumerate((-1, 1)):
-        pose.local(f"hammer_{index + 1}", turn((sg.FALL * hammers, 0, 0)))
+        pose.local(f"hammer_{index + 1}", turn((-sg.FALL * hammers, 0, 0)))
         name = f"shell_{index + 1}"
         if eject is not None:
             x, y, z, spin = eject

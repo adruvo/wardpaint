@@ -212,7 +212,8 @@ def prism(outline, depth, bevel=0.0, carved=False):
 
 
 def _box_uv(piece):
-    """Box projection in metres; grain runs along the longest side of the piece."""
+    """Box projection in metres; v (the grain of wood and brushed metal) runs along the
+    longest side of the piece, as on turned and lofted pieces."""
     uv = piece.loops.layers.uv.verify()
     low = [min(v.co[i] for v in piece.verts) for i in range(3)]
     size = [max(v.co[i] for v in piece.verts) - low[i] for i in range(3)]
@@ -221,7 +222,7 @@ def _box_uv(piece):
         normal = [abs(c) for c in face.normal]
         flat = normal.index(max(normal))
         axes = [i for i in range(3) if i != flat]
-        if size[axes[1]] > size[axes[0]]:
+        if size[axes[0]] > size[axes[1]]:
             axes.reverse()
         for loop in face.loops:
             loop[uv].uv = (loop.vert.co[axes[0]], loop.vert.co[axes[1]])

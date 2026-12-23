@@ -84,6 +84,8 @@ func _build_stage() -> void:
 		ViewModelMaterials.apply(_instance)
 	_camera = Camera3D.new()
 	world.add_child(_camera)
+	if _mode == "viewmodel":
+		_camera.add_child(ViewModelLight.make())
 	_camera.current = true
 
 

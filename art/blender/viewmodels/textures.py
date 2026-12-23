@@ -72,55 +72,103 @@ def _stains(shape, seed, count, size):
     return mask * (0.65 + wash * 0.35)
 
 
-def skin(size=512, seed=11):
-    """Bare weathered skin: warm mottling, cold red blotches, pores, fine creases and a few
-    dried limewash specks (the painter's trade)."""
-    shape = (size, size)
-    mottle = noise(shape, (5, 5), seed)
-    blotch = _smooth(0.55, 0.85, noise(shape, (7, 7), seed + 1, 3))
-    pores = noise(shape, (96, 96), seed + 2, 2)
-    crease = _smooth(0.965, 0.995, 1 - np.abs(noise(shape, (6, 18), seed + 3, 3) * 2 - 1))
-    colour = _mix(hexcolour("#B98068"), hexcolour("#D19C80"), mottle)
-    colour = _mix(colour, hexcolour("#B4584B"), blotch * 0.45)
-    colour = colour * (0.94 + pores[..., None] * 0.1) * (1 - crease[..., None] * 0.1)
-    specks = _smooth(0.82, 0.9, noise(shape, (40, 40), seed + 4, 2)) * _smooth(0.6, 0.7, noise(shape, (4, 4), seed + 5))
-    colour = _mix(colour, LIMEWASH, specks * 0.8)
-    rough = 0.58 + pores * 0.14 + crease * 0.1 + specks * 0.3
-    return {"colour": colour, "rough": rough, "metal": np.zeros(shape),
-            "height": pores * 0.35 - crease * 0.5 + specks * 0.3}
+# Where the hand picture lies on the hand (hand frame metres): x from HAND_X[0] over
+# HAND_X[1], y from HAND_Y[0] over HAND_Y[1]. The left half of the picture is the back of
+# the hand, the right half the palm.
+HAND_X = (-0.1, 0.16)
+HAND_Y = (-0.14, 0.34)
 
 
-def knuckle(size=128, seed=13):
-    """A knuckle seen from above (texture centre = the top of the joint): cold red and dry,
-    fading to the skin colour at the rim so it blends into the hand."""
-    shape = (size, size)
-    y, x = (np.mgrid[0:size, 0:size] + 0.5) / size - 0.5
-    r = np.hypot(x, y) * 2
-    red = _smooth(1.0, 0.25, r)
-    wrinkle = _smooth(0.4, 0.9, np.abs(np.sin(y * 60 + noise(shape, (4, 4), seed) * 4))) * red
-    base = skin(size, seed)
-    colour = _mix(base["colour"], hexcolour("#A9453D"), red * 0.7)
-    colour = colour * (1 - wrinkle[..., None] * 0.12)
-    return {"colour": colour, "rough": base["rough"] + red * 0.12, "metal": np.zeros(shape),
-            "height": base["height"] - wrinkle * 0.6}
+def hand(fingers, thumb, size=1024, seed=11):
+    """The skin of the hand, painted in the hand's own frame so the detail sits where it
+    belongs: tendons fanning from the wrist to the knuckles, wrinkles over every finger
+    joint, faint veins, palm creases, soft mottling and a few dried limewash specks.
+    fingers: name -> (x, knuckle y, segment lengths, radius); thumb: (base, way, lengths)."""
+    height_px, width_px = size, size * 2
+    v, u = np.mgrid[0:height_px, 0:width_px]
+    u = (u + 0.5) / width_px
+    v = 1 - (v + 0.5) / height_px
+    palm = u >= 0.5
+    x = HAND_X[0] + ((u * 2) % 1) * HAND_X[1]
+    y = HAND_Y[0] + v * HAND_Y[1]
+    shape = (height_px, width_px)
+    mottle = noise(shape, (8, 16), seed)
+    blotch = _smooth(0.6, 0.9, noise(shape, (10, 20), seed + 1, 3))
+    pores = noise(shape, (192, 384), seed + 2, 1)
+    ridge = np.zeros(shape)
+    crease = np.zeros(shape)
+    vein = np.zeros(shape)
+    for index, (fx, fy, lengths, radius) in enumerate(fingers.values()):
+        # A tendon from the middle of the wrist to the knuckle, on the back only.
+        t = np.clip((y - 0.0) / max(fy - 0.004, 1e-3), 0, 1)
+        path = fx * (0.35 + 0.65 * t)
+        ridge += line(x - path, 0.0024) * _smooth(-0.01, 0.015, y) * _smooth(fy - 0.004, fy - 0.022, y) * 0.5
+        # Wrinkles: arcs over the knuckle, short lines over the two finger joints.
+        joints = (fy, fy + lengths[0], fy + lengths[0] + lengths[1])
+        for joint, (jy, count, spread) in enumerate(zip(joints, (3, 4, 3), (0.0022, 0.0016, 0.0013))):
+            across = np.abs(x - fx) < radius * (1.1 if joint else 1.3)
+            bend = (x - fx) ** 2 * (26 if joint else 18)
+            for k in range(count):
+                offset = (k - (count - 1) / 2) * spread
+                crease += line(y - jy - offset + bend, 0.00045) * across * (0.8 - 0.15 * abs(k - (count - 1) / 2))
+        # Palm side: a fold at the root of the finger and across both finger joints.
+        for jy in (fy - 0.012, joints[1], joints[2]):
+            crease += line(y - jy, 0.0008) * (np.abs(x - fx) < radius * 1.1) * palm * 1.2
+    base, way, lengths = thumb
+    for along in (lengths[0], lengths[0] + lengths[1]):
+        jx, jy = base[0] + way[0] * along, base[1] + way[1] * along
+        across = line((x - jx) * way[0] + (y - jy) * way[1], 0.0006)
+        crease += across * _smooth(0.009, 0.005, np.hypot(x - jx, y - jy)) * 0.6
+    # Veins: two soft branching lines over the back of the hand.
+    for start, end in (((-0.005, -0.03), (-0.02, 0.07)), ((0.012, -0.03), (0.022, 0.065))):
+        t = np.clip((y - start[1]) / (end[1] - start[1]), 0, 1)
+        path = start[0] + (end[0] - start[0]) * t + 0.004 * np.sin(t * 7 + start[0] * 100)
+        vein += line(x - path, 0.0016) * _smooth(start[1], start[1] + 0.02, y) * _smooth(end[1], end[1] - 0.02, y)
+    # Palm lines: the life line round the thumb root and two across the palm.
+    life = line(np.hypot((x + 0.032) * 1.1, (y - 0.0) * 0.8) - 0.042, 0.0009) * (x > -0.03) * (y > 0.0) * (y < 0.06)
+    head = line(y - 0.055 - (x + 0.03) * 0.25, 0.0008) * (x > -0.03) * (x < 0.03)
+    heart = line(y - 0.072 + (x - 0.0) ** 2 * 6, 0.0008) * (x > -0.02) * (x < 0.035)
+    crease += (life + head + heart) * palm
+    ridge *= ~palm
+    vein *= ~palm
+    colour = _mix(hexcolour("#E3BBA3"), hexcolour("#EECAB4"), mottle)
+    colour = _mix(colour, hexcolour("#DA9A88"), blotch * 0.25)
+    colour = _mix(colour, hexcolour("#B8A4B4"), vein * 0.12)
+    colour = colour * (0.97 + pores[..., None] * 0.05) * (1 - np.clip(crease, 0, 1)[..., None] * 0.22)
+    colour = colour * (1 + ridge[..., None] * 0.06)
+    specks = _smooth(0.86, 0.92, noise(shape, (40, 80), seed + 4, 2)) * _smooth(0.62, 0.72, noise(shape, (4, 8), seed + 5))
+    colour = _mix(colour, LIMEWASH, specks * 0.75)
+    rough = 0.52 + pores * 0.1 + np.clip(crease, 0, 1) * 0.12 + specks * 0.3
+    height = pores * 0.12 - np.clip(crease, 0, 1) * 0.9 + ridge * 1.2 + vein * 0.3 + specks * 0.25
+    return {"colour": colour, "rough": rough, "metal": np.zeros(shape), "height": height}
 
 
-def wool(size=512, seed=21, base=INDIGO):
-    """Knitted rib: rows of small V stitches, fuzz and a few limewash splashes."""
+def blueprint(size=512, seed=21):
+    """Blueprint-dyed linen (modrotlac): indigo cloth with a resist-printed pattern of small
+    pale rosettes in a half-drop grid, dotted vines between them, a fine plain weave and a
+    few limewash splashes."""
     shape = (size, size)
     y, x = np.mgrid[0:size, 0:size] / size
-    columns, rows = 48, 64
-    u = (x * columns) % 1
-    v = (y * rows + np.abs(u - 0.5) * 1.2) % 1
-    stitch = np.sin(np.pi * u) * (0.55 + 0.45 * np.sin(np.pi * v))
-    fuzz = noise(shape, (64, 64), seed, 2)
-    tone = noise(shape, (5, 5), seed + 1)
-    colour = np.asarray(base) * (0.55 + stitch[..., None] * 0.5 + fuzz[..., None] * 0.15)
-    colour = colour * (0.85 + tone[..., None] * 0.3)
-    stains = _stains(shape, seed + 2, 1, 0.06)
-    colour = _mix(colour, np.asarray(LIMEWASH) * 0.95, stains * 0.85)
-    return {"colour": colour, "rough": np.full(shape, 0.96), "metal": np.zeros(shape),
-            "height": stitch + fuzz * 0.3 + stains * 0.3}
+    repeat = 4
+    cy = (y * repeat) % 1
+    hx = (x * repeat + (np.floor(y * repeat) % 2) * 0.5) % 1
+    dx, dy = hx - 0.5, cy - 0.5
+    r, a = np.hypot(dx, dy), np.arctan2(dy, dx)
+    petals = (r < 0.15 + 0.07 * np.cos(6 * a)) * (r > 0.045)
+    centre = r < 0.028
+    vine = (np.abs(np.sin(hx * np.pi * 2) * 0.12 - dy) < 0.018) * (r > 0.26)
+    dots = (np.hypot((hx * 6) % 1 - 0.5, (cy * 6) % 1 - 0.5) < 0.13) * (r > 0.32)
+    pattern = np.clip(petals * 1.0 + centre + vine * 0.8 + dots * 0.7, 0, 1)
+    ragged = noise(shape, (64, 64), seed, 2)
+    pattern = pattern * _smooth(0.25, 0.45, ragged + 0.2)
+    weave = (np.sin(x * size * np.pi * 0.5) * np.sin(y * size * np.pi * 0.5)) * 0.5 + 0.5
+    tone = noise(shape, (6, 6), seed + 1)
+    cloth = _mix(hexcolour("#1C2650"), hexcolour("#2E3F7A"), tone * 0.8 + weave * 0.2)
+    colour = _mix(cloth, hexcolour("#B9C6E0"), pattern * 0.85)
+    stains = _stains(shape, seed + 2, 1, 0.05)
+    colour = _mix(colour, np.asarray(LIMEWASH) * 0.95, stains * 0.8)
+    return {"colour": colour, "rough": np.full(shape, 0.92), "metal": np.zeros(shape),
+            "height": weave * 0.4 + pattern * 0.2 + stains * 0.3}
 
 
 def cuff_band(width=512, height=128):
@@ -145,47 +193,102 @@ def cuff_band(width=512, height=128):
 
 
 def wood(size=512, seed=41, light="#6A4429", dark="#33200F", grip=0.0):
-    """Walnut-like grain along u; grip darkens it (hand oil) and adds a fine checkering."""
+    """Walnut: grain running along v (the length of a turned, lofted or boxed piece), dark
+    figure lines and open pores; grip darkens it (hand oil) and adds a fine checkering."""
     shape = (size, size)
     y, x = np.mgrid[0:size, 0:size] / size
-    warp = noise(shape, (2, 6), seed, 3)
-    rings = np.sin((y * 18 + warp * 6) * 2 * np.pi) * 0.5 + 0.5
-    streak = noise(shape, (64, 2), seed + 1, 3)
-    pores = noise(shape, (128, 16), seed + 2, 2)
-    grain = rings * 0.55 + streak * 0.45
-    colour = _mix(hexcolour(light), hexcolour(dark), grain * 0.9 + pores * 0.2)
-    rough = 0.72 + pores * 0.12
-    height = grain * 0.5 + pores * 0.3
+    warp = noise(shape, (6, 2), seed, 3)
+    rings = np.sin((x * 9 + warp * 3) * 2 * np.pi) * 0.5 + 0.5
+    figure = _smooth(0.7, 0.95, np.sin((x * 23 + warp * 5) * 2 * np.pi) * 0.5 + 0.5)
+    streak = noise(shape, (2, 64), seed + 1, 3)
+    pores = noise(shape, (16, 160), seed + 2, 2)
+    grain = rings * 0.5 + streak * 0.35 + figure * 0.35
+    colour = _mix(hexcolour(light), hexcolour(dark), np.clip(grain * 0.85 + pores * 0.15, 0, 1))
+    rough = 0.5 + pores * 0.15 + figure * 0.05
+    height = grain * 0.4 + pores * 0.35
     if grip:
         check = np.abs(np.sin((x + y) * 160 * np.pi)) * np.abs(np.sin((x - y) * 160 * np.pi))
-        colour = colour * (1 - grip * 0.45) * (0.8 + check[..., None] * 0.25)
-        rough = rough - grip * 0.1
+        colour = colour * (1 - grip * 0.35) * (0.8 + check[..., None] * 0.25)
+        rough = rough + grip * 0.1
         height = height + check * 0.8
     return {"colour": colour, "rough": rough, "metal": np.zeros(shape), "height": height}
 
 
-def metal(size=256, seed=51, tone="#1D2433", rough=0.45, worn=0.0):
-    """Iron or brass: brushed streaks; worn mixes in bright scratched steel."""
+def metal(size=256, seed=51, tone="#1D2433", rough=0.45, worn=0.0, level=1.0):
+    """Iron or brass: brushed streaks along v; worn mixes in bright scratched steel; level is
+    how metallic it is (blued steel is partly a dark lacquer)."""
     shape = (size, size)
-    brushed = noise(shape, (64, 2), seed, 3)
+    brushed = noise(shape, (2, 64), seed, 3)
     patches = noise(shape, (4, 4), seed + 1)
     colour = hexcolour(tone) * (0.85 + brushed[..., None] * 0.3)
     wear = _smooth(0.55, 0.8, patches) * worn
-    colour = _mix(colour, hexcolour("#8E8C86"), wear)
-    return {"colour": colour, "rough": rough + brushed * 0.1 - wear * 0.1, "metal": np.ones(shape),
-            "height": brushed * 0.2}
+    colour = _mix(colour, hexcolour("#9C9A92"), wear)
+    return {"colour": colour, "rough": rough + brushed * 0.1 - wear * 0.1,
+            "metal": np.full(shape, level) + wear * (1 - level), "height": brushed * 0.2}
 
 
-def engraving(width, height, seed, draw):
-    """Bright cut lines on dark blued iron. draw(u, v) gives 0..1 line strength."""
+def case_hardened(size=256, seed=81):
+    """Colour case hardened steel of an old action: grey steel clouded with straw, blue and
+    plum patches, polished so it catches the light."""
+    shape = (size, size)
+    straw, blue, plum = (noise(shape, (5, 5), seed + k, 4) for k in range(3))
+    colour = hexcolour("#8C8A86") * np.ones(shape + (3,))
+    colour = _mix(colour, hexcolour("#A88A5A"), _smooth(0.55, 0.75, straw) * 0.7)
+    colour = _mix(colour, hexcolour("#4E6488"), _smooth(0.55, 0.75, blue) * 0.75)
+    colour = _mix(colour, hexcolour("#6A4E72"), _smooth(0.6, 0.8, plum) * 0.6)
+    fine = noise(shape, (48, 48), seed + 4, 2)
+    colour = colour * (0.9 + fine[..., None] * 0.15)
+    return {"colour": colour, "rough": 0.28 + fine * 0.12, "metal": np.full(shape, 0.85),
+            "height": fine * 0.15}
+
+
+def engraving(width, height, seed, draw, steel=case_hardened):
+    """Bright cut lines on steel (case hardened unless another maker is given). draw(u, v)
+    gives 0..1 line strength."""
     v, u = np.mgrid[0:height, 0:width]
     u, v = (u + 0.5) / width, 1 - (v + 0.5) / height
     lines = np.clip(draw(u, v), 0, 1)
-    base = metal(1, seed)["colour"][0, 0]
-    shade = noise((height, width), (8, 8), seed, 3)
-    colour = _mix(np.asarray(base) * (0.8 + shade[..., None] * 0.35), hexcolour("#C9C5B8"), lines * 0.85)
-    return {"colour": colour, "rough": 0.42 - lines * 0.1, "metal": np.ones((height, width)),
-            "height": -lines}
+    base = steel(max(width, height), seed)
+    colour = base["colour"][:height, :width] * 0.8
+    colour = _mix(colour, hexcolour("#E4DDCC"), lines * 0.9)
+    cut = _smooth(0.0, 0.6, lines)
+    return {"colour": colour, "rough": base["rough"][:height, :width] - lines * 0.08,
+            "metal": base["metal"][:height, :width], "height": -cut}
+
+
+def outline_distance(u, v, outline, aspect):
+    """Distance (in v units) from every texel to a closed outline given in 0..1 texture
+    coordinates, negative inside."""
+    points = np.asarray(outline, dtype=float)
+    best = np.full(u.shape, np.inf)
+    inside = np.zeros(u.shape, dtype=bool)
+    x, y = u * aspect, v
+    for (ax, ay), (bx, by) in zip(points, np.roll(points, -1, axis=0)):
+        ax, bx = ax * aspect, bx * aspect
+        ex, ey = bx - ax, by - ay
+        t = np.clip(((x - ax) * ex + (y - ay) * ey) / max(ex * ex + ey * ey, 1e-12), 0, 1)
+        best = np.minimum(best, np.hypot(x - ax - ex * t, y - ay - ey * t))
+        crosses = ((ay > y) != (by > y)) & (x < (bx - ax) * (y - ay) / np.where(by - ay == 0, 1e-12, by - ay) + ax)
+        inside ^= crosses
+    return np.where(inside, -best, best)
+
+
+def scrolls(u, v, aspect, seed):
+    """Acanthus scroll engraving: curling spirals with leaf flicks scattered over the field."""
+    rng = np.random.default_rng(seed)
+    x, y = u * aspect, v
+    result = np.zeros(u.shape)
+    for _ in range(9):
+        cx, cy = rng.uniform(0, aspect), rng.uniform(0.1, 0.9)
+        size = rng.uniform(0.06, 0.11)
+        turn = rng.choice((-1.0, 1.0))
+        dx, dy = x - cx, y - cy
+        r, a = np.hypot(dx, dy) / size, np.arctan2(dy, dx) * turn
+        spiral = np.abs(((r - (a + np.pi) / (2 * np.pi) * 0.35) % 0.35) - 0.175) < 0.03
+        result += spiral * (r < 1.0) * (r > 0.08)
+        flick = line(np.hypot(dx - size * 1.1, dy) / size - 0.35, 0.05) * (dy > 0)
+        result += flick
+    return result
 
 
 def inlay(width, height, seed, draw):
@@ -228,20 +331,20 @@ def line(distance, width):
     return _smooth(width, width * 0.4, np.abs(distance))
 
 
-def sun_rosette(u, v, aspect):
-    """An engraved sun: ring, six round petals made of circle arcs, rays and a scroll border."""
-    x, y = (u - 0.5) * aspect, v - 0.5
+def sun_rosette(u, v, aspect, outline):
+    """The lock plate: an engraved double border that follows the plate's outline, a
+    six-petal sun rosette inside a ring of rays at the hammer end, scrolls over the rest."""
+    x, y = (u - 0.62) * aspect, v - 0.55
     r, a = np.hypot(x, y), np.arctan2(y, x)
-    result = line(r - 0.3, 0.012) + line(r - 0.06, 0.01)
+    rosette = line(r - 0.24, 0.012) + line(r - 0.05, 0.01)
     for k in range(6):
         c = 2 * np.pi * k / 6
-        px, py = np.cos(c) * 0.13, np.sin(c) * 0.13
-        result += line(np.hypot(x - px, y - py) - 0.13, 0.01) * (r < 0.29)
-    rays = np.abs(np.sin(a * 12)) > 0.985
-    result += rays * (r > 0.33) * (r < 0.42)
-    border = np.minimum(np.minimum(u, 1 - u) * aspect, np.minimum(v, 1 - v))
-    result += line(border - 0.05, 0.008) + line(border - 0.075, 0.006) * (np.sin(u * 80) > 0)
-    return result
+        rosette += line(np.hypot(x - np.cos(c) * 0.1, y - np.sin(c) * 0.1) - 0.1, 0.01) * (r < 0.23)
+    rays = (np.abs(np.sin(a * 12)) > 0.97) * (r > 0.27) * (r < 0.34)
+    edge = outline_distance(u, v, outline, aspect)
+    border = line(edge + 0.06, 0.009) + line(edge + 0.095, 0.006) * (np.sin(u * aspect * 90) > -0.2)
+    field = (edge < -0.12) * (r > 0.37)
+    return rosette + rays + border + scrolls(u, v, aspect, 7) * field
 
 
 def axe_carving(u, v):

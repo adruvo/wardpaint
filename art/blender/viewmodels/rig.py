@@ -75,6 +75,7 @@ class Skin:
         self.mesh = bmesh.new()
         self.uv = self.mesh.loops.layers.uv.new("UVMap")
         self.deform = self.mesh.verts.layers.deform.verify()
+        self.tint = self.mesh.verts.layers.float_color.new("tint")
         self.materials, self.bones = [], []
         self.pieces = 0
 
@@ -84,18 +85,32 @@ class Skin:
         return items.index(name)
 
     def add(self, piece, bone, place=None, names=("skin",)):
+        """A rigid piece: every vertex follows `bone`."""
+        self.add_weighted(piece, {bone: 1.0}, place, names)
+
+    def add_weighted(self, piece, bones, place=None, names=("skin",)):
+        """A piece whose vertices follow several bones. `bones` is either one weighting for the
+        whole piece ({bone: weight}) or, for a piece with its own deform layer, the bone name of
+        each of its groups (a list). A "tint" colour layer of the piece is kept; other pieces
+        are untinted (white)."""
         place = place or Matrix.Identity(4)
         piece.transform(place)
         if place.determinant() < 0:
             bmesh.ops.reverse_faces(piece, faces=piece.faces, flip_multires=False)
-        group = self._slot(self.bones, bone)
+        own = piece.verts.layers.deform.active if isinstance(bones, list) else None
+        tint = piece.verts.layers.float_color.get("tint")
+        slots = [self._slot(self.bones, name) for name in bones] if own is not None else None
+        fixed = {self._slot(self.bones, name): weight for name, weight in bones.items()} if own is None else None
         source = piece.loops.layers.uv.verify()
         self.pieces += 1
         shift = ((self.pieces * 0.618) % 1.0, (self.pieces * 0.382 + 0.5) % 1.0)
         copies = {}
         for vert in piece.verts:
             made = self.mesh.verts.new(vert.co)
-            made[self.deform][group] = 1.0
+            weights = fixed if own is None else {slots[g]: w for g, w in vert[own].items() if w > 1e-4}
+            for group, weight in weights.items():
+                made[self.deform][group] = weight
+            made[self.tint] = vert[tint] if tint is not None else (1.0, 1.0, 1.0, 1.0)
             copies[vert] = made
         for face in piece.faces:
             name = names[min(face.material_index, len(names) - 1)]
@@ -124,6 +139,8 @@ class Skin:
         data = bpy.data.meshes.new(self.name)
         self.mesh.to_mesh(data)
         self.mesh.free()
+        data.color_attributes.active_color_name = "tint"
+        data.color_attributes.render_color_index = data.color_attributes.find("tint")
         for name in self.materials:
             data.materials.append(materials.get(name))
         item = bpy.data.objects.new(self.name, data)
@@ -161,7 +178,7 @@ def export(name, triangles):
         filepath=out_path(name), export_format="GLB", export_yup=True, export_apply=False,
         export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=True,
         export_frame_step=1, export_optimize_animation_size=False, export_cameras=False, export_lights=False, export_materials="EXPORT",
-        export_skins=True, export_morph=False, export_vertex_color="NONE", export_extras=False,
+        export_skins=True, export_morph=False, export_vertex_color="ACTIVE", export_extras=False,
     )
     clips = sorted(action.name for action in bpy.data.actions)
     print(f"BUILT {name}: {triangles} triangles, clips {clips}")

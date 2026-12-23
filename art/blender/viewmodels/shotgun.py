@@ -13,6 +13,7 @@ from types import SimpleNamespace
 
 from mathutils import Matrix, Vector
 
+from viewmodels import profiles
 from viewmodels import shapes as sh
 from viewmodels.hands import Hand, frame, wrap
 from viewmodels.motion import turn, within
@@ -23,13 +24,18 @@ BORE_X = 0.0128
 BARREL = 0.68
 SHELL = 0.065
 OPEN = -40.0
-HOLD = Vector((0.124, 0.571, -0.137))
-AIM = Vector((0.061, 4.56, 0.13))
-CANT = 6.0
+HOLD = Vector((0.11, 0.5, -0.16))
+AIM = Vector((-0.55, 3.0, 0.0))
+CANT = 12.0
+# The shoulders the forearms come from (armature space): the left forearm rises steeply from
+# below the screen to the fore-end, so only the hand and the cuff show.
+RANCHOR = Vector((0.3, 0.05, -0.6))
+LANCHOR = Vector((-0.2, 0.3, -0.7))
 SCALE = 1.2
-# Hammers: pivot on each lock plate, modelled cocked; they fall forward by FALL degrees.
-HAMMER = Vector((0.021, -0.04, 0.004))
-FALL = 35.0
+# Hammers: pivot on each lock plate, modelled cocked (turned back by FALL degrees from
+# resting on the striker); they fall forward by FALL degrees.
+HAMMER = Vector((0.0265, -0.04, 0.004))
+FALL = 38.0
 LEVER = Vector((0, -0.05, 0.019))
 
 
@@ -40,12 +46,14 @@ def scaled(place):
     return result
 
 
-GRIP_R = scaled(wrap("r", (0, -0.135, -0.019), (0, 1, 0.25), (1, 0, 0.35), 0.016, 35))
+GRIP_R = scaled(wrap("r", (0, -0.135, -0.019), (0, 1, 0.25), (0.4, 0, 0.9), 0.016, 20))
 FORE_L = scaled(wrap("l", (0, 0.17, -0.022), (0, 1, 0), (-0.6, 0, -0.8), 0.02, 40))
-# The left hand pushing two shells home: they lie under its knuckles, 10 cm ahead of the wrist.
-SEAT_L = scaled(frame((0.0, -0.08, -0.03), (0, 1, 0.35), (-0.6, 0, 1)))
-IRON = ("iron", "iron_edge", "bore")
-SHELL_MATERIALS = ("hull", "shell_brass", "shell_brass")
+# The left hand pushing two shells home, reaching over from the left so its forearm stays
+# out of the middle of the picture; the shells lie under its fingers.
+SEAT_L = scaled(frame((-0.075, -0.035, -0.02), (0.85, 0.5, 0.25), (-0.2, -0.3, 1)))
+BLUED = ("blued", "iron_edge", "bore")
+CASE = ("case", "iron_edge", "plate")
+SHELL_MATERIALS = ("hull", "shell_brass", "primer")
 INLAY = ("walnut", "walnut", "inlay")
 
 
@@ -72,8 +80,8 @@ def build():
         pivot = Vector((HAMMER.x * side, HAMMER.y, HAMMER.z))
         rig.bone(f"hammer_{index + 1}", body @ pivot, body @ (pivot + Vector((0, 0.02, 0))), "gun", up)
         rig.bone(f"shell_{index + 1}", body @ Vector((BORE_X * side, 0, 0)), body @ Vector((BORE_X * side, SHELL, 0)), "barrels", up)
-    right = Hand("r", gun @ GRIP_R, (0.32, 0.0, -0.65), rig, "gun", follow=0.3)
-    left = Hand("l", gun @ FORE_L, (-0.3, 0.15, -0.55), rig, follow=0.15)
+    right = Hand("r", gun @ GRIP_R, RANCHOR, rig, "gun", follow=0.3)
+    left = Hand("l", gun @ FORE_L, LANCHOR, rig, follow=0.15)
     seat = opened(gun, OPEN) @ gun @ SEAT_L
     for index, side in enumerate((-1, 1)):
         place = left.place @ seat.inverted() @ opened(gun, OPEN) @ body @ Matrix.Translation((BORE_X * side, 0, 0))
@@ -98,29 +106,32 @@ def build():
 
 
 def shell():
-    """A 12 bore paper shell along +y: rim and brass head at y = 0, crimped end at 65 mm."""
-    profile = [(0.0, 0.0), (0.0108, 0.0), (0.0108, 0.0016), (0.0099, 0.0018), (0.0099, 0.016),
-               (0.0093, 0.0165), (0.0093, SHELL - 0.004), (0.0077, SHELL), (0.0, SHELL)]
-    return sh.lathe(profile, 12, edge_rows=(0, 1, 2, 3, 4))
+    """A 12 bore paper shell along +y: a brass head with a rim and a copper primer cup at
+    y = 0, the red paper hull rolled into a crimp at 65 mm."""
+    profile = [(0.0, -0.0004), (0.0027, -0.0004), (0.0027, 0.0), (0.0108, 0.0), (0.0108, 0.0016),
+               (0.0099, 0.0018), (0.0099, 0.016), (0.0093, 0.0165), (0.0093, SHELL - 0.005),
+               (0.0084, SHELL - 0.0015), (0.0062, SHELL), (0.0, SHELL - 0.002)]
+    return sh.lathe(profile, 16, edge_rows=(2, 3, 4, 5, 6), third_rows=(0, 1))
 
 
 def _barrels(skin, gun):
-    """Two tubes, thick over the chambers, joined by a raised top rib with a brass bead and a
-    flat bottom rib, and the lumps that lock into the action."""
+    """Two tubes, thick over the chambers (open at the breech, with a bright ring round each
+    chamber mouth), joined by a raised top rib with a brass bead and a flat bottom rib, and
+    the lumps that lock into the action."""
     for side in (-1, 1):
-        profile = [(0.0, 0.0), (0.0142, 0.0), (0.0142, 0.06), (0.0132, 0.12), (0.0122, 0.4),
-                   (0.0118, BARREL - 0.006), (0.0123, BARREL - 0.003), (0.0121, BARREL), (0.0095, BARREL),
-                   (0.0095, BARREL - 0.05), (0.0, BARREL - 0.05)]
-        skin.add(sh.lathe(profile, 18, edge_rows=(0, 5, 6), third_rows=(7, 8)), "barrels",
-                 gun @ Matrix.Translation((BORE_X * side, 0, 0)), IRON)
+        profile = [(0.0, 0.03), (0.0099, 0.03), (0.0099, 0.0), (0.0142, 0.0), (0.0142, 0.06), (0.0132, 0.12),
+                   (0.0122, 0.4), (0.0118, BARREL - 0.006), (0.0123, BARREL - 0.003), (0.0121, BARREL),
+                   (0.0095, BARREL), (0.0095, BARREL - 0.05), (0.0, BARREL - 0.05)]
+        skin.add(sh.lathe(profile, 18, edge_rows=(2, 7, 8), third_rows=(0, 1, 9, 10)), "barrels",
+                 gun @ Matrix.Translation((BORE_X * side, 0, 0)), BLUED)
     rib = sh.box((0.0095, BARREL - 0.004, 0.009), 0.0015)
     for vert in rib.verts:
         if vert.co.z > 0:
             vert.co.z -= 0.003 * (vert.co.y + BARREL / 2) / BARREL
-    skin.add(rib, "barrels", gun @ sh.frame((0, BARREL / 2, 0.0098)), IRON)
-    skin.add(sh.box((0.011, BARREL - 0.04, 0.008), 0.0015), "barrels", gun @ sh.frame((0, BARREL / 2 + 0.01, -0.0095)), IRON)
+    skin.add(rib, "barrels", gun @ sh.frame((0, BARREL / 2, 0.0098)), BLUED)
+    skin.add(sh.box((0.011, BARREL - 0.04, 0.008), 0.0015), "barrels", gun @ sh.frame((0, BARREL / 2 + 0.01, -0.0095)), BLUED)
     skin.add(sh.ellipsoid((0.0024, 0.0024, 0.0024), 8, 5), "barrels", gun @ sh.frame((0, BARREL - 0.01, 0.0135)), ("brass",))
-    skin.add(sh.box((0.026, 0.05, 0.016), 0.003), "barrels", gun @ sh.frame((0, 0.03, -0.017)), IRON)
+    skin.add(sh.box((0.026, 0.05, 0.016), 0.003), "barrels", gun @ sh.frame((0, 0.03, -0.017)), BLUED)
 
 
 def _fore_end(skin, gun):
@@ -130,7 +141,7 @@ def _fore_end(skin, gun):
                     (0.27, 0.019, 0.014, -0.02), (0.3, 0.014, 0.01, -0.018)], 16, 2.4, (0.0, 0.012))
     skin.add(wood, "barrels", gun, ("walnut",))
     iron = sh.loft([(0.045, 0.019, 0.011, -0.022), (0.075, 0.021, 0.014, -0.023)], 16, 2.6, (0.004, 0.006))
-    skin.add(iron, "barrels", gun, IRON)
+    skin.add(iron, "barrels", gun, CASE)
     inlay = sh.prism([(-0.055, 0.0), (-0.04, 0.007), (0.04, 0.007), (0.055, 0.0), (0.04, -0.007), (-0.04, -0.007)],
                      0.002, carved=True)
     skin.add(inlay, "barrels", gun @ sh.frame((-0.0212, 0.175, -0.022), (0, 0, 90)), INLAY)
@@ -140,47 +151,42 @@ def _action(skin, gun):
     """The action body with its fences, the bar running forward to the hinge, the engraved
     lock plates, the hinge pin, the top lever, the trigger guard and the two triggers."""
     skin.add(sh.loft([(-0.08, 0.02, 0.022, -0.01), (-0.03, 0.022, 0.025, -0.008), (0.0, 0.022, 0.025, -0.008)],
-                     16, 3.6, (0.006, 0.0)), "gun", gun, IRON)
-    skin.add(sh.loft([(0.0, 0.021, 0.012, -0.024), (0.06, 0.02, 0.011, -0.025)], 16, 3.0, (0.0, 0.008)), "gun", gun, IRON)
+                     16, 3.6, (0.006, 0.0)), "gun", gun, CASE)
+    skin.add(sh.loft([(0.0, 0.021, 0.012, -0.024), (0.06, 0.02, 0.011, -0.025)], 16, 3.0, (0.0, 0.008)), "gun", gun, CASE)
     for side in (-1, 1):
-        skin.add(sh.ellipsoid((0.012, 0.009, 0.012), 12, 6), "gun", gun @ sh.frame((BORE_X * side, -0.006, 0.0)), IRON)
+        skin.add(sh.ellipsoid((0.012, 0.009, 0.012), 12, 6), "gun", gun @ sh.frame((BORE_X * side, -0.006, 0.0)), CASE)
         cap = sh.lathe([(0.0, 0.0), (0.0062, 0.0), (0.0062, 0.0018), (0.004, 0.0028), (0.0, 0.0028)], 12)
         skin.add(cap, "gun", gun @ sh.frame(HINGE + Vector((0.0235 * side, 0, 0)), (0, 0, -90 * side)), ("brass",))
     pin = sh.lathe([(0.0, -0.024), (0.009, -0.024), (0.009, 0.024), (0.0, 0.024)], 12, edge_rows=(0, 2))
-    skin.add(pin, "gun", gun @ sh.frame(HINGE, (0, 0, 90)), IRON)
-    outline = [(-0.13, 0.004), (-0.118, 0.013), (-0.004, 0.013), (0.0, 0.009), (0.0, -0.026),
-               (-0.008, -0.033), (-0.07, -0.033), (-0.1, -0.022), (-0.124, -0.012)]
+    skin.add(pin, "gun", gun @ sh.frame(HINGE, (0, 0, 90)), CASE)
     for side in (-1, 1):
-        skin.add(sh.prism(outline, 0.003, 0.0008, carved=True), "gun",
-                 gun @ sh.frame((0.0215 * side, 0, 0), (0, 0, 90)), ("iron", "iron_edge", "plate"))
-    lever = sh.tube([(0, 0.0, 0.0), (0.004, -0.018, 0.001), (0.016, -0.03, 0.002), (0.024, -0.033, 0.002)],
-                    (0.0045, 0.0045, 0.005, 0.0055), 8)
-    skin.add(lever, "lever", gun @ Matrix.Translation(LEVER), IRON)
+        skin.add(sh.prism(list(profiles.LOCK_PLATE), 0.003, 0.0008, carved=True), "gun",
+                 gun @ sh.frame((0.0215 * side, 0, 0), (0, 0, 90)), CASE)
+    # The top lever seen from above: a flat bar along the top strap that sweeps to the right
+    # into a chequered thumb piece. Points are (x, back) in metres.
+    plan = [(-0.0045, -0.004), (0.0045, -0.004), (0.006, 0.014), (0.014, 0.024), (0.026, 0.028),
+            (0.029, 0.034), (0.022, 0.038), (0.01, 0.033), (-0.002, 0.02)]
+    lever = sh.prism(plan, 0.0042, 0.001)
+    skin.add(lever, "lever", gun @ Matrix.Translation(LEVER) @ turn((90, 0, 0)), CASE)
     guard = sh.tube([(0, -0.012, -0.034), (0, -0.022, -0.054), (0, -0.045, -0.065), (0, -0.075, -0.061),
                      (0, -0.1, -0.05), (0, -0.13, -0.04)], (0.003,) * 6, 8)
-    skin.add(guard, "gun", gun, IRON)
+    skin.add(guard, "gun", gun, CASE)
     for y, length in ((-0.038, 0.024), (-0.054, 0.022)):
         blade = sh.tube([(0, y, -0.034), (0, y - 0.003, -0.034 - length * 0.6), (0, y - 0.009, -0.034 - length)],
                         (0.0024, 0.0022, 0.0018), 6)
-        skin.add(blade, "gun", gun, IRON)
+        skin.add(blade, "gun", gun, CASE)
 
 
 def _hammers(skin, gun):
-    """Outside hammers on the lock plates, modelled cocked: a body rising from the pivot, a
-    nose bent forward and inward over the striker and a spur at the back for the thumb."""
+    """Outside hammers on the lock plates: flat swan-necked hammers with a bevelled edge that
+    catches the light, cocked back, and a screw head on the pivot."""
     for index, side in enumerate((-1, 1)):
         bone = f"hammer_{index + 1}"
         pivot = Vector((HAMMER.x * side, HAMMER.y, HAMMER.z))
-        inward = -side
-        body = sh.tube([(0, 0.002, 0.0), (0, -0.005, 0.013), (0.002 * inward, -0.009, 0.023)], (0.0042, 0.0036, 0.0036), 8)
-        nose = sh.tube([(0.002 * inward, -0.009, 0.023), (0.004 * inward, -0.001, 0.028), (0.006 * inward, 0.007, 0.025)],
-                       (0.0036, 0.0036, 0.0046), 8)
-        spur = sh.tube([(0.002 * inward, -0.009, 0.023), (0.001 * inward, -0.019, 0.029), (0, -0.029, 0.032)],
-                       (0.0034, 0.003, 0.0042), 8)
-        disc = sh.lathe([(0.0, -0.002), (0.0072, -0.002), (0.0072, 0.002), (0.0, 0.002)], 12, edge_rows=(0, 2))
-        for piece in (body, nose, spur):
-            skin.add(piece, bone, gun @ Matrix.Translation(pivot), IRON)
-        skin.add(disc, bone, gun @ sh.frame(pivot, (0, 0, 90)), IRON)
+        hammer = sh.prism(list(profiles.HAMMER), 0.0062, 0.0011)
+        skin.add(hammer, bone, gun @ Matrix.Translation(pivot) @ turn((FALL, 0, 0)) @ sh.frame(turn=(0, 0, 90)), CASE)
+        screw = sh.lathe([(0.0, 0.0), (0.0042, 0.0), (0.0042, 0.0012), (0.003, 0.0022), (0.0, 0.0022)], 12, edge_rows=(1, 2))
+        skin.add(screw, bone, gun @ sh.frame(pivot + Vector((0.0031 * side, 0, 0)), (0, 0, -90 * side)), CASE)
 
 
 def _stock(skin, gun):
