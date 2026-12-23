@@ -4,7 +4,11 @@ extends BrainState
 ## and the attack tokens for a lunge (docs/gdd.md: "circle at 10 m, then one lunges").
 ## While a leader lives, a second wolf joins a lunge at once (lunges in pairs), and the
 ## leader stops to howl the strays back.
+## A wolf that has lost sight of the player for a moment stops orbiting and closes in along
+## the navigation path, so a ring point behind a wall or a fence never becomes a stand-off
+## in which neither side can see the other.
 
+const LOST_SIGHT_SECONDS: float = 1.5
 ## A wolf joins its partner's lunge after this beat, so the pair reads as two.
 const PAIR_DELAY: float = 0.25
 
@@ -33,10 +37,14 @@ func step(context: BrainContext) -> StringName:
 	ring = center + (ring - center).normalized() * def.circle_radius
 	var far_off: bool = absf(radius - def.circle_radius) > 4.0
 	var speed: float = def.run_speed if far_off else def.circle_speed
-	intent().go(ring, speed, &"run" if far_off else &"move")
+	if brain.perception.since_seen >= LOST_SIGHT_SECONDS:
+		intent().go(center, def.run_speed, &"run")
+	else:
+		intent().go(ring, speed, &"run" if far_off else &"move")
 	intent().look_at_point(context.player_position)
 	if not brain.perception.remembers(def.memory_seconds):
-		return &"idle"
+		if not brain.perception.follow_scent(creature().position, context.player_position):
+			return &"idle"
 	var pack: Pack = creature().pack
 	if pack != null and pack.leader == creature() and pack.wants_call(context.player_position):
 		return &"call"

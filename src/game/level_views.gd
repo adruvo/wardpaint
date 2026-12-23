@@ -42,6 +42,9 @@ func build(runner: LevelRunner) -> void:
 	snow.target = runner.rig.camera
 	runner.add_child(snow)
 	runner.hud.bind(runner.session, runner.rig.camera)
+	var wheel: WeaponWheelView = WeaponWheelView.new()
+	runner.hud.add_child(wheel)
+	wheel.bind(runner.session, runner.sampler)
 	feedback = FeedbackHub.new()
 	feedback.cues = cues
 	feedback.effects = effects

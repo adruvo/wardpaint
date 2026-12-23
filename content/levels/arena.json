@@ -1,7 +1,6 @@
 {
 	"id": "arena",
 	"name_key": "LEVEL_ARENA",
-	"par_seconds": 0,
 	"terrain": {
 		"origin": [-40, -122],
 		"size": [80, 172],
@@ -84,7 +83,9 @@
 		{"id": "line_zone", "at": [0, 2], "size": [20, 3, 3], "requires_encounter": "crowd", "start": "line"},
 		{"id": "lane_zone", "at": [0, -8], "size": [8, 3, 3], "requires_encounter": "line", "start": "rush"},
 		{"id": "pack_zone", "at": [0, -24], "size": [20, 3, 3], "requires_encounter": "rush", "start": "pack"},
-		{"id": "wisp_zone", "at": [0, -44], "size": [20, 3, 3], "requires_encounter": "pack", "start": "wisps"},
+		{"id": "mora_zone", "at": [8, -1], "size": [4, 3, 4], "requires_encounter": "pack", "start": "mora"},
+		{"id": "vodnik_zone", "at": [0, -3], "size": [4, 3, 2], "requires_encounter": "mora", "start": "vodnik"},
+		{"id": "wisp_zone", "at": [0, -44], "size": [20, 3, 3], "requires_encounter": "vodnik", "start": "wisps"},
 		{"id": "striga_zone", "at": [0, -66], "size": [20, 3, 3], "requires_encounter": "wisps", "start": "striga"},
 		{"id": "alpha_zone", "at": [0, -93], "size": [20, 3, 3], "requires_encounter": "striga", "start": "alpha"},
 		{"id": "exit", "at": [0, -108], "size": [8, 3, 3], "requires_encounter": "alpha", "exit": true}
@@ -112,6 +113,8 @@
 		"pack_2": [0, -37],
 		"pack_3": [10, -34],
 		"pack_4": [0, -30],
+		"mora_1": [15, -2.4],
+		"vodnik_1": [-2, 11],
 		"wisp_1": [-6, -56],
 		"wisp_2": [5, -58],
 		"wisp_3": [0, -62],
@@ -128,6 +131,8 @@
 		{"id": "line", "waves": [{"spawns": [{"creature": "bubak", "marker": "line_1", "alerted": false}, {"creature": "bubak", "marker": "line_2", "alerted": false}, {"creature": "bubak", "marker": "line_3", "alerted": false}]}]},
 		{"id": "rush", "waves": [{"spawns": [{"creature": "bubak", "marker": "rush_1"}, {"creature": "bubak", "marker": "rush_2", "delay": 0.5}, {"creature": "bubak", "marker": "rush_3", "delay": 1.0, "from": "shepherd"}, {"creature": "bubak", "marker": "rush_1", "delay": 1.5, "from": "night_watch"}]}]},
 		{"id": "pack", "waves": [{"spawns": [{"creature": "wolf", "marker": "pack_1", "pack": "arena"}, {"creature": "wolf", "marker": "pack_2", "pack": "arena"}, {"creature": "wolf", "marker": "pack_3", "pack": "arena"}, {"creature": "wolf", "marker": "pack_4", "pack": "arena", "from": "shepherd"}, {"creature": "wolf", "marker": "pack_2", "pack": "arena", "delay": 0.8, "from": "hollow_night"}]}]},
+		{"id": "mora", "waves": [{"spawns": [{"creature": "mora", "marker": "mora_1", "alerted": false}]}]},
+		{"id": "vodnik", "waves": [{"spawns": [{"creature": "vodnik", "marker": "vodnik_1"}]}]},
 		{"id": "wisps", "waves": [{"spawns": [{"creature": "bludicka", "marker": "wisp_1"}, {"creature": "bubak", "marker": "wisp_bubak"}, {"creature": "bludicka", "marker": "wisp_2", "from": "shepherd"}, {"creature": "bludicka", "marker": "wisp_3", "delay": 1.0, "from": "hollow_night"}]}]},
 		{"id": "striga", "waves": [{"spawns": [{"creature": "striga", "marker": "striga_1"}]}]},
 		{"id": "alpha", "waves": [{"spawns": [{"creature": "alpha_wolf", "marker": "alpha_1", "pack": "alpha"}, {"creature": "wolf", "marker": "alpha_pack_1", "pack": "alpha"}, {"creature": "wolf", "marker": "alpha_pack_2", "pack": "alpha"}, {"creature": "wolf", "marker": "alpha_pack_3", "pack": "alpha", "from": "shepherd"}]}]}
@@ -152,6 +157,10 @@
 		{"to": [0, -20], "ward_at": [0, -25], "ward_slot": 2},
 		{"to": [0, -24], "weapon": "nail_crank"},
 		{"wait": "pack"},
+		{"to": [8, -1], "weapon": "shotgun"},
+		{"wait": "mora"},
+		{"to": [0, -3], "weapon": "revolver"},
+		{"wait": "vodnik"},
 		{"to": [0, -40], "weapon": "nail_crank"},
 		{"to": [0, -44]},
 		{"wait": "wisps"},
@@ -169,6 +178,7 @@
 		{"id": "bench", "at": [0, 1.6, 35.5], "look": [0, 0.9, 31]},
 		{"id": "yard", "at": [0, 1.7, 24], "look": [0, 1.0, 0]},
 		{"id": "lane", "at": [0, 1.7, -4], "look": [0, 1.0, -20]},
+		{"id": "barn_wall", "at": [9, 1.6, 0], "look": [15, 0.6, -3]},
 		{"id": "wisps", "at": [0, 1.7, -44], "look": [0, 2.0, -58]},
 		{"id": "striga", "at": [0, 1.7, -66], "look": [0, 2.5, -82]},
 		{"id": "alpha", "at": [0, 1.7, -93], "look": [0, 1.0, -106]}

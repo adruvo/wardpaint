@@ -15,7 +15,8 @@ func step(context: BrainContext) -> StringName:
 	intent().go(goal, creature().def.walk_speed, clip)
 	intent().look_at_point(goal)
 	if not brain.perception.remembers(creature().def.memory_seconds) and _arrived(goal):
-		return &"idle"
+		if not brain.perception.follow_scent(creature().position, context.player_position):
+			return &"idle"
 	var distance: float = context.flat_distance(creature().position)
 	var in_reach: bool = attack != null and distance <= attack.start_range
 	if in_reach and brain.perception.sees and context.player_alive:

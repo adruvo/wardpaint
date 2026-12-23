@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/creature_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/data/defs/attack_def.gd" id="2"]
+[ext_resource type="Resource" path="res://content/projectiles/water_jet.tres" id="3"]
+
+[sub_resource type="Resource" id="jet"]
+script = ExtResource("2")
+id = &"jet"
+start_range = 14.0
+hit_range = 0.0
+windup_seconds = 0.6
+active_seconds = 0.5
+recovery_seconds = 0.8
+damage = 25.0
+cooldown_seconds = 2.0
+projectile = ExtResource("3")
+launch_offset = Vector3(0, 1.7, 0.5)
+
+[sub_resource type="Resource" id="hook"]
+script = ExtResource("2")
+id = &"hook"
+start_range = 12.0
+hit_range = 12.5
+windup_seconds = 0.7
+active_seconds = 0.6
+recovery_seconds = 0.8
+damage = 5.0
+cooldown_seconds = 6.0
+min_range = 5.0
+push_speed = 15.0
+push_lift = 6.0
+
+[resource]
+script = ExtResource("1")
+id = &"vodnik"
+name_key = "CREATURE_VODNIK"
+brain = 21
+size_class = 2
+health = 600.0
+walk_speed = 4.0
+run_speed = 4.0
+turn_speed_degrees = 200.0
+radius = 0.6
+height = 2.2
+core_height = 1.15
+sight_range = 40.0
+view_cone_degrees = 160.0
+hearing_range = 35.0
+attacks = Array[ExtResource("2")]([SubResource("jet"), SubResource("hook")])
+stagger_threshold = 150.0
+stagger_seconds = 1.2
+hit_react_seconds = 0.0
+knockback_scale = 0.2
+matter = 21
+scene = "res://assets/models/creatures/vodnik.glb"
+sound_prefix = &"vodnik"
+idle_sound_seconds = 3.5
+pot_offsets = Array[Vector3]([Vector3(-0.4, 0.92, 0.48), Vector3(0, 0.92, 0.62), Vector3(0.4, 0.92, 0.48)])
+pot_radius = 0.17
+pot_multiplier = 2.0
+salt_seconds = 5.0

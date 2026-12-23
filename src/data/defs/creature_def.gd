@@ -4,7 +4,9 @@ extends Resource
 
 ## WALKER approaches and grabs, PACK_HUNTER circles and lunges, FLYER hovers and shoots
 ## from the air (the bludička), SKIRMISHER keeps its distance and shoots (the striga).
-enum BrainKind { WALKER, PACK_HUNTER, FLYER, SKIRMISHER }
+## The values are stored in content files: the specials of later creatures have fixed
+## numbers of their own so lists merged from several branches never renumber them.
+enum BrainKind { WALKER, PACK_HUNTER, FLYER = 2, SKIRMISHER = 3, MORA = 20, VODNIK = 21 }
 enum SizeClass { LIGHT, MEDIUM, HEAVY, BOSS }
 ## WALK uses the navigation mesh and gravity; FLY moves straight through the air.
 enum Movement { WALK, FLY }
@@ -39,6 +41,9 @@ enum Movement { WALK, FLY }
 @export var knockback_scale: float = 1.0
 ## Burn duration multiplier inside a sun ward (the bubák burns twice as long).
 @export var burn_multiplier: float = 1.0
+## Walks round live floor wards when a way round is not much longer (gdd ward rule 4);
+## flyers and climbers, which floor wards do not touch, leave it off.
+@export var fears_wards: bool = true
 ## A burning creature of this kind flees instead of pressing on.
 @export var flees_when_burning: bool = false
 ## Pack hunters: orbit radius and the seconds they circle before asking to lunge.
@@ -52,6 +57,24 @@ enum Movement { WALK, FLY }
 @export var matter: Matter.Kind = Matter.Kind.STRAW
 @export var scene: String = ""
 @export var sound_prefix: StringName = &""
+## Seconds between its idle sounds while it idles or walks (0: none).
+@export var idle_sound_seconds: float = 0.0
+## Climbs walls and fences instead of walking round them (the mora); floor wards cannot
+## touch it while it is on a wall (docs/gdd.md "Wards" rule 2). Climbing speed in m/s.
+@export var climbs_walls: bool = false
+@export var climb_speed: float = 0.0
+## Starts hidden in a keyhole or a crack and comes out when the player is this close
+## (0: starts standing in the open).
+@export var emerge_distance: float = 0.0
+## Hidden outside light (the mora): the view draws a dark distortion until light reveals it.
+@export var light_revealed: bool = false
+## Soul pots on the belt (the vodník): centres from the feet like the weak point, their
+## radius, and the damage multiplier of a hit on a closed pot. A hit opens it and staggers.
+@export var pot_offsets: Array[Vector3] = []
+@export var pot_radius: float = 0.0
+@export var pot_multiplier: float = 1.0
+## Seconds a salt splash keeps its water attacks out (0: salt is only damage).
+@export var salt_seconds: float = 0.0
 @export var movement: Movement = Movement.WALK
 ## Flyers: the band of heights above the player's feet they hover in.
 @export var hover_min: float = 1.0
@@ -89,8 +112,6 @@ enum Movement { WALK, FLY }
 @export var halo_size: float = 0.0
 ## Breath fog at the head in the cold.
 @export var breath_fog: bool = false
-## The sound it makes now and then while it lives, heard before it is seen (empty: none).
-@export var idle_sound: StringName = &""
 
 
 func first_attack() -> AttackDef:
@@ -99,3 +120,11 @@ func first_attack() -> AttackDef:
 
 func flies() -> bool:
 	return movement == Movement.FLY
+
+
+## The attack with the id, or null (creatures with more than one attack).
+func attack_named(attack_id: StringName) -> AttackDef:
+	for attack: AttackDef in attacks:
+		if attack.id == attack_id:
+			return attack
+	return null

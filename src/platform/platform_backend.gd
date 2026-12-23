@@ -29,6 +29,12 @@ func tick() -> void:
 	pass
 
 
+## True when scores and achievements go to an online service (Steam), false when they
+## stay on this computer.
+func is_online() -> bool:
+	return false
+
+
 func player_id() -> String:
 	return ""
 
@@ -71,12 +77,25 @@ func add_stat_int(id: String, amount: int) -> int:
 	return value
 
 
+## True when the platform shows its own notice for an unlocked achievement (the Steam
+## overlay); otherwise the game shows one.
+func notifies_unlocks() -> bool:
+	return false
+
+
 ## Sends changed stats and achievements to the platform. Call at checkpoints, not per frame.
 func store_stats() -> bool:
 	return false
 
 
 # Leaderboards
+
+
+## Declares how a board sorts: ascending for times (lower is better), descending for points.
+## Call before the first request on the board. shows_time asks for a time display where the
+## platform shows boards itself.
+func define_board(_board: String, _ascending: bool, _shows_time: bool = false) -> void:
+	pass
 
 
 ## keep_best true keeps the player's best score, false always overwrites.
@@ -94,6 +113,11 @@ func fetch_top(_board: String, _count: int = 10) -> void:
 
 
 func fetch_around_player(_board: String, _before: int = 4, _after: int = 4) -> void:
+	pass
+
+
+## The player's friends on the board (the player included), best first.
+func fetch_friends(_board: String) -> void:
 	pass
 
 

@@ -79,16 +79,18 @@ func advance(dt: float) -> void:
 		_leap_time = -1.0
 		if intent.move != Intent.Move.STAND:
 			direction = _direction_to(intent)
-		_move(direction * intent.speed * state.slow, dt)
+		_move(intent, direction, dt)
 	_turn(intent, direction, dt)
 	state.position = global_position
 	state.facing = -global_basis.z
 	view.animate(intent.animation, _speed, state.slow)
 
 
-func _move(wanted: Vector3, dt: float) -> void:
-	var push: Vector3 = state.push
-	state.push = push.move_toward(Vector3.ZERO, PUSH_DECAY * dt)
+## Walks: the intended speed plus knockback, with gravity; a flyer moves in 3D without
+## gravity. Climbers move their own way.
+func _move(intent: Intent, direction: Vector3, dt: float) -> void:
+	var wanted: Vector3 = direction * intent.speed * state.slow
+	var push: Vector3 = _take_push(dt)
 	velocity.x = wanted.x + push.x
 	velocity.z = wanted.z + push.z
 	if state.def.flies():
@@ -97,6 +99,13 @@ func _move(wanted: Vector3, dt: float) -> void:
 		velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * dt
 	move_and_slide()
 	_speed = velocity.length() if state.def.flies() else Vector2(velocity.x, velocity.z).length()
+
+
+## This tick's knockback, which then decays.
+func _take_push(dt: float) -> Vector3:
+	var push: Vector3 = state.push
+	state.push = push.move_toward(Vector3.ZERO, PUSH_DECAY * dt)
+	return push
 
 
 ## Bounds along an arc from where the leap began to its target, through walls and roofs.

@@ -21,14 +21,22 @@ enum Kind {
 	SALT_CLOUD,
 	BIND_WISPS,
 	STAR_PUSH,
-	MOTE_BURST,
-	MOTE_DEATH,
-	SPARK_BURST,
-	ASH_BURST,
-	ASH_DEATH,
-	CLOTH_SCRAPS,
-	CURSE_BURST,
-	BREATH,
+	# Kinds of the later creatures, numbered apart so lists can grow: the bludička's and
+	# the striga's (SpiritBursts), the mora's and the vodník's (CreatureBursts).
+	MOTE_BURST = 30,
+	MOTE_DEATH = 31,
+	SPARK_BURST = 32,
+	ASH_BURST = 33,
+	ASH_DEATH = 34,
+	CLOTH_SCRAPS = 35,
+	CURSE_BURST = 36,
+	BREATH = 37,
+	HAIR_BURST = 40,
+	HAIR_DEATH = 41,
+	WATER_SPLASH = 42,
+	WATER_DEATH = 43,
+	POT_SHARDS = 44,
+	SOUL_MOTES = 45,
 }
 
 ## How a burst is shaded: lit by the scene, tinted (unshaded, so backlit straw stays
@@ -57,6 +65,12 @@ const BURSTS: Array[Kind] = [
 	Kind.ASH_DEATH,
 	Kind.CLOTH_SCRAPS,
 	Kind.CURSE_BURST,
+	Kind.HAIR_BURST,
+	Kind.HAIR_DEATH,
+	Kind.WATER_SPLASH,
+	Kind.WATER_DEATH,
+	Kind.POT_SHARDS,
+	Kind.SOUL_MOTES,
 ]
 
 const FX: String = "res://assets/textures/fx/"
@@ -68,20 +82,21 @@ const STRAW_SMOKE_COLOR: Color = Color(0.42, 0.38, 0.33, 0.5)
 const FUR: Color = Color("6e6258")
 const FROST: Color = Color("cfe2ff")
 const WOOD: Color = Color("6b4a32")
-const SMOKE: Color = Color(0.32, 0.33, 0.38, 0.55)
+## Powder smoke is a pale veil, never a dark blob against the snow: unshaded, thin.
+const SMOKE: Color = Color(0.74, 0.76, 0.82, 0.22)
 const FIRE_CORE: Color = Color("ffe08a")
 const EMBER: Color = Color("e2582c")
 const SALT: Color = Color("eeece6")
-## The striga's ash and the violet of her curse (art bible palette, "Striga curse").
-const ASH: Color = Color(0.3, 0.29, 0.3, 0.8)
-const CLOTH: Color = Color("2a3050")
-const CURSE: Color = Color("9d7bd8")
 ## Ward glows (content/wards): the knot's cold blue, the star's white.
 const KNOT_GLOW: Color = Color(0.56, 0.78, 1.0)
 const STAR_GLOW: Color = Color(1.0, 0.95, 0.84)
 
 
 static func make(kind: Kind) -> GPUParticles3D:
+	if kind >= Kind.HAIR_BURST:
+		return CreatureBursts.make(kind)
+	if kind >= Kind.MOTE_BURST:
+		return SpiritBursts.make(kind)
 	match kind:
 		Kind.SNOW_PUFF:
 			return _burst(10, 0.55, "snow_puff.png", SNOW, 0.28, 2.6, 3.0, 0.5)
@@ -111,7 +126,7 @@ static func make(kind: Kind) -> GPUParticles3D:
 		Kind.FUR_DEATH:
 			return _burst(40, 1.6, "smoke.png", Color(0.16, 0.15, 0.17, 0.85), 0.9, 1.6, -0.6, 0.6)
 		Kind.MUZZLE_SMOKE:
-			return _burst(5, 1.3, "smoke.png", SMOKE, 0.35, 0.9, -0.4, 0.9)
+			return _burst(4, 0.9, "smoke.png", SMOKE, 0.16, 0.7, -0.3, 0.8, Look.TINT)
 		Kind.FIRE:
 			return _fire(28, 0.75, 0.55)
 		Kind.FLAME_LICKS:
@@ -129,9 +144,9 @@ static func make(kind: Kind) -> GPUParticles3D:
 		Kind.SALT_CLOUD:
 			return _burst(10, 1.5, "smoke.png", Color(0.86, 0.87, 0.9, 0.45), 1.2, 2.2, -0.2, 1.3)
 		Kind.BIND_WISPS:
-			return _glow_burst(16, 1.1, KNOT_GLOW, 0.06, 1.4, -1.2, 0.0)
+			return glow_burst(16, 1.1, KNOT_GLOW, 0.06, 1.4, -1.2, 0.0)
 		Kind.STAR_PUSH:
-			var ring: GPUParticles3D = _glow_burst(36, 0.45, STAR_GLOW, 0.07, 0.0, 0.0, 0.0)
+			var ring: GPUParticles3D = glow_burst(36, 0.45, STAR_GLOW, 0.07, 0.0, 0.0, 0.0)
 			var push: ParticleProcessMaterial = ring.process_material
 			push.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 			push.emission_ring_axis = Vector3(0.0, 0.0, 1.0)
@@ -141,45 +156,6 @@ static func make(kind: Kind) -> GPUParticles3D:
 			push.radial_velocity_min = 5.0
 			push.radial_velocity_max = 6.5
 			return ring
-		Kind.MOTE_BURST:
-			return _glow_burst(14, 0.5, Palette.wisp(), 0.05, 3.0, -0.6, -0.5)
-		Kind.MOTE_DEATH:
-			# The light shatters: motes fly from the whole ball and drift up as they fade.
-			var motes: GPUParticles3D = _glow_burst(70, 1.3, Palette.wisp(), 0.06, 3.2, -1.0, -0.7)
-			var scatter: ParticleProcessMaterial = motes.process_material
-			scatter.spread = 180.0
-			scatter.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-			scatter.emission_sphere_radius = 0.15
-			return motes
-		Kind.SPARK_BURST:
-			return _glow_burst(18, 0.4, Palette.wisp(), 0.04, 4.0, 2.0, -0.6)
-		Kind.ASH_BURST:
-			return _burst(14, 0.9, "smoke.png", ASH, 0.18, 1.6, -0.4, 0.8)
-		Kind.ASH_DEATH:
-			# She collapses into ash: a grey column that sinks and spreads.
-			var ash: GPUParticles3D = _burst(36, 1.8, "smoke.png", ASH, 0.7, 1.2, 0.3, 1.0)
-			var column: ParticleProcessMaterial = ash.process_material
-			column.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-			column.emission_box_extents = Vector3(0.3, 0.9, 0.3)
-			return ash
-		Kind.CLOTH_SCRAPS:
-			var cloth: GPUParticles3D = _burst(22, 1.6, "splinter.png", CLOTH, 0.16, 2.2, 3.0, 0.2)
-			var fall: ParticleProcessMaterial = cloth.process_material
-			fall.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-			fall.emission_box_extents = Vector3(0.3, 0.8, 0.3)
-			fall.damping_min = 3.0
-			fall.damping_max = 5.0
-			return cloth
-		Kind.CURSE_BURST:
-			return _glow_burst(26, 1.0, CURSE, 0.08, 1.6, -1.4, 0.4)
-		Kind.BREATH:
-			var breath: GPUParticles3D = _burst(
-				6, 1.4, "smoke.png", Color(0.8, 0.86, 0.95, 0.3), 0.2, 0.7, -0.15, 1.6
-			)
-			breath.one_shot = false
-			breath.explosiveness = 0.85
-			breath.emitting = true
-			return breath
 	return _burst(1, 0.1, "soft_dot.png", Color.WHITE, 0.1, 0.0, 0.0, 0.0)
 
 
@@ -225,8 +201,24 @@ static func _burst(
 	return particles
 
 
-## A glowing burst in a colour of its own (the ward effects), not the warm default.
-static func _glow_burst(
+## A one-shot spray for the kits of other files (CreatureBursts), same numbers as _burst.
+static func spray(
+	count: int,
+	lifetime: float,
+	texture: String,
+	color: Color,
+	size: float,
+	speed: float,
+	gravity: float,
+	growth: float,
+	look: Look = Look.LIT
+) -> GPUParticles3D:
+	return _burst(count, lifetime, texture, color, size, speed, gravity, growth, look)
+
+
+## A glowing burst in a colour of its own (the ward effects, SpiritBursts), not the warm
+## default.
+static func glow_burst(
 	count: int,
 	lifetime: float,
 	color: Color,

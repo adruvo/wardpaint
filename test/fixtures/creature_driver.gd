@@ -7,6 +7,9 @@ extends RefCounted
 const DT: float = 1.0 / 60.0
 
 var roster: CreatureRoster
+## The level's wards and flight list the brains are given (CreatureRoster.attach).
+var wards: WardField = WardField.new(ContentLibrary.wards())
+var projectiles: ProjectileSystem = ProjectileSystem.new()
 var query: GridWorldQuery = GridWorldQuery.new()
 var player: Vector3 = Vector3.ZERO
 var player_alive: bool = true
@@ -19,6 +22,7 @@ var most_lungers: int = 0
 
 func _init(seed_value: int = 1) -> void:
 	roster = CreatureRoster.new(ContentLibrary.creatures(), SimRng.new(seed_value))
+	roster.attach(projectiles, wards)
 
 
 func run(seconds: float) -> void:

@@ -9,10 +9,9 @@ var tokens: AttackTokens = AttackTokens.new(3)
 var rng: SimRng
 ## Multiplier of the damage the player takes (difficulty); 1 on Shepherd.
 var damage_factor: float = 1.0
-## What the brains may touch: the level's wards and things in flight (the session gives
-## its own), and the perches of the level.
-var wards: WardField = WardField.new([])
-var projectiles: ProjectileSystem = ProjectileSystem.new()
+## The level's wards, which walkers path round (set by attach).
+var ward_field: WardField
+## Roof ridges and wall tops a perching creature may leap to (the level runner sets them).
 var perches: Array[Vector3] = []
 
 var _brains: Dictionary[int, Brain] = {}
@@ -61,6 +60,13 @@ func spawn(
 	return creature
 
 
+## Gives the brains the level's flight list (for what they throw) and its wards.
+func attach(projectiles: ProjectileSystem, wards: WardField) -> void:
+	_context.projectiles = projectiles
+	_context.ward_field = wards
+	ward_field = wards
+
+
 func by_id(creature_id: int) -> CreatureState:
 	for creature: CreatureState in creatures:
 		if creature.id == creature_id:
@@ -87,12 +93,13 @@ func step(
 	_context.dt = dt
 	_context.player_position = player_position
 	_context.player_alive = alive
+	_context.wards = ward_field.wards if ward_field != null else ([] as Array[Ward])
 	_context.events = []
 	_context.ward_events = []
-	_context.projectile_events = []
 	_context.player_damage = 0.0
-	_context.ward_field = wards
-	_context.projectiles = projectiles
+	_context.launched = []
+	_context.player_push = Vector3.ZERO
+	_context.pinned_by = -1
 	_context.perches = perches
 	_shield()
 	for creature: CreatureState in creatures:
@@ -115,6 +122,25 @@ func hit(
 		return []
 	_brains[creature_id].perception.alert_at(player_at)
 	return creature.take_hit(amount, direction, knockback)
+
+
+## Opens the soul pots a hit landed on; every pot that opens staggers its carrier.
+func open_pots(creature_id: int, pots: Array[int]) -> Array[CreatureEvent]:
+	var events: Array[CreatureEvent] = []
+	var creature: CreatureState = by_id(creature_id)
+	if creature == null:
+		return events
+	for index: int in pots:
+		events.append_array(creature.open_pot(index))
+	return events
+
+
+## Salt on a creature: its water goes out (DOUSED when it had water to lose).
+func douse(creature_id: int) -> Array[CreatureEvent]:
+	var creature: CreatureState = by_id(creature_id)
+	if creature == null or not creature.douse():
+		return []
+	return [CreatureEvent.make(CreatureEvent.Kind.DOUSED, creature_id, creature.doused_left)]
 
 
 ## A loud sound (a shot) at the point. Returns ALERTED events of creatures it woke.

@@ -4,6 +4,7 @@ rem   tools\autoplay.cmd                    menus at 1920x1080
 rem   tools\autoplay.cmd 1280x800           menus at Steam Deck size (any WxH works)
 rem   tools\autoplay.cmd 1920x1080 level    level 1 played by the bot, with frame sequences
 rem   tools\autoplay.cmd 1920x1080 arena    the proving yard: every weapon, ward and counter
+rem   tools\autoplay.cmd 1920x1080 viewmodels  every weapon idle and firing (framing sheet)
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
@@ -14,5 +15,6 @@ if "%SCENARIO%"=="" set "SCENARIO=smoke"
 set "FIXED="
 if "%SCENARIO%"=="level" set "FIXED=--fixed-fps 60"
 if "%SCENARIO%"=="arena" set "FIXED=--fixed-fps 60"
+if "%SCENARIO%"=="viewmodels" set "FIXED=--fixed-fps 60"
 "%GODOT_BIN%" --path . --resolution %SIZE% %FIXED% -- --autoplay=%SCENARIO%
 exit /b %ERRORLEVEL%

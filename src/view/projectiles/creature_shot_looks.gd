@@ -10,7 +10,7 @@ const CURSE: Color = Color("9d7bd8")
 
 static func make(look: StringName) -> Node3D:
 	var root: Node3D = Node3D.new()
-	var color: Color = Palette.wisp() if look == &"spark" else CURSE
+	var color: Color = Palette.role(Palette.Role.WISP) if look == &"spark" else CURSE
 	var size: float = 0.13 if look == &"spark" else 0.2
 	var stretch: float = 1.0 if look == &"spark" else 1.8
 	var core: MeshInstance3D = MeshInstance3D.new()

@@ -2,8 +2,31 @@ class_name CreatureEvent
 extends RefCounted
 ## Something a creature did or suffered this tick, for the view, sounds and captions.
 
+## EMERGED: out of its keyhole. PINNED, PIN_BROKEN: the mora holds the player down and is
+## thrown off. HOOK_WINDUP, HOOKED: the vodník swings his hook and throws it (amount 1 when
+## it caught the player). POT_OPENED: a soul pot was shot open (amount is its index).
+## DOUSED: salt put out his water. LEAPT: a striga bounds to a perch. NAILED: a nail pinned
+## the creature to a wall.
 enum Kind {
-	ALERTED, HOWL, WINDUP, ATTACK, HIT_PLAYER, HURT, STAGGERED, IGNITED, DIED, FLED, LEAPT, PINNED
+	ALERTED,
+	HOWL,
+	WINDUP,
+	ATTACK,
+	HIT_PLAYER,
+	HURT,
+	STAGGERED,
+	IGNITED,
+	DIED,
+	FLED,
+	EMERGED,
+	PINNED,
+	PIN_BROKEN,
+	HOOK_WINDUP,
+	HOOKED,
+	POT_OPENED,
+	DOUSED,
+	LEAPT,
+	NAILED,
 }
 
 var kind: Kind = Kind.HURT

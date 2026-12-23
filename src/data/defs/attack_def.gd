@@ -16,10 +16,19 @@ extends Resource
 ## Longest lunge in metres.
 @export var lunge_distance: float = 0.0
 @export var cooldown_seconds: float = 1.0
-## A ranged attack throws this from launch_height above the feet (the bludička's spark,
-## the striga's curse bolt); null for a grab or a lunge.
+## Closest distance it starts from (the hook is no use at arm's length).
+@export var min_range: float = 0.0
+## Thrown attacks: what flies (the vodník's water jet, the bludička's spark, the striga's
+## curse bolt) and where it leaves the body, from
+## the feet in the creature's frame (x right, y up, z ahead).
 @export var projectile: ProjectileDef
-@export var launch_height: float = 1.5
+@export var launch_offset: Vector3 = Vector3.ZERO
+## Speed given to the player when it connects, toward the creature for a pull (the hook),
+## and the upward part that lifts the player off the snow.
+@export var push_speed: float = 0.0
+@export var push_lift: float = 0.0
+## Damage per second while the attack holds the player down (the mora's pin).
+@export var hold_dps: float = 0.0
 
 
 func is_ranged() -> bool:

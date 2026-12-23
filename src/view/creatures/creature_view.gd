@@ -9,7 +9,9 @@ extends Node3D
 ## shield gets a rim of that light; the alpha's breath fogs at his head.
 
 const BLEND: float = 0.12
-const LOOPS: Array[StringName] = [&"idle", &"move", &"run", &"burn", &"pinned", &"leap", &"erase"]
+const LOOPS: Array[StringName] = [
+	&"idle", &"move", &"run", &"burn", &"pin", &"pinned", &"leap", &"erase"
+]
 const OVERLAY: Shader = preload("res://assets/shaders/creature_overlay.gdshader")
 const EYES_COLD: Color = Color(0.75, 0.86, 1.0)
 const EYES_WARM: Color = Color(1.0, 0.55, 0.18)
@@ -83,6 +85,7 @@ func setup(creature: CreatureState, model: PackedScene) -> void:
 		_light.setup(def)
 	if def.breath_fog:
 		_breathe()
+	CreatureLook.attach(self, _model)
 
 
 ## Plays a clip by name with a short blend; move clips follow the actual ground speed.
@@ -159,7 +162,7 @@ func _process(delta: float) -> void:
 ## The wisp's light in the palette's wisp colour (it follows the colour-safe setting),
 ## brighter while it winds up.
 func _light_up() -> void:
-	var wisp: Color = Palette.wisp()
+	var wisp: Color = Palette.role(Palette.Role.WISP)
 	_set_overlays(&"shield_color", Vector3(wisp.r, wisp.g, wisp.b))
 	for material: StandardMaterial3D in _glows:
 		material.emission = wisp

@@ -43,7 +43,7 @@ RANCHOR = Vector((0.36, 0.02, -0.62))
 # Where the grip crosses the palm (life size, gun frame) and how the back of the hand looks.
 GRIP_HOLD = 0.032
 BACK = Vector((1.0, -0.75, 0.25))
-BLUED = ("blued", "iron_edge", "bore")
+BLUED = ("pepper_blued", "iron_edge", "bore")
 BRASS = ("pepper_brass", "brass_edge", "pepper_frame")
 WALNUT = ("walnut_dark", "walnut_dark_edge")
 IRON = ("case", "iron_edge")

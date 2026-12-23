@@ -18,5 +18,7 @@ knockback = 2.5
 raise_seconds = 0.2
 lower_seconds = 0.12
 noise_radius = 6.0
+view_turn_degrees = Vector3(0, -8, 0)
+view_offset = Vector3(0, 0, 0)
 view_model = "res://assets/models/viewmodels/axe.glb"
 fire_sound = &"axe_swing"

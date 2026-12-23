@@ -17,4 +17,3 @@ func step(context: BrainContext) -> StringName:
 
 func exit(context: BrainContext) -> void:
 	brain.release_attack(context)
-	brain.attack_cooldown = creature().def.first_attack().cooldown_seconds

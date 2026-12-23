@@ -187,3 +187,61 @@ func test_rich_presence() -> void:
 	assert_str(_steam.rich_presence["status"]).is_equal("In a run")
 	backend.clear_rich_presence()
 	assert_dict(_steam.rich_presence).is_empty()
+
+
+func test_declared_board_is_found_or_created_with_its_order() -> void:
+	var backend: SteamBackend = _ready_backend()
+	backend.define_board("time_new", true, true)
+	backend.submit_score("time_new", 300_000)
+	_pump(backend)
+	assert_bool(_steam.calls.has("findOrCreate:time_new:1:3")).is_true()
+	assert_int(_steam.calls.count("findLeaderboard:time_new")).is_equal(0)
+	assert_array(_submitted).is_equal([["time_new", true, 1]])
+	assert_array(Array(backend.misordered_boards())).is_empty()
+
+
+func test_board_with_the_wrong_order_is_reported() -> void:
+	var backend: SteamBackend = _ready_backend()
+	backend.define_board(BOARD, false)
+	backend.submit_score(BOARD, 5)
+	_pump(backend)
+	assert_bool(_steam.calls.has("findOrCreate:%s:2:1" % BOARD)).is_true()
+	assert_array(Array(backend.misordered_boards())).is_equal([BOARD])
+
+
+func test_order_is_checked_at_once_for_a_known_board() -> void:
+	var backend: SteamBackend = _ready_backend()
+	backend.submit_score(BOARD, 5)
+	_pump(backend)
+	backend.define_board(BOARD, true, true)
+	assert_array(Array(backend.misordered_boards())).is_empty()
+	backend.define_board(BOARD, false)
+	assert_array(Array(backend.misordered_boards())).is_equal([BOARD])
+
+
+func test_fetch_friends_asks_for_the_friends_board() -> void:
+	_steam.rows = [{"score": 200, "steam_id": FakeSteam.STEAM_ID, "global_rank": 7}]
+	var backend: SteamBackend = _ready_backend()
+	backend.fetch_friends(BOARD)
+	_pump(backend)
+	(
+		assert_bool(
+			_steam.calls.has(
+				"download:1:%d:%d" % [SteamBackend.FRIENDS_MAX, SteamBackend.REQUEST_FRIENDS]
+			)
+		)
+		. is_true()
+	)
+	assert_array(_received_success).is_equal([true])
+	assert_int(_received_entries[0].rank).is_equal(7)
+
+
+func test_online_and_unlock_popups() -> void:
+	var backend: SteamBackend = _backend()
+	assert_bool(backend.is_online()).is_false()
+	backend.initialize()
+	assert_bool(backend.is_online()).is_true()
+	assert_bool(backend.notifies_unlocks()).is_true()
+	var offline: NullBackend = NullBackend.new()
+	assert_bool(offline.is_online()).is_false()
+	assert_bool(offline.notifies_unlocks()).is_false()

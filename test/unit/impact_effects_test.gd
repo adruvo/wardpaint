@@ -20,3 +20,42 @@ func test_straw_death_starts_all_over_the_body() -> void:
 	assert_int(process.emission_shape).is_equal(ParticleProcessMaterial.EMISSION_SHAPE_BOX)
 	assert_float(process.emission_box_extents.y * 2.0).is_greater(1.2)
 	assert_float(straw.lifetime).is_less_equal(1.0)
+
+
+func test_creatures_come_apart_as_what_they_are_made_of() -> void:
+	var hair: Array[ParticleKit.Kind] = ImpactEffects.death_kinds(Matter.Kind.HAIR)
+	assert_array(hair).contains([ParticleKit.Kind.HAIR_DEATH])
+	var water: Array[ParticleKit.Kind] = ImpactEffects.death_kinds(Matter.Kind.WATER)
+	assert_array(water).contains([ParticleKit.Kind.WATER_DEATH])
+	var straw: Array[ParticleKit.Kind] = ImpactEffects.death_kinds(Matter.Kind.STRAW)
+	assert_array(straw).contains([ParticleKit.Kind.STRAW_DEATH, ParticleKit.Kind.EMBERS])
+	var fur: Array[ParticleKit.Kind] = ImpactEffects.death_kinds(Matter.Kind.FUR)
+	assert_array(fur).contains([ParticleKit.Kind.FUR_DEATH])
+	assert_int(ImpactEffects.kind_for(Matter.Kind.HAIR)).is_equal(ParticleKit.Kind.HAIR_BURST)
+	assert_int(ImpactEffects.kind_for(Matter.Kind.WATER)).is_equal(ParticleKit.Kind.WATER_SPLASH)
+
+
+func test_every_creature_burst_has_a_pool_and_a_kit() -> void:
+	for kind: ParticleKit.Kind in [
+		ParticleKit.Kind.HAIR_BURST,
+		ParticleKit.Kind.HAIR_DEATH,
+		ParticleKit.Kind.WATER_SPLASH,
+		ParticleKit.Kind.WATER_DEATH,
+		ParticleKit.Kind.POT_SHARDS,
+		ParticleKit.Kind.SOUL_MOTES,
+	]:
+		assert_bool(ParticleKit.BURSTS.has(kind)).is_true()
+		var particles: GPUParticles3D = auto_free(ParticleKit.make(kind))
+		assert_int(particles.amount).is_greater(1)
+		assert_bool(particles.one_shot).is_true()
+	var drips: GPUParticles3D = auto_free(CreatureBursts.drips(0.5))
+	assert_bool(drips.one_shot).is_false()
+	var hair: GPUParticles3D = auto_free(CreatureBursts.make(ParticleKit.Kind.HAIR_DEATH))
+	assert_float(hair.lifetime).is_greater(1.5)
+
+
+func test_the_mora_shows_in_light_and_not_beyond_its_reach() -> void:
+	assert_float(MoraVeil.light_share(0.0, 7.0, 1.6)).is_equal(1.6)
+	assert_float(MoraVeil.light_share(3.5, 7.0, 1.6)).is_equal_approx(0.4, 0.001)
+	assert_float(MoraVeil.light_share(7.0, 7.0, 1.6)).is_equal(0.0)
+	assert_float(MoraVeil.light_share(1.0, 0.0, 1.6)).is_equal(0.0)

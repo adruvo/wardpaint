@@ -47,4 +47,3 @@ flee_below = 2
 matter = 5
 scene = "res://assets/models/creatures/wolf.glb"
 sound_prefix = &"wolf"
-idle_sound = &"wolf_growl"

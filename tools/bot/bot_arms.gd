@@ -3,7 +3,7 @@ extends RefCounted
 ## How the bot picks and points its weapons, and how it keeps off walls while walking: the
 ## choices a player makes without thinking. Shotgun up close, the salt sling into a crowd,
 ## the bear rifle at a big or far target, the nail crank at middle range, the pepperbox
-## when the rest is empty, the axe last.
+## when the rest is empty, the axe last. The vodník's soul pots before his body.
 
 ## Two body widths: closer than this to a wall the bot eases away from it.
 const WALL_CLEARANCE: float = 1.1
@@ -46,6 +46,24 @@ static func aim_point(def: WeaponDef, core: Vector3, eye: Vector3) -> Vector3:
 	var drop: float = 0.5 * def.projectile.gravity * flight * flight
 	var lift: float = tan(deg_to_rad(def.launch_pitch_degrees)) * flat
 	return core + Vector3.UP * maxf(drop - lift, 0.0)
+
+
+## Where to shoot a creature: a closed soul pot on the side facing the eye when it has
+## them (the vodník's belt, x2 and a stagger each), else its core.
+static func target_point(creature: CreatureState, eye: Vector3) -> Vector3:
+	var toward: Vector3 = Vector3(eye.x - creature.position.x, 0.0, eye.z - creature.position.z)
+	var best: Vector3 = creature.core()
+	var best_facing: float = 0.0
+	for index: int in creature.pots_closed.size():
+		if not creature.pots_closed[index]:
+			continue
+		var pot: Vector3 = creature.local_point(creature.def.pot_offsets[index])
+		var out: Vector3 = Vector3(pot.x - creature.position.x, 0.0, pot.z - creature.position.z)
+		var facing: float = out.normalized().dot(toward.normalized())
+		if facing > best_facing:
+			best = pot
+			best_facing = facing
+	return best
 
 
 ## Living creatures within radius of a point (the sling's crowd).

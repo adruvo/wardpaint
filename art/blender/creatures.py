@@ -1,7 +1,7 @@
 """Builds the creatures of Wardpaint as rigged, animated glTF models, from nothing but code.
 
 Usage: blender -b --factory-startup -P art/blender/creatures.py -- assets/models/creatures [name ...]
-       (names: bubak, wolf, bludicka, striga, alpha_wolf; all when none is given)
+       (names: bubak, wolf, bludicka, striga, alpha_wolf, mora, vodnik; all when none is given)
        (or tools\\build_models.cmd creatures)
 
 Every creature faces +Y in Blender (-Z in Godot), stands with its origin on the ground
@@ -16,6 +16,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from creatures import bubak_body, bubak_clips, bubak_model, scene  # noqa: E402
+from creatures import mora_body, mora_clips, mora_model  # noqa: E402
+from creatures import vodnik_body, vodnik_clips, vodnik_model  # noqa: E402
 from creatures import wolf_body, wolf_clips, wolf_model  # noqa: E402
 from creatures.motion import bake  # noqa: E402
 
@@ -64,6 +66,14 @@ def build(folder, name, model, body_module, clip_module):
     report(scene.export(folder, name), body, skeleton)
 
 
+def mora(folder):
+    build(folder, "mora", mora_model, mora_body, mora_clips)
+
+
+def vodnik(folder):
+    build(folder, "vodnik", vodnik_model, vodnik_body, vodnik_clips)
+
+
 def report(path, body, skeleton):
     """`body` is the skinned mesh object, or a list of them."""
     parts = body if isinstance(body, list) else [body]
@@ -75,7 +85,8 @@ def main():
     if not arguments:
         raise SystemExit("usage: blender -b --factory-startup -P creatures.py -- OUT_FOLDER [name ...]")
     folder = arguments[0]
-    builders = {"bubak": bubak, "wolf": wolf, "bludicka": bludicka, "striga": striga, "alpha_wolf": alpha_wolf}
+    builders = {"bubak": bubak, "wolf": wolf, "bludicka": bludicka, "striga": striga, "alpha_wolf": alpha_wolf,
+                "mora": mora, "vodnik": vodnik}
     for name in arguments[1:] or list(builders):
         builders[name](folder)
 

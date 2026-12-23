@@ -13,15 +13,17 @@ const OVERRIDABLE: Array[StringName] = [
 var creature: CreatureState
 var perception: Perception = Perception.new()
 var intent: Intent = Intent.new()
+var detour: WardDetour = WardDetour.new()
 var state_name: StringName = &""
 ## Direction locked at the end of the wind-up, used by the attack.
 var attack_direction: Vector3 = Vector3.FORWARD
-## Seconds before a ranged creature may wind up again, and before a striga whose erasing
-## was broken off may erase again.
-var attack_cooldown: float = 0.0
+## Seconds before a striga whose erasing was broken off may erase again.
 var erase_cooldown: float = 0.0
 ## Where a perching creature leaps to next.
 var leap_target: Vector3 = Vector3.ZERO
+## Seconds since the brain started, and when each attack with a cooldown may come again.
+var age: float = 0.0
+var ready_at: Dictionary[StringName, float] = {}
 
 var _states: Dictionary[StringName, BrainState] = {}
 var _state: BrainState
@@ -43,21 +45,18 @@ func _init(subject: CreatureState) -> void:
 	_add(&"hurt", HurtState.new())
 	_add(&"flee", FleeState.new())
 	_add(&"dead", DeadState.new())
-	_add(&"hover", HoverState.new())
-	_add(&"keep_distance", KeepDistanceState.new())
-	_add(&"leap", LeapState.new())
-	_add(&"erase", EraseWardState.new())
 	_add(&"pinned", PinnedState.new())
 	_add(&"call", CallState.new())
+	BrainSpecials.add_states(self)
 
 
 func start(context: BrainContext, first: StringName = &"idle") -> void:
-	_switch(first, context)
+	_switch(BrainSpecials.first_state(creature.def) if first == &"idle" else first, context)
 
 
 func step(context: BrainContext, query: WorldQuery, player_eye: Vector3) -> void:
 	_tick += 1
-	attack_cooldown = maxf(attack_cooldown - context.dt, 0.0)
+	age += context.dt
 	erase_cooldown = maxf(erase_cooldown - context.dt, 0.0)
 	_answer_call(context)
 	if _tick % SENSE_EVERY_TICKS == 0 and creature.is_alive():
@@ -70,6 +69,7 @@ func step(context: BrainContext, query: WorldQuery, player_eye: Vector3) -> void
 	var next: StringName = _state.step(context)
 	if next != &"" and next != state_name:
 		_switch(next, context)
+	detour.apply(intent, creature, context.wards, query, context.dt)
 
 
 ## Where to chase: the player while the creature still has a lead, else the last place.
@@ -89,6 +89,21 @@ func release_attack(context: BrainContext) -> void:
 	context.tokens.release(creature.id)
 	if creature.pack != null:
 		creature.pack.end_lunge(creature.id)
+
+
+## Adds or replaces a state (a creature's specials, BrainSpecials).
+func add_state(state_key: StringName, state: BrainState) -> void:
+	_add(state_key, state)
+
+
+## True when the attack's cooldown is over.
+func is_ready(attack_id: StringName) -> bool:
+	return age >= ready_at.get(attack_id, 0.0)
+
+
+## Starts the attack's cooldown.
+func cool_down(attack: AttackDef) -> void:
+	ready_at[attack.id] = age + attack.cooldown_seconds
 
 
 ## A pack member hears its leader's howl: it knows where the player is again.

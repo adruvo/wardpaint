@@ -46,7 +46,7 @@ func test_v1_run_gets_its_difficulty_as_the_lowest_played() -> void:
 	}
 	var data: Dictionary = SaveMigrations.migrate(source)
 	var run: Dictionary = data["run"]
-	assert_int(SaveMigrations.version_of(data)).is_equal(2)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	var lowest: float = run["lowest_difficulty"]
 	assert_float(lowest).is_equal(2.0)
 	var empty: Dictionary = SaveMigrations.migrate({"version": 1, "levels": {}, "run": {}})

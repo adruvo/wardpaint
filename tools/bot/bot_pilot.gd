@@ -87,8 +87,8 @@ func _physics_process(dt: float) -> void:
 		return
 	if report.seconds > GIVE_UP_SECONDS:
 		report.failure = (
-			"time out at route step %d, standing at %s; still fighting: %s"
-			% [_step, runner.player.global_position.round(), _left()]
+			"time out at route step %d, standing at %s, path %s, stuck %d times; still fighting: %s"
+			% [_step, runner.player.global_position.round(), _path, _stuck_times, _left()]
 		)
 		_finish(false)
 		return
@@ -248,7 +248,7 @@ func _unstick(dt: float) -> void:
 
 
 func _fight(dt: float) -> void:
-	var core: Vector3 = _target.core()
+	var core: Vector3 = BotArms.target_point(_target, runner.player.eye())
 	var me: Vector3 = runner.player.global_position
 	var distance: float = _flat(core - me).length()
 	var crowd: int = BotArms.crowd_at(runner.session.roster, _target.position, 3.0)
@@ -295,7 +295,7 @@ func _pick_target() -> CreatureState:
 	var best_distance: float = SIGHT
 	var eye: Vector3 = runner.player.eye()
 	for creature: CreatureState in runner.session.roster.creatures:
-		if not creature.is_alive() or creature.fled:
+		if not creature.targetable():
 			continue
 		var distance: float = eye.distance_to(creature.core())
 		if distance < best_distance and runner.loop.query.line_of_sight(eye, creature.core()):
@@ -390,12 +390,28 @@ func _toward(point: Vector3) -> Vector3:
 	return _flat(corner - me).normalized()
 
 
-## The creatures still in the fight, so a failed run says who is stuck where.
+## The creatures still in the fight, so a failed run says who is stuck where, what its
+## brain is doing and whether the bot could see it.
 func _left() -> String:
 	var parts: PackedStringArray = PackedStringArray()
+	var eye: Vector3 = runner.player.eye()
 	for creature: CreatureState in runner.session.roster.creatures:
 		if creature.is_alive() and not creature.fled:
-			parts.append("%s at %s" % [creature.def.id, creature.position.round()])
+			var brain: Brain = runner.session.roster.brain_of(creature.id)
+			var seen: bool = runner.loop.query.line_of_sight(eye, creature.core())
+			parts.append(
+				(
+					"%s at %s (%s, %s, going to %s%s)"
+					% [
+						creature.def.id,
+						creature.position.round(),
+						brain.state_name if brain != null else &"none",
+						"in sight" if seen else "hidden",
+						brain.intent.target.round() if brain != null else Vector3.ZERO,
+						" round a ward" if brain != null and brain.detour.active else ""
+					]
+				)
+			)
 	return ", ".join(parts)
 
 

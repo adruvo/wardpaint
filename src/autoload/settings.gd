@@ -107,6 +107,8 @@ func apply_all() -> void:
 	_apply_bindings()
 	Juice.reduced_motion = data.reduced_motion
 	Palette.color_safe = data.color_safe_palette
+	FlashLimit.on = data.flash_reduction
+	_apply_text_size()
 	Events.setting_changed.emit(&"")
 
 
@@ -169,14 +171,24 @@ func set_color_safe_palette(enabled: bool) -> void:
 	_changed(&"color_safe_palette")
 
 
-## Sets one of PLAIN_OPTIONS. The value is clamped like a value read from the file.
+## Sets one of PLAIN_OPTIONS or of SettingsSchema. The value is clamped like a value read
+## from the file and applied at once.
 func set_option(key: StringName, value: Variant) -> void:
-	if not PLAIN_OPTIONS.has(key):
+	if not is_option(key):
 		push_error("Not a plain option: %s" % key)
 		return
 	data.set(key, value)
 	data.read_config(data.to_config())
+	match key:
+		&"flash_reduction":
+			FlashLimit.on = data.flash_reduction
+		&"text_size":
+			_apply_text_size()
 	_changed(key)
+
+
+func is_option(key: StringName) -> bool:
+	return PLAIN_OPTIONS.has(key) or SettingsSchema.OPTIONS.has(key)
 
 
 ## Language in use right now ("en", "sk").
@@ -257,6 +269,12 @@ func _window_is_embedded() -> bool:
 
 func _apply_ui_scale() -> void:
 	get_tree().root.content_scale_factor = data.ui_scale
+
+
+func _apply_text_size() -> void:
+	var theme: Theme = ThemeDB.get_project_theme()
+	if theme != null:
+		TextScale.apply(theme, data.text_size)
 
 
 func _apply_language() -> void:

@@ -5,7 +5,7 @@ extends RefCounted
 ## yard. It never lights the world.
 
 const COLOR: Color = Color("d6dcea")
-const ENERGY: float = 0.55
+const ENERGY: float = 0.4
 const VIEW_MODEL_LAYER: int = 1 << 1
 
 

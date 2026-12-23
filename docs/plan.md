@@ -103,16 +103,20 @@ milestones are only content.
   shown in the proving yard, content/levels/arena.json, `tools\autoplay.cmd 1920x1080 arena`).
 - [x] Knot and star wards; ward counters (erase, wash, smear) as rules, looks and sounds,
   shown in the proving yard through the ward field (the creatures that use them come with
-  the next item). Open: gdd.md ward rule 4, walkers pathing around live wards.
-- [x] Bludička, striga, alpha wolf: art, sound, AI, tests (set pieces in the proving yard
-  after the wolf pack; as built in gdd.md "Creatures").
-- [ ] Mora, vodník: art, sound, AI, tests.
+  the next item). Ward rule 4 built in milestone 2b: walkers path round live floor
+  wards (`WardDetour`); the pad weapon wheel (Y held) with slow time on the easy levels.
+- [x] Bludička, striga, mora, vodník, alpha wolf: art, sound, AI, tests (gdd.md
+  "Bludička, striga and alpha wolf, as built" and "Mora and vodník, as built"; all in the
+  proving yard after the wolf pack).
 - [x] Difficulty levels with spawn masks; changeable at any time; tests (level 1 masked;
   bot runs on all four levels in testing.md).
-- [ ] Time trial: par, ghost, input recordings with determinism test, Steam leaderboards
-  (ascending sort added to `NullBackend` with tests), plausibility check.
-- [ ] Achievements and stats wired; rich presence.
-- [ ] Full settings and accessibility list of gdd.md; colour-safe palette; captions.
+- [x] Time trial: par, ghost, input recordings with determinism test, Steam leaderboards
+  (ascending sort added to `NullBackend` with tests), plausibility check (milestone 2b;
+  boards found or created ascending, rank and neighbours on the results card).
+- [x] Achievements and stats wired; rich presence (30 achievements in data, 8 reachable in
+  the current build, the rest wait for their levels; list in release.md).
+- [x] Full settings and accessibility list of gdd.md; colour-safe palette; captions
+  (settings screen in six tabs, shots at 1920x1080 and 1280x800 from `tools\autoplay.cmd`).
 - [ ] Performance: the "all creatures" arena within the Deck budgets.
 
 ## Milestone 3: chapter 1 and the demo

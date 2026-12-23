@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"curse_bolt"
-speed = 14.0
+speed = 13.0
 gravity = 6.0
 radius = 0.18
 lifetime = 4.0

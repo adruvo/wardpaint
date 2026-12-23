@@ -26,6 +26,7 @@ func _ready() -> void:
 	_continue.visible = not LevelLaunch.saved_run().is_empty()
 	_time_trial.visible = LevelLaunch.finished(&"last_lantern")
 	_demo_badge.visible = Platform.entitlements.is_demo()
+	RichPresence.menu(Platform.backend)
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
 	_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_QUIT"])

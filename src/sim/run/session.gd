@@ -23,6 +23,8 @@ var perches: Array[Vector3] = []:
 		perches = value
 		if roster != null:
 			roster.perches = value
+## A weapon picked up goes into the hands (setting "auto weapon switch on pickup").
+var auto_switch: bool = true
 
 var _level_id: StringName = &""
 var _markers: Dictionary[StringName, Vector3] = {}
@@ -47,10 +49,9 @@ func reset(seed_value: int) -> void:
 	wards = WardField.new(ContentLibrary.wards())
 	projectiles = ProjectileSystem.new()
 	roster = CreatureRoster.new(ContentLibrary.creatures(), rng)
-	roster.wards = wards
-	roster.projectiles = projectiles
 	roster.perches = perches
 	patches = SlowPatches.new()
+	roster.attach(projectiles, wards)
 	director = EncounterDirector.new(_markers)
 	run = RunState.new(_level_id)
 	run.time_trial = time_trial
@@ -75,7 +76,7 @@ func take_pickup(pickup_id: StringName) -> bool:
 		return false
 	var def: PickupDef = pickups[pickup_id]
 	var taken: bool = PickupRules.apply(def, player, wards)
-	if taken and def.kind == PickupDef.Kind.WEAPON:
+	if taken and def.kind == PickupDef.Kind.WEAPON and auto_switch:
 		weapons.select(def.grants, player)
 	if taken and def.kind == PickupDef.Kind.SKETCH:
 		run.sketch = true

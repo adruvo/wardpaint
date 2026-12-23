@@ -19,7 +19,7 @@ func _striga(where: Vector3) -> CreatureState:
 
 
 func _ward_at(point: Vector3) -> Ward:
-	return _driver.roster.wards.place(_sun, point, Vector3.UP).ward
+	return _driver.wards.place(_sun, point, Vector3.UP).ward
 
 
 func test_a_striga_walks_back_into_her_band_when_the_player_is_close() -> void:
@@ -42,7 +42,7 @@ func test_a_striga_comes_closer_when_the_player_is_far() -> void:
 func test_a_striga_throws_curse_bolts_that_arc() -> void:
 	_striga(Vector3(0, 0, -20))
 	_driver.run(4.0)
-	var shots: Array[Projectile] = _driver.roster.projectiles.shots
+	var shots: Array[Projectile] = _driver.projectiles.shots
 	assert_int(shots.size()).is_greater(0)
 	assert_str(String(shots[0].def.id)).is_equal("curse_bolt")
 	assert_float(shots[0].velocity.y).is_greater(0.0)

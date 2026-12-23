@@ -59,29 +59,78 @@ If the extension is missing, Steam is not running, or the game is started with `
 
 ### Achievements and stats
 
-Defined in Steamworks with the same API names as constants that the game adds to
-`GameConfig` together with the code that unlocks them (gdd.md lists about 30). Code:
-`unlock_achievement(id)`, `add_stat_int`, then `store_stats()` at level end and at
-checkpoints, never every frame. Stats are loaded by the Steam client before the game starts.
+Defined in Steamworks with the API names below (content/achievements/*.tres, one
+`AchievementDef` each; the rule of each kind is `AchievementRules`, unit-tested kind by
+kind). `AchievementService.settle` sends the stats counted since the last call
+(`add_stat_int`), unlocks every achievement whose rule now holds and calls `store_stats()`:
+at every checkpoint, at the level end and when the player leaves a level; never every frame.
+Without Steam an unlock shows as a toast (Steam shows its own popup). Stats are loaded by the
+Steam client before the game starts. "Now" means a player can earn it in the current build;
+the rest wait for their levels or bosses and need no code when those arrive.
+
+| API name | Name | Condition | Reachable |
+|---|---|---|---|
+| `ACH_ALL_SKETCHES` | The Painter's Book | Find all ten lost painter's sketches. | when its levels exist |
+| `ACH_AXE_ONLY` | Shepherd's Axe | Finish a level using no weapon but the axe. | now |
+| `ACH_BEAT_GHOST` | Faster Than Your Shadow | Beat the ghost of your personal best in a time trial. | now |
+| `ACH_BURN_100` | Hundred Fires | Set 100 creatures burning with sun wards. | now |
+| `ACH_C1_BOSS_CLEAN` | The Bell Rings Clean | Beat the Old Striga in the Belfry without being hit by her bell curse. | when its levels exist |
+| `ACH_C1_HOLLOW_NIGHT` | Chapter 1: Hollow Night | Finish chapter 1 on Hollow Night or harder. | when its levels exist |
+| `ACH_C1_NIGHT_WATCH` | Chapter 1: Night Watch | Finish chapter 1 on Night Watch or harder. | when its levels exist |
+| `ACH_C1_PAR` | Chapter 1: Under Par | Beat par in every level of chapter 1. | when its levels exist |
+| `ACH_C1_PILGRIM` | Chapter 1: Pilgrim | Finish chapter 1 on Pilgrim or harder. | when its levels exist |
+| `ACH_C1_SECRETS` | Chapter 1: Every Corner | Find every secret of chapter 1. | when its levels exist |
+| `ACH_C1_SHEPHERD` | Chapter 1: Shepherd | Finish chapter 1 on Shepherd or harder. | when its levels exist |
+| `ACH_C2_BOSS_CLEAN` | Out of Reach | Beat the Vodník of the pond without being caught by his hook. | when its levels exist |
+| `ACH_C2_HOLLOW_NIGHT` | Chapter 2: Hollow Night | Finish chapter 2 on Hollow Night or harder. | when its levels exist |
+| `ACH_C2_NIGHT_WATCH` | Chapter 2: Night Watch | Finish chapter 2 on Night Watch or harder. | when its levels exist |
+| `ACH_C2_PAR` | Chapter 2: Under Par | Beat par in every level of chapter 2. | when its levels exist |
+| `ACH_C2_PILGRIM` | Chapter 2: Pilgrim | Finish chapter 2 on Pilgrim or harder. | when its levels exist |
+| `ACH_C2_SECRETS` | Chapter 2: Every Corner | Find every secret of chapter 2. | when its levels exist |
+| `ACH_C2_SHEPHERD` | Chapter 2: Shepherd | Finish chapter 2 on Shepherd or harder. | when its levels exist |
+| `ACH_C3_BOSS_CLEAN` | First Morning | Beat Morena without being touched by her frost breath. | when its levels exist |
+| `ACH_C3_HOLLOW_NIGHT` | Chapter 3: Hollow Night | Finish chapter 3 on Hollow Night or harder. | when its levels exist |
+| `ACH_C3_NIGHT_WATCH` | Chapter 3: Night Watch | Finish chapter 3 on Night Watch or harder. | when its levels exist |
+| `ACH_C3_PAR` | Chapter 3: Under Par | Beat par in every level of chapter 3. | when its levels exist |
+| `ACH_C3_PILGRIM` | Chapter 3: Pilgrim | Finish chapter 3 on Pilgrim or harder. | when its levels exist |
+| `ACH_C3_SECRETS` | Chapter 3: Every Corner | Find every secret of chapter 3. | when its levels exist |
+| `ACH_C3_SHEPHERD` | Chapter 3: Shepherd | Finish chapter 3 on Shepherd or harder. | when its levels exist |
+| `ACH_FIRST_TRIAL` | Against the Clock | Finish a time trial. | now |
+| `ACH_LAST_LANTERN` | The Last Lantern | Finish The Last Lantern. | now |
+| `ACH_LONG_NIGHT` | The Longest Night | Put 1,000 creatures to rest. | now |
+| `ACH_NO_DEATH` | Unbroken Night | Finish a level without dying. | now |
+| `ACH_NO_PAINT` | Dry Brush | Finish a level without painting a single ward. | now |
+
+Stats (type INT, "increment only", set in Steamworks): `creatures_slain`,
+`creatures_burned`, `wards_painted`, `levels_finished`, `secrets_found`, `deaths`
+(`StatTally`).
 
 ### Leaderboards (time trials)
 
-- One board per level, named `time_<level id>` (for example `time_c1_l1`), created in
-  Steamworks with sort order **ascending** (lower time is better), display type "time in
-  milliseconds", client writes allowed.
-- Code: `submit_score(board, milliseconds, details)` with details `[build number,
-  difficulty]`, `fetch_top`, `fetch_around_player`; answers arrive on `score_submitted` and
-  `leaderboard_received`.
+- One board per level, named `time_<level id>` (for example `time_last_lantern`). The game
+  declares each one ascending with display "time in milliseconds" (`define_board`), so the
+  first upload creates it that way through `findOrCreateLeaderboard`; a board made by hand
+  in Steamworks must also be **ascending**, client writes allowed. A board found with the
+  other order is logged as an error and listed by `SteamBackend.misordered_boards()`.
+- Code: `TrialBoard.submit` sends `submit_score(board, milliseconds, details)` with details
+  `[build number, difficulty]` (build 1.2.3 is 10203), then `fetch_around_player(2, 2)` for
+  the results card; `fetch_top` and `fetch_friends` exist for a board screen. Answers arrive
+  on `score_submitted` and `leaderboard_received`.
+- A time under a third of par is not sent and is logged (plausibility check).
 - When a level changes so much that old times are unfair, the board is reset in Steamworks
   and the build number in details tells old entries apart.
 - Client-written scores can be cheated; no prizes are attached to them.
-- Without Steam, `NullBackend` keeps local boards in `user://platform_local.json`. It sorts
-  descending today; the time trial milestone adds the ascending flag with its test.
+- Without Steam, `NullBackend` keeps local boards in `user://platform_local.json`, ascending
+  for boards declared so.
 
 ### Rich presence and the store page
 
-- `set_rich_presence("steam_display", "#Level")` with tokens defined in Steamworks > Rich
-  Presence for each chapter and level, so friends see "Chapter 1 - The Granary".
+- `RichPresence` sets `steam_display` to `#Menu`, `#Campaign` ("Chapter 1 - The Last
+  Lantern"), `#TimeTrial` ("Time trial - The Last Lantern") or `#Level` (a level outside
+  the campaign), with the params `chapter` and `level`; each level has a `#Level_<id>`
+  token. Upload `ci/steam/rich_presence_english.vdf` and `_slovak.vdf` in Steamworks >
+  Rich Presence. They are generated from `locale/strings.csv` by
+  `tools\rich_presence_tokens.cmd`; a test fails when they are stale.
 - The demo's end card calls `open_store_page(full_game_app_id)`.
 
 ### Demo

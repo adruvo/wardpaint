@@ -30,6 +30,8 @@ var smear: float = 0.0
 ## Repel: the side of the strip each creature came from, and when it was last pushed.
 var sides: Dictionary[int, float] = {}
 var pushed_at: Dictionary[int, float] = {}
+## Climbers on it now: each crawl over a wall ward smears it once.
+var crawled_by: Dictionary[int, bool] = {}
 
 
 ## 0 to 1 along the brush stroke.

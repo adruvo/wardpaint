@@ -41,13 +41,10 @@ func intent() -> Intent:
 
 ## Name of the state that chases the player for this kind of creature.
 func chase_state() -> StringName:
-	match creature().def.brain:
-		CreatureDef.BrainKind.PACK_HUNTER:
-			return &"circle"
-		CreatureDef.BrainKind.FLYER:
-			return &"hover"
-		CreatureDef.BrainKind.SKIRMISHER:
-			return &"keep_distance"
+	if BrainSpecials.CHASE.has(creature().def.brain):
+		return BrainSpecials.CHASE[creature().def.brain]
+	if creature().def.brain == CreatureDef.BrainKind.PACK_HUNTER:
+		return &"circle"
 	return &"approach"
 
 
@@ -55,7 +52,7 @@ func chase_state() -> StringName:
 ## attack token is free.
 func may_shoot(context: BrainContext) -> bool:
 	var attack: AttackDef = creature().def.first_attack()
-	if attack == null or brain.attack_cooldown > 0.0 or not context.player_alive:
+	if attack == null or not brain.is_ready(attack.id) or not context.player_alive:
 		return false
 	if not brain.perception.sees:
 		return false

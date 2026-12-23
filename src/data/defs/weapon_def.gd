@@ -54,6 +54,13 @@ enum FireKind { MELEE, HITSCAN, HITSCAN_PELLETS, PROJECTILE, LOB }
 ## The round leaves a visible trail through the falling snow (the bear rifle).
 @export var trail: bool = false
 @export var view_model: String = ""
+## Where the view model sits on screen: turned round the eye (pitch, yaw, roll in degrees;
+## negative yaw moves it right and turns its barrel to point more ahead, negative pitch
+## moves it down), then shifted in metres (x right, y up, z back). Every weapon shares the
+## view model FOV and scale; this only frames it in the lower right with the centre third
+## of the screen clear (docs/art-bible.md "View models").
+@export var view_turn_degrees: Vector3 = Vector3.ZERO
+@export var view_offset: Vector3 = Vector3.ZERO
 @export var fire_sound: StringName = &""
 @export var tail_sound: StringName = &""
 @export var reload_sound: StringName = &""

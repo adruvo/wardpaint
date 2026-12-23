@@ -16,6 +16,14 @@ const INIT_OK: int = 0
 ## Steam.LeaderboardDataRequest
 const REQUEST_GLOBAL: int = 0
 const REQUEST_AROUND_USER: int = 1
+const REQUEST_FRIENDS: int = 2
+## Steam.LeaderboardSortMethod and Steam.LeaderboardDisplayType
+const SORT_ASCENDING: int = 1
+const SORT_DESCENDING: int = 2
+const DISPLAY_NUMERIC: int = 1
+const DISPLAY_TIME_MILLISECONDS: int = 3
+## Most rows a friends request asks for (Steam ignores the range for friends).
+const FRIENDS_MAX: int = 100
 ## The Steamworks limit for details per leaderboard entry.
 const DETAILS_MAX: int = 64
 const STORE_URL: String = "https://store.steampowered.com/app/%d"
@@ -30,6 +38,9 @@ var _app_id: int
 var _ready: bool = false
 var _steam_id: int = 0
 var _board_handles: Dictionary[String, int] = {}
+## Sort method and display type of each declared board.
+var _board_orders: Dictionary[String, PackedInt32Array] = {}
+var _misordered: PackedStringArray = PackedStringArray()
 var _board_ops: Array[Dictionary] = []
 var _board_busy: bool = false
 
@@ -87,6 +98,10 @@ func tick() -> void:
 		_steam.call("run_callbacks")
 
 
+func is_online() -> bool:
+	return _ready
+
+
 func player_id() -> String:
 	return str(_steam_id)
 
@@ -117,6 +132,11 @@ func is_achievement_unlocked(id: String) -> bool:
 		var achieved: bool = result.get("achieved", false)
 		return achieved
 	return false
+
+
+## The Steam overlay shows its own notice for an unlocked achievement.
+func notifies_unlocks() -> bool:
+	return true
 
 
 ## For development and tools only: takes an achievement back.
@@ -162,6 +182,21 @@ func store_stats() -> bool:
 	return ok
 
 
+## A declared board is found or created with its order. Steamworks may hold the board with
+## the other order (made by hand): that is logged and listed in misordered_boards().
+func define_board(board: String, ascending: bool, shows_time: bool = false) -> void:
+	var sort: int = SORT_ASCENDING if ascending else SORT_DESCENDING
+	var display: int = DISPLAY_TIME_MILLISECONDS if shows_time else DISPLAY_NUMERIC
+	_board_orders[board] = PackedInt32Array([sort, display])
+	if _ready and _board_handles.has(board):
+		_check_order(board, _board_handles[board])
+
+
+## Boards whose order in Steamworks is not the declared one.
+func misordered_boards() -> PackedStringArray:
+	return _misordered.duplicate()
+
+
 func submit_score(
 	board: String,
 	score: int,
@@ -179,6 +214,10 @@ func fetch_top(board: String, count: int = 10) -> void:
 
 func fetch_around_player(board: String, before: int = 4, after: int = 4) -> void:
 	_queue_board_op({"kind": "around", "board": board, "before": before, "after": after})
+
+
+func fetch_friends(board: String) -> void:
+	_queue_board_op({"kind": "friends", "board": board})
 
 
 func open_store_page(app_id: int = 0) -> bool:
@@ -232,6 +271,9 @@ func _pump_board_ops() -> void:
 	var board: String = op["board"]
 	if _board_handles.has(board):
 		_run_board_op(op)
+	elif _board_orders.has(board):
+		var order: PackedInt32Array = _board_orders[board]
+		_steam.call("findOrCreateLeaderboard", board, order[0], order[1])
 	else:
 		_steam.call("findLeaderboard", board)
 
@@ -250,6 +292,8 @@ func _run_board_op(op: Dictionary) -> void:
 			var before: int = op["before"]
 			var after: int = op["after"]
 			_steam.call("downloadLeaderboardEntries", -before, after, REQUEST_AROUND_USER, handle)
+		"friends":
+			_steam.call("downloadLeaderboardEntries", 1, FRIENDS_MAX, REQUEST_FRIENDS, handle)
 
 
 func _finish_board_op() -> void:
@@ -279,7 +323,33 @@ func _on_board_found(handle: int, found: int) -> void:
 		return
 	var board: String = op["board"]
 	_board_handles[board] = handle
+	if _board_orders.has(board):
+		_check_order(board, handle)
 	_run_board_op(op)
+
+
+func _check_order(board: String, handle: int) -> void:
+	var expected: int = _board_orders[board][0]
+	var actual: int = _steam.call("getLeaderboardSortMethod", handle)
+	if actual == expected:
+		return
+	if not _misordered.has(board):
+		_misordered.append(board)
+	push_error(
+		(
+			"Leaderboard %s sorts %s in Steamworks, the game expects %s"
+			% [board, _order_name(actual), _order_name(expected)]
+		)
+	)
+
+
+static func _order_name(sort: int) -> String:
+	match sort:
+		SORT_ASCENDING:
+			return "ascending"
+		SORT_DESCENDING:
+			return "descending"
+	return "unsorted"
 
 
 func _on_score_uploaded(success: bool, _handle: int, score: Dictionary) -> void:

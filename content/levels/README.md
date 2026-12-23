@@ -33,7 +33,7 @@ a hill the flat's `height` is the hill's height there.
 | Field | What it holds |
 |---|---|
 | `id`, `name_key` | Level id (saves, records, ghosts) and its translated name |
-| `par_seconds` | Time trial par (gdd "Time trial"): our fastest run rounded up, plus 30 s |
+| `trial_fastest_seconds` | Our own fastest time trial run; par is that rounded to 10 s plus 30 s (gdd "Time trial", `TimeTrialRules.par_ms`). Left out: no par |
 | `terrain` | `origin`, `size`, `seed`, `edge`, `edge_width`, `hills` [{`at`, `radius`, `height`}], `drifts` (snow against walls: {`from`, `to`, `width`, `height`}), `flats`, `paths`, `streams` [{`points`, `width`, `depth`, `ice`}] (see `Terrain`) |
 | `light` | `moon_pitch`, `moon_yaw`, `moon_energy`, `ambient`, `fog`, `volumetric_fog`, `exposure` |
 | `houses` | `id`, `at`, `size` [w, d], `yaw`, `rows` of logs, `seed` and `density` (0 sparse, 1 medium, 2 full) of the ornament layout, `floor`, `lit` windows, `door` {`wall`, `offset`, `width`, optional `leaf` and `key`}, `windows` |

@@ -200,6 +200,12 @@ Rules:
 3. Bosses take the burn and the bind at half strength and are never fully stopped by a star.
 4. Creatures fear wards: walkers path around a live ward if another route exists within 1.5x
    the distance (so a ward in a choke point is a real choice for them and for the player).
+   As built (`WardDetour`): when a walker's navigation path runs over a live floor ward, it
+   tries waypoints on a ring beside the ward and the middles of the open doorways and gates
+   of the level, and takes the shortest one whose way does not touch a ward and is at most
+   1.5 times the way straight over; otherwise it walks through. Lunges and circling are
+   straight moves and ignore it (a sun in the line of a lunge is the counter to a wolf);
+   flyers and climbers (`fears_wards` off) are not touched by floor wards at all.
 5. Counters on the creature side: the striga erases the nearest ward within 10 m over 2 s
    (visible grey wash, interrupted when she is hit); the vodník's water jets wash out floor
    wards they hit; the mora smears wall wards she crawls over (half their duration).
@@ -231,7 +237,7 @@ art-bible.md; the lore sources are [S20] to [S25].
 
 Encounter rules: at most 3 creatures attack at the same time (attack tokens, see
 architecture.md); every attack has a wind-up of at least 0.4 s with a sound and a pose;
-every projectile is slower than the player (curse bolt 14 m/s, spark 9 m/s); creatures
+every projectile is slower than the player (curse bolt 13 m/s, spark 9 m/s); creatures
 never spawn in the player's view within 8 m.
 
 ### Bludička, striga and alpha wolf, as built
@@ -251,7 +257,7 @@ All numbers live in `content/creatures/` and `content/projectiles/`; the proving
   after 1.2 s, and clings there while the player stays within 3 m of the band; without
   perches she walks. Erasing comes first: the nearest acting ward within 10 m is gone after
   2 s, a hit breaks it off, the wash recedes, and she waits 2 s before trying again. Curse
-  bolts fly on the low arc at 14 m/s (gravity 6) and leave a 1.6 m patch for 2 s where they
+  bolts fly on the low arc at 13 m/s (gravity 6) and leave a 1.6 m patch for 2 s where they
   land, or under the player's feet on a hit; the player keeps 55 % of their speed there and
   patches never stack.
 - Alpha wolf: leads the pack he spawns with. While he lives the pack never breaks, a second
@@ -259,6 +265,32 @@ All numbers live in `content/creatures/` and `content/projectiles/`; the proving
   he gives the only alert howl. He howls the pack back when a member is more than 18 m from
   the player or has fallen, at most every 7 s; members that hear it know where the player
   is. His breath steams.
+### Mora and vodník, as built
+
+Numbers live in `content/creatures/mora.tres`, `vodnik.tres` and
+`content/projectiles/water_jet.tres`; both are in the proving yard (`arena.json`, after the
+wolf pack: the mora in the barn wall under the barn lamp, the vodník by the well).
+
+- **Mora.** Starts inside her crack or keyhole: no body, nothing can hit her, floor wards do
+  not touch her. She comes out (1 s, can be shot) when the player is within 9 m, unless a
+  live star touches the place she would come out of. She creeps at 6 m/s, straight at a
+  player she sees; her body climbs fences and walls in its way (3.5 m/s up, over the top,
+  lets go under a roof or when the goal is behind). On a wall floor wards miss her and each
+  wall ward she crawls onto is smeared once per crawl. From 5 m with an attack token: 0.5 s
+  wind-up, a 12 m/s leap of up to 6 m, 6 damage on contact, then the pin: the player can
+  neither walk nor jump and loses 12 a second until any hit (or a stagger) throws her off
+  at 7 m/s. Unseen she is a dark screen distortion with two faint eyes; lanterns, fires,
+  ward glows and the muzzle flash reveal her by distance (fast to show, slow to fade), and
+  she shows fully when burning, dying or on the player's chest. Death: hair strands.
+- **Vodník.** Wades at 4 m/s. Water jet: 0.6 s gulp, then a 13 m/s gravity arc aimed at
+  the chest from up to 14 m, 25 damage, knockback 9 m/s plus lift, every 2 s; it washes out
+  floor wards where it lands (1.5 m). A live floor ward toward the player within 14 m is
+  spat at first. Hook: from 5 to 12 m every 6 s, 0.7 s swing, 5 damage and a pull of 15 m/s
+  toward him plus 6 m/s up, missed when the player is out of sight. Three soul pots on the
+  belt: a hit on a closed pot deals x2 (instead of the weapon's weak point multiplier),
+  opens it for good and staggers him 1.2 s; otherwise only 150 damage at once staggers him,
+  and hits do not make him flinch. Salt dries him for 5 s: wind-ups still come, the spit
+  comes out empty, the hook still flies. Death: a burst of water.
 
 ## Levels
 
@@ -357,6 +389,10 @@ that it is not meant for a first play, as DUSK does [S2].
 | Night Watch | 135 % | adds Night Watch spawns | 110 % | 100 % | |
 | Hollow Night | 200 % | adds Night Watch and Hollow Night spawns | 120 % | 150 % | No limewash floor refill |
 
+Hollow Night is meant to be hard but fair: the test bot, which reacts in 180 ms, turns at
+a person's speed and uses no pack tactics, finishes level 1 on it within 20 minutes with
+3 to 12 deaths (testing.md), and dies on the lower levels not at all.
+
 Spawn masks: each spawn of an encounter names the lowest level it appears on (`"from"` in
 the level file: Pilgrim, Shepherd, Night Watch or Hollow Night). Hollow Night adds its own
 extra spawns, mostly more of the fast and the ranged creatures of a fight, instead of a
@@ -440,7 +476,11 @@ Pad aiming:
   aiming always available. Flick stick is offered by Steam Input itself for players who want
   it [S18].
 - The weapon wheel slows time to 25 % while open (Pilgrim and Shepherd) or does not
-  (Night Watch, Hollow Night, time trial).
+  (Night Watch, Hollow Night, time trial). As built: Y held for 0.25 s opens it (a shorter
+  press is the ward cycle), six carved boards round the crosshair with slot 1 on top and
+  clockwise, each with the weapon's name and ammunition; the right stick points, a weapon not
+  carried cannot be pointed at, letting go of Y takes the pointed weapon. Pausing or dying
+  closes it and time is always set back (`WeaponWheel`, `WeaponWheelView`).
 
 Steam Deck: every screen works with the Deck's controls and the default configuration, glyphs
 match the device, the smallest text stays at 9 px or more at 1280x800 (the template's

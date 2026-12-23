@@ -1,17 +1,12 @@
 class_name FeedbackHub
 extends Node
 ## Turns what the rules report into what the player sees and hears: footsteps and
-## landings, the ward renderer and the wards' sounds, creature sounds, glints and deaths,
+## landings, the ward renderer and the wards' sounds, creature sounds (the later
+## creatures' own events are CreatureCues'), glints and deaths,
 ## pickups, doors, secrets, the HUD's damage arcs, the hit pause. Weapons and things in
 ## flight are CombatFeedback's. No rules of its own.
 
 const STEP_DISTANCE: float = 2.1
-## Seconds between a creature's idle sounds, and the states it makes them in.
-const IDLE_MIN: float = 4.0
-const IDLE_MAX: float = 9.0
-const IDLE_STATES: Array[StringName] = [
-	&"idle", &"alert", &"approach", &"circle", &"hover", &"keep_distance"
-]
 
 var loop: GameLoop
 var flow: LevelFlow
@@ -21,12 +16,12 @@ var rig: CameraRig
 var view_model: ViewModelRig
 var wards: WardRenderer
 var hud: Hud
+var creature_cues: CreatureCues = CreatureCues.new()
 
 var _walked: float = 0.0
 var _last_position: Vector3 = Vector3.ZERO
 var _burn_loops: Dictionary[int, AudioStreamPlayer3D] = {}
 var _last_hit_pause: int = -100000
-var _next_idle: Dictionary[int, float] = {}
 
 
 func bind(game_loop: GameLoop, level_flow: LevelFlow) -> void:
@@ -47,12 +42,17 @@ func bind(game_loop: GameLoop, level_flow: LevelFlow) -> void:
 	flow.board_broken.connect(_on_board)
 	flow.prompt.connect(hud.prompt)
 	cues.caption.connect(hud.caption)
+	creature_cues.loop = loop
+	creature_cues.cues = cues
+	creature_cues.effects = effects
+	creature_cues.hooks = HookLine.new()
+	add_child(creature_cues.hooks)
 
 
 func _physics_process(_delta: float) -> void:
 	if loop == null or loop.player == null:
 		return
-	_idle_voices(_delta)
+	creature_cues.step(Time.get_ticks_msec() * 0.001)
 	var motor: PlayerMotor = loop.player.motor
 	if motor.jumped:
 		cues.own(&"jump", -4.0)
@@ -70,21 +70,6 @@ func _physics_process(_delta: float) -> void:
 			_walked = 0.0
 			cues.own(&"step_wood" if _on_wood() else &"step_snow", -8.0, 0.08)
 	_last_position = here
-
-
-## Now and then every living creature that has an idle sound makes it, while it is not
-## attacking, so creatures are heard before they are seen (docs/gdd.md, "Audio").
-func _idle_voices(dt: float) -> void:
-	for body: CreatureBody in loop.bodies():
-		var sound: StringName = body.state.def.idle_sound
-		if sound == &"" or not body.state.is_alive():
-			continue
-		var left: float = _next_idle.get(body.creature_id, randf_range(0.5, IDLE_MAX)) - dt
-		if left <= 0.0:
-			left = randf_range(IDLE_MIN, IDLE_MAX)
-			if IDLE_STATES.has(body.brain.state_name):
-				cues.at(sound, body.global_position + Vector3.UP * body.state.def.core_height, -3.0)
-		_next_idle[body.creature_id] = left
 
 
 func _on_ward(event: WardEvent) -> void:
@@ -107,6 +92,8 @@ func _on_ward(event: WardEvent) -> void:
 		WardEvent.Kind.WASHED:
 			cues.at(&"ward_wash", event.ward.position)
 			_stop_loop(event.ward.id)
+			if event.ward.def.effect == WardDef.Effect.BURN:
+				effects.play(ParticleKit.Kind.SALT_CLOUD, event.ward.position, Vector3.UP)
 		WardEvent.Kind.SMEARED:
 			cues.at(&"ward_smear", event.ward.position)
 		WardEvent.Kind.GONE:
@@ -169,8 +156,10 @@ func _on_creature(event: CreatureEvent) -> void:
 			hud.kill_marker()
 		CreatureEvent.Kind.LEAPT:
 			cues.at(StringName("%s_leap" % prefix), at)
-		CreatureEvent.Kind.PINNED:
+		CreatureEvent.Kind.NAILED:
 			cues.at(StringName("%s_hit" % prefix), at, 2.0)
+		_:
+			creature_cues.on_event(event, body)
 
 
 func _on_hurt(amount: float, from: Vector3) -> void:

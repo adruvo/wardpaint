@@ -50,4 +50,4 @@ leads_pack = true
 call_distance = 18.0
 call_cooldown = 7.0
 breath_fog = true
-idle_sound = &"alpha_idle"
+idle_sound_seconds = 5.0

@@ -1,8 +1,9 @@
 class_name ProjectileView
 extends Node3D
 ## Draws what is in flight from ProjectileSystem every frame: a nail is a short dark iron
-## streak with a hot glint, a salt pot the clay pot model tumbling end over end, the
-## creatures' sparks and curse bolts their own glowing shapes (CreatureShotLooks). The rules
+## streak with a hot glint, a salt pot the clay pot model tumbling end over end, a water
+## jet a lump of water shedding drops (WaterJetLook), the other creatures' sparks and curse
+## bolts their own glowing shapes (CreatureShotLooks). The rules
 ## launch from the eye; the drawing starts at the muzzle and closes onto the true path over
 ## the first tenth of a second, so shots leave the gun and still land where aimed.
 
@@ -10,6 +11,7 @@ const CONVERGE_SECONDS: float = 0.1
 const NAIL_LENGTH: float = 0.9
 const POT_MODEL: String = "res://assets/models/viewmodels/salt_pot.glb"
 const POT_SPIN: float = 11.0
+const NAIL_GLINT: Color = Color("ff9a52")
 
 var session: Session
 
@@ -25,11 +27,16 @@ func _ready() -> void:
 	var iron: StandardMaterial3D = StandardMaterial3D.new()
 	iron.albedo_color = Color("3a3634")
 	iron.emission_enabled = true
-	iron.emission = Color("ff9a52")
+	iron.emission = Palette.glow(NAIL_GLINT)
 	iron.emission_energy_multiplier = 1.6
 	iron.metallic = 0.8
 	iron.roughness = 0.4
 	_nail_mesh.material = iron
+	Events.setting_changed.connect(
+		func(key: StringName) -> void:
+			if key == &"color_safe_palette" or key == &"":
+				iron.emission = Palette.glow(NAIL_GLINT)
+	)
 	_pot_scene = load(POT_MODEL) if ResourceLoader.exists(POT_MODEL) else null
 	if _pot_scene == null:
 		push_error("Missing salt pot model %s" % POT_MODEL)
@@ -70,6 +77,10 @@ func _process(delta: float) -> void:
 
 
 func _make(shot: Projectile) -> Node3D:
+	if shot.def.look == &"water_jet":
+		var jet: WaterJetLook = WaterJetLook.new()
+		add_child(jet)
+		return jet
 	if shot.thrower == Projectile.Thrower.CREATURE:
 		var thrown: Node3D = CreatureShotLooks.make(shot.def.look)
 		add_child(thrown)

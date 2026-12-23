@@ -12,8 +12,9 @@ const SAVE_PATH: String = "user://autoplay_save.json"
 const ARENA: String = "res://content/levels/arena.json"
 
 ## Scenario from --autoplay=NAME: "smoke" (menus), "level" (level 1 played by the bot,
-## with frame sequences of shots, kills and wards) or "arena" (the proving yard: every
-## weapon, the three wards and the creatures' counters to them). Run the last two with
+## with frame sequences of shots, kills and wards), "arena" (the proving yard: every
+## weapon, the three wards and the creatures' counters to them) or "viewmodels" (every
+## weapon idle and firing, for the framing sheet). Run all but the first with
 ## --fixed-fps 60.
 var argument: String = "smoke"
 ## Frame bursts left per kind of moment, so the sheets show the first few of each.
@@ -33,6 +34,13 @@ var _bursts: Dictionary[String, int] = {
 	"ward_star": 1,
 	"bound": 1,
 	"repelled": 2,
+	"emerged": 1,
+	"pinned": 1,
+	"pot": 1,
+	"hooked": 1,
+	"jet": 1,
+	"kill_mora": 1,
+	"kill_vodnik": 1,
 }
 var _bursting: bool = false
 
@@ -56,6 +64,8 @@ func _ready() -> void:
 		await _level()
 	elif argument == "arena":
 		await _arena()
+	elif argument == "viewmodels":
+		await _viewmodels()
 	else:
 		await _smoke()
 	if _failed:
@@ -81,20 +91,28 @@ func _smoke() -> void:
 	await _key(KEY_ENTER)
 	await _shot("settings_changed")
 	await _key(KEY_ENTER)
-	for step: int in 4:
+	for step: int in 3:
 		await _key(KEY_DOWN)
 	await _key(KEY_RIGHT)
 	await _wait(0.3)
 	await _shot("settings_slovak")
 	await _key(KEY_LEFT)
-	for step: int in 28:
-		await _key(KEY_DOWN)
+	# Every other tab: accessibility, HUD, camera, aim (by pad shoulder), bindings.
+	for tab: String in ["accessibility", "hud", "camera"]:
+		await _key(KEY_E)
+		await _wait(0.3)
+		await _shot("settings_" + tab)
+	await _pad(JOY_BUTTON_RIGHT_SHOULDER)
+	await _wait(0.3)
+	await _shot("settings_aim")
+	await _key(KEY_E)
 	await _wait(0.3)
 	await _shot("settings_controls")
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	_expect_scene("MainMenu")
 	await _shot("menu_after_settings")
+	await _results_card()
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	_expect_node("ConfirmDialog")
@@ -171,8 +189,11 @@ func _arena() -> void:
 	_bursts["shot_revolver"] = 1
 	_bursts["shot_sling"] = 1
 	var pilot: BotPilot = _watch(runner)
-	_watch_set_pieces(runner)
-	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 480.0:
+	_bursts.merge(ArenaSetPieces.BURSTS)
+	runner.loop.creature_happened.connect(
+		func(event: CreatureEvent) -> void: _burst(ArenaSetPieces.moment(runner, event), 24)
+	)
+	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 600.0:
 		await get_tree().process_frame
 		if runner.session.director.is_finished(&"alpha"):
 			break
@@ -182,12 +203,31 @@ func _arena() -> void:
 	for weapon: StringName in [&"revolver", &"nail_crank", &"sling", &"rifle", &"shotgun"]:
 		if not used.has(weapon):
 			_fail("the bot never fired the %s in the arena" % weapon)
+	for encounter: StringName in [&"mora", &"vodnik", &"wisps", &"striga", &"alpha"]:
+		if not runner.session.director.is_finished(encounter):
+			_fail("the bot did not win the %s fight" % encounter)
+	await ArenaCreatures.new().show_all(runner, self)
 	await ArenaCounters.new().show_all(runner, self)
 	runner.set_difficulty(DifficultyDef.Level.HOLLOW_NIGHT)
 	await _wait(0.3)
 	await _shot("difficulty_changed")
 	if runner.session.run.lowest_difficulty != DifficultyDef.Level.SHEPHERD:
 		_fail("the run forgot that Shepherd was played")
+	if not _failed:
+		print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
+	get_tree().quit(0 if not _failed else 1)
+
+
+## Every weapon idle and firing at a standing target, for the view model framing sheet.
+func _viewmodels() -> void:
+	LevelLaunch.start(ARENA, LevelLaunch.Mode.NEW)
+	get_tree().change_scene_to_file(LevelLaunch.SCENE)
+	var runner: LevelRunner = await _level_runner()
+	if runner == null:
+		_fail("the arena did not start")
+		return
+	await _wait(0.5)
+	await ViewModelSheet.new().show_all(runner, self)
 	if not _failed:
 		print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
 	get_tree().quit(0 if not _failed else 1)
@@ -210,11 +250,24 @@ func _watch(runner: LevelRunner) -> BotPilot:
 		func(event: ProjectileEvent) -> void:
 			if event.kind == ProjectileEvent.Kind.BURST:
 				_burst("burst", 16)
+			elif event.kind == ProjectileEvent.Kind.LAUNCHED and event.projectile.def.washes_wards:
+				_burst("jet", 24)
 	)
 	runner.loop.creature_happened.connect(
 		func(event: CreatureEvent) -> void:
-			if event.kind == CreatureEvent.Kind.DIED:
-				_burst("kill", 24)
+			match event.kind:
+				CreatureEvent.Kind.DIED:
+					var body: CreatureBody = runner.loop.body_of(event.creature_id)
+					var own: String = "kill_%s" % body.state.def.id if body != null else "kill"
+					_burst(own if _bursts.get(own, 0) > 0 else "kill", 24)
+				CreatureEvent.Kind.EMERGED:
+					_burst("emerged", 30)
+				CreatureEvent.Kind.PINNED:
+					_burst("pinned", 30)
+				CreatureEvent.Kind.POT_OPENED:
+					_burst("pot", 20)
+				CreatureEvent.Kind.HOOKED:
+					_burst("hooked", 20)
 	)
 	runner.loop.ward_happened.connect(
 		func(event: WardEvent) -> void:
@@ -231,27 +284,6 @@ func _watch(runner: LevelRunner) -> BotPilot:
 		func(_amount: float, _from: Vector3) -> void: _burst("hurt", 12)
 	)
 	return pilot
-
-
-## The set pieces of the bludička, the striga and the alpha wolf: a sequence when each
-## first notices the player, when the striga leaps and when a nail pins a wisp.
-func _watch_set_pieces(runner: LevelRunner) -> void:
-	for kind: String in ["meet_bludicka", "meet_striga", "meet_alpha_wolf", "leapt", "pinned"]:
-		_bursts[kind] = 1
-	runner.loop.creature_happened.connect(
-		func(event: CreatureEvent) -> void: _set_piece_burst(runner, event)
-	)
-
-
-func _set_piece_burst(runner: LevelRunner, event: CreatureEvent) -> void:
-	if event.kind == CreatureEvent.Kind.LEAPT:
-		_burst("leapt", 24)
-	elif event.kind == CreatureEvent.Kind.PINNED:
-		_burst("pinned", 20)
-	elif event.kind in [CreatureEvent.Kind.ALERTED, CreatureEvent.Kind.HOWL]:
-		var creature: CreatureState = runner.session.roster.by_id(event.creature_id)
-		if creature != null:
-			_burst("meet_%s" % creature.def.id, 30)
 
 
 func _level_runner() -> LevelRunner:
@@ -297,6 +329,45 @@ func _pad(button: JoyButton) -> void:
 		Input.parse_input_event(event)
 		await _wait(0.06)
 	await _wait(0.12)
+
+
+## The time trial results card with its board panel, over the menu: a local board seeded
+## with rivals in memory (nothing written), the run placed fourth.
+func _results_card() -> void:
+	var backend: NullBackend = NullBackend.new()
+	backend.initialize()
+	backend.define_board(TimeTrialRules.board_of(&"last_lantern"), true, true)
+	var rivals: PackedStringArray = ["Zuzka", "Matej", "Bohdana", "Ondrej", "Kvetka"]
+	for index: int in rivals.size():
+		backend.add_local_score(
+			TimeTrialRules.board_of(&"last_lantern"),
+			"r%d" % index,
+			rivals[index],
+			371_000 + index * 9_000
+		)
+	var card: ResultsCard = ResultsCard.new()
+	card.title_key = "LEVEL_LAST_LANTERN"
+	card.new_best = true
+	card.stamped = true
+	card.rows = [
+		["RESULTS_TIME", RunClock.format(394_250) + "  *"],
+		["RESULTS_BEST", RunClock.format(394_250)],
+		["RESULTS_PAR", RunClock.format(410_000)],
+		["RESULTS_KILLS", "31 / 34"],
+		["RESULTS_SECRETS", "2 / 3"],
+		["RESULTS_SKETCH", tr("RESULTS_YES")],
+		["RESULTS_DEATHS", "0"],
+		["RESULTS_DIFFICULTY", tr("DIFFICULTY_SHEPHERD")],
+	]
+	var board: TrialBoard = TrialBoard.new(backend, &"last_lantern")
+	card.board = board
+	get_tree().current_scene.add_child(card)
+	board.submit(394_250, 410_000, 1)
+	# The rows count up one after another; the stamp lands after the last.
+	await _wait(5.0)
+	await _shot("results_trial")
+	card.queue_free()
+	await _wait(0.3)
 
 
 ## A screenshot named by label (ArenaCounters calls this too).

@@ -50,13 +50,11 @@ func step(context: BrainContext) -> StringName:
 
 func _shoot(attack: AttackDef, context: BrainContext) -> void:
 	var def: ProjectileDef = attack.projectile
-	var from: Vector3 = creature().position + Vector3.UP * attack.launch_height
-	from += brain.attack_direction * creature().def.radius
+	brain.cool_down(attack)
+	var from: Vector3 = creature().local_point(attack.launch_offset)
 	var target: Vector3 = context.player_position + Vector3.UP * AIM_HEIGHT
-	var direction: Vector3 = Ballistics.launch_direction(from, target, def.speed, def.gravity)
+	var direction: Vector3 = Ballistics.direction(from, target, def.speed, def.gravity)
 	var shot: Projectile = context.projectiles.launch(
 		def, from, direction, Projectile.Thrower.CREATURE, attack.damage
 	)
-	context.projectile_events.append(
-		ProjectileEvent.make(ProjectileEvent.Kind.LAUNCHED, shot, from)
-	)
+	context.launched.append(shot)

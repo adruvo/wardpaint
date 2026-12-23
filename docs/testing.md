@@ -32,10 +32,22 @@ tools\run_tests.cmd --headless                              all tests, no window
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 ```
 
-Exit code 0 means all passed. Milestone 2a: 403 tests (unit and integration together),
-including the arsenal (spin-up, ammunition per shot, the design table, weak points),
+Exit code 0 means all passed. Milestone 2b: 463 tests (unit and integration together).
+2a brought the arsenal (spin-up, ammunition per shot, the design table, weak points),
 things in flight (nails, salt pots, bounce, splash through no wall, creature shots slowed
 by difficulty and knots), the knot, the star and the counters, the difficulty levels with
+their spawn masks and save migration, and nails through the real physics in level 1. 2b
+adds the time trial (par rule, plausibility, ascending local boards, `TrialBoard`, ghost
+format 2), input recordings and determinism, every achievement kind, the stat tally and
+`AchievementService` on `NullBackend` and `FakeSteam`, the 30 achievements and 3 chapters
+as content, rich presence and its token files, `findOrCreateLeaderboard` and the order
+check, and every milestone 2 setting (default, save and load, clamping, reset, applied at
+once, every settings row translated, tabs by key, pad shoulder and mouse).
+The mora and the vodník add their brains (keyhole, star, pounce, pin;
+jet arc, salt, hook, washing wards), soul pots, smear by climbers, the low arc, the held
+player, their particle kits and the veil's light share, and three scenes in the proving
+yard (`test/integration/creatures_test.gd`: a pot shot through the real physics, a pin
+broken by a shot, a climb over a wall).
 their spawn masks and save migration, and nails through the real physics in level 1.
 With the bludička, the striga and the alpha wolf: 440 tests, adding hovering and shying,
 homing sparks and the side step that beats them, the shield, nails pinning to walls,
@@ -81,13 +93,20 @@ Scene runner suites that load real scenes headless:
   has a path to the player start, every key opens its door, the exit trigger ends the level.
 - Weapon and ward in a test arena: a scripted player fires at a creature body and the sim
   receives the hit; a ward painted on a doorway burns a creature that is driven through it.
+- Creatures in the proving yard **(exists for the mora and the vodník)**: a revolver shot on
+  a soul pot opens it and staggers him; the mora comes out, pins the player and a shot
+  throws her off; her body climbs a wall in its way and goes over it.
 
 ## Determinism test
 
-`InputRecorder` saves the `TickInput` stream and a state hash every 60 ticks. The test plays a
-recorded sim-only run (fixed seed, `GridWorldQuery`) twice and asserts identical hashes, and
-plays the committed recordings in `test/fixtures/replays/` to catch accidental changes to
-rules. A deliberate rule change updates the recording in the same commit, with a note.
+**(exists)** `InputRecorder` saves the `TickInput` stream and a state hash every 60 ticks.
+`test/unit/input_recorder_test.gd` plays a scripted sim-only run (`ReplayWorld` in
+`test/fixtures/replay_world.gd`: the motor on flat ground, weapons, nails in flight, a sun
+painted on the ground, two wolves and a bubák on `GridWorldQuery`) twice and asserts
+identical hashes, checks a different seed is caught at a hash tick, and replays the three
+committed recordings in `test/fixtures/replays/` (30 s each) to catch accidental changes
+to rules. A deliberate rule change re-records them with `tools\record_replays.cmd` in the
+same commit, with a note.
 
 ## Bot playthroughs
 
@@ -124,6 +143,24 @@ teleporting):
   bot with only the axe and the shotgun of level 1 is overrun by the wolf packs at double
   damage. This is the level meant not to be a first play; whether a person can finish it
   is still to be checked, and the bot needs pack tactics (wards in front of a pack) first.
+- Milestone 2b, Hollow Night diagnosed: the bot was not overrun, the fights stalled. Six
+  more timed-out runs (0 to 18 deaths) all ended with creatures that could not end the
+  fight: wolves that lost sight orbited a ring point behind a wall, any creature that lost
+  its lead went idle, was alerted again at once and stood still for good (idle, alert,
+  chase, idle every tick), and a walker could be held on its way round a ward. Three AI
+  rules fixed it, none of them a difficulty number: a circling wolf out of sight for 1.5 s
+  closes in along the path (`CircleState`), a creature that lost its lead follows the
+  player's trail while they are within 40 m (`Perception.follow_scent`), and a detour that
+  gains nothing for 2 s is given up for 4 s (`WardDetour`). After the fix, with the gdd.md
+  numbers unchanged (200 % damage, Hollow Night spawns, 150 % limewash, no floor refill):
+  Hollow Night finished in 949.8 s with 8 deaths and 844.7 s with 6 deaths; Shepherd
+  468.1 s without a death. Target for Hollow Night, checked by the bot before each
+  milestone: the bot (180 ms reaction, human turn speed, no pack tactics, no secrets)
+  finishes level 1 within 1200 s with 3 to 12 deaths; fewer than 3 means it is too easy
+  for its name, more than 12 or a time out is a balance or AI bug to look into. Night
+  Watch and Shepherd stay at no death. A timed-out run now names each creature still in
+  the fight with its state, whether the bot could see it, where it was going and whether
+  it was going round a ward.
 - The end-to-end run passed twice in a row on the final build (one death in the pack fight
   on purpose, restart at the lodge, then the whole level).
 - When it waits for a fight to end and nothing is in sight, the bot walks to the nearest

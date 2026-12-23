@@ -3,7 +3,7 @@ extends Node
 ## What the player's weapons look and sound like when they fire: the shot and its echo,
 ## the loading sound in time with the view model, the nail crank's spinning, camera kick,
 ## muzzle smoke, the rifle's trail through the snow, things in flight, impact bursts, hit
-## markers, the salt pot's burst. No rules of its own.
+## markers, the salt pot's burst, the splash of a creature's water jet. No rules of its own.
 
 const IMPACT_SOUNDS_PER_SHOT: int = 3
 const MATTER_SOUND: Dictionary[Matter.Kind, StringName] = {
@@ -16,6 +16,8 @@ const MATTER_SOUND: Dictionary[Matter.Kind, StringName] = {
 	Matter.Kind.NONE: &"snow",
 	Matter.Kind.LIGHT: &"light",
 	Matter.Kind.ASH: &"ash",
+	Matter.Kind.HAIR: &"hair",
+	Matter.Kind.WATER: &"water",
 }
 
 var loop: GameLoop
@@ -80,12 +82,14 @@ func _shot(def: WeaponDef, impacts: Array[HitInfo]) -> void:
 
 func _on_projectile(event: ProjectileEvent) -> void:
 	var shot: Projectile = event.projectile
-	if shot.thrower == Projectile.Thrower.CREATURE:
+	if CreatureShotFeedback.handles(shot):
 		creature_shots.on_event(event)
 		return
 	match event.kind:
 		ProjectileEvent.Kind.LAUNCHED:
-			projectiles.launched(shot, view_model.muzzle_position())
+			var thrown_by_player: bool = shot.thrower == Projectile.Thrower.PLAYER
+			var start: Vector3 = view_model.muzzle_position() if thrown_by_player else shot.position
+			projectiles.launched(shot, start)
 		ProjectileEvent.Kind.HIT_CREATURE, ProjectileEvent.Kind.HIT_WORLD:
 			if shot.def.splashes():
 				return
@@ -100,6 +104,9 @@ func _on_projectile(event: ProjectileEvent) -> void:
 			effects.play(ParticleKit.Kind.SNOW_PUFF, event.point, event.normal)
 		ProjectileEvent.Kind.BURST:
 			cues.at(shot.def.burst_sound, event.point)
+			if shot.def.washes_wards:
+				effects.play(ParticleKit.Kind.WATER_SPLASH, event.point, Vector3.UP)
+				return
 			effects.play(ParticleKit.Kind.SALT_BURST, event.point, Vector3.UP)
 			effects.play(ParticleKit.Kind.SALT_CLOUD, event.point, Vector3.UP)
 			if event.creature_id >= 0:
@@ -122,7 +129,7 @@ func _impacts(impacts: Array[HitInfo], prefix: StringName) -> void:
 			if body != null:
 				body.view.hit_flash(0.8, hit.point)
 			if not marked:
-				hud.hit_marker(hit.weak_point)
+				hud.hit_marker(hit.weak_point or hit.pot >= 0)
 				marked = true
 
 

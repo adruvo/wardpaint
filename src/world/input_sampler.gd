@@ -1,5 +1,9 @@
 class_name InputSampler
 extends Node
+
+## The pad's weapon wheel opened (Y held) or closed (Y let go, or play stopped).
+signal wheel_opened
+signal wheel_closed
 ## Turns devices into TickInput records. Mouse look turns the camera on every event (no
 ## frame of delay); the stick turns it every rendered frame with the chosen response curve
 ## and aim assist friction. Presses are latched until the next tick reads them, so a press
@@ -8,8 +12,6 @@ extends Node
 const PITCH_LIMIT: float = deg_to_rad(88.0)
 const PAD_YAW_DEGREES: float = 280.0
 const PAD_PITCH_DEGREES: float = 190.0
-const PAD_INNER_DEADZONE: float = 0.12
-const PAD_OUTER_DEADZONE: float = 0.95
 const LATCHED: Array[StringName] = [
 	&"jump",
 	&"fire",
@@ -40,6 +42,10 @@ var friction: Callable = func() -> float: return 1.0
 var active: bool = true
 ## Last look movement in radians, read by the view model sway.
 var look_delta: Vector2 = Vector2.ZERO
+## Y on the pad: tapped cycles the ward, held opens the weapon wheel.
+var wheel: WeaponWheel = WeaponWheel.new()
+## Kept by the game loop: the slots of the weapons the player carries (for the wheel).
+var carried: Array[int] = []
 
 var _latched: Dictionary[StringName, bool] = {}
 var _crouch_toggled: bool = false
@@ -54,6 +60,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_turn(Settings.data.mouse_radians(motion.screen_relative.x), _mouse_pitch(motion))
 		_pad_aiming = false
 		return
+	if event is InputEventJoypadButton and event.is_action(&"next_ward", true):
+		_wheel_button(event.is_pressed())
+		return
 	for action: StringName in LATCHED:
 		if event.is_action_pressed(action, false, true):
 			_latched[action] = true
@@ -63,17 +72,30 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if not active:
+		if wheel.is_open:
+			wheel.cancel()
+			wheel_closed.emit()
 		return
 	var stick: Vector2 = Input.get_vector(
 		&"look_left", &"look_right", &"look_up", &"look_down", 0.0
 	)
-	var shaped: Vector2 = shape_stick(stick, Settings.data.pad_curve)
+	if wheel.step(delta / maxf(Engine.time_scale, 0.01)) == WeaponWheel.Happening.OPENED:
+		wheel_opened.emit()
+	if wheel.is_open:
+		wheel.point(stick, carried)
+		return
+	var options: SettingsData = Settings.data
+	var shaped: Vector2 = shape_stick(
+		stick, options.pad_curve, options.pad_inner_deadzone, options.pad_outer_deadzone
+	)
 	if shaped.length_squared() <= 0.0:
 		return
 	_pad_aiming = true
-	var scale: float = Settings.data.pad_sensitivity * friction.call()
-	var turn_x: float = deg_to_rad(PAD_YAW_DEGREES) * shaped.x * scale * delta
-	var turn_y: float = deg_to_rad(PAD_PITCH_DEGREES) * shaped.y * scale * delta
+	var assist: float = friction.call()
+	var scale_x: float = options.pad_sensitivity * assist
+	var scale_y: float = options.pad_sensitivity_y * assist
+	var turn_x: float = deg_to_rad(PAD_YAW_DEGREES) * shaped.x * scale_x * delta
+	var turn_y: float = deg_to_rad(PAD_PITCH_DEGREES) * shaped.y * scale_y * delta
 	_turn(turn_x, turn_y * (-1.0 if Settings.data.invert_y else 1.0))
 
 
@@ -119,19 +141,33 @@ func take(input: TickInput) -> void:
 	_latched.clear()
 
 
+func _wheel_button(pressed: bool) -> void:
+	if pressed:
+		wheel.press()
+		return
+	match wheel.release():
+		WeaponWheel.Happening.TAP:
+			_latched[&"next_ward"] = true
+		WeaponWheel.Happening.CLOSED:
+			if wheel.pointed > 0:
+				_latched[StringName("weapon_%d" % wheel.pointed)] = true
+			wheel_closed.emit()
+
+
 func set_look(new_yaw: float, new_pitch: float) -> void:
 	yaw = new_yaw
 	pitch = clampf(new_pitch, -PITCH_LIMIT, PITCH_LIMIT)
 
 
-## Dead zones and the response curve of a stick (docs/gdd.md, "Pad aiming").
-static func shape_stick(stick: Vector2, curve: SettingsData.PadCurve) -> Vector2:
+## Dead zones and the response curve of a stick (docs/gdd.md, "Pad aiming"): nothing
+## inside the inner zone, full turn from the outer zone on.
+static func shape_stick(
+	stick: Vector2, curve: SettingsData.PadCurve, inner: float, outer: float
+) -> Vector2:
 	var length: float = stick.length()
-	if length <= PAD_INNER_DEADZONE:
+	if length <= inner:
 		return Vector2.ZERO
-	var amount: float = clampf(
-		(length - PAD_INNER_DEADZONE) / (PAD_OUTER_DEADZONE - PAD_INNER_DEADZONE), 0.0, 1.0
-	)
+	var amount: float = clampf((length - inner) / maxf(outer - inner, 0.05), 0.0, 1.0)
 	match curve:
 		SettingsData.PadCurve.EXPONENTIAL:
 			amount = amount * amount

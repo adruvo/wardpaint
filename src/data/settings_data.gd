@@ -12,7 +12,7 @@ const SECTION_VIDEO: String = "video"
 const SECTION_GAME: String = "game"
 const SECTION_INPUT: String = "input"
 const SECTION_INPUT_OPTIONS: String = "input_options"
-const UI_SCALE_MIN: float = 0.8
+const UI_SCALE_MIN: float = 0.75
 const UI_SCALE_MAX: float = 1.5
 const FOV_MIN: float = 75.0
 const FOV_MAX: float = 120.0
@@ -61,6 +61,32 @@ var captions: bool = true
 ## One-line onboarding prompts with the device's glyph.
 var prompts: bool = true
 var crouch_toggle: bool = false
+## Options of SettingsSchema (read, written and reset through its table).
+var crosshair_opacity: float = 1.0
+var crosshair_outline: bool = true
+## Always-on dot in the middle of the screen, also with the HUD off (motion comfort).
+var centre_dot: bool = false
+var hud_scale: float = 1.0
+var hud_opacity: float = 1.0
+## Numbers only: no carved boards, bucket or icons (art bible "HUD").
+var minimal_hud: bool = false
+## A heavy black outline round HUD numbers and captions.
+var hud_outline: bool = false
+## Scale of menu text over the theme's sizes.
+var text_size: float = 1.0
+## Muzzle and burst lights capped, flashes dimmed.
+var flash_reduction: bool = false
+var auto_weapon_switch: bool = true
+## 0 normal, 1 large, 2 largest.
+var caption_size: int = 0
+## 0 none, 1 dimmed band, 2 solid band.
+var caption_background: int = 1
+## Captions say where a sound came from ("wolf howls, left").
+var caption_direction: bool = true
+## pad_sensitivity turns sideways, this one up and down.
+var pad_sensitivity_y: float = 1.0
+var pad_inner_deadzone: float = 0.12
+var pad_outer_deadzone: float = 0.95
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
 var input_bindings: Dictionary[String, Array] = {}
 
@@ -97,6 +123,7 @@ func reset() -> void:
 	captions = fresh.captions
 	prompts = fresh.prompts
 	crouch_toggle = fresh.crouch_toggle
+	SettingsSchema.reset(self)
 	input_bindings = {}
 
 
@@ -131,6 +158,7 @@ func read_config(config: ConfigFile) -> void:
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
 	_read_video(config)
 	_read_game(config)
+	SettingsSchema.read(self, config)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
 		for action: String in config.get_section_keys(SECTION_INPUT):
@@ -152,6 +180,7 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
 	_write_video_and_game(config)
+	SettingsSchema.write(self, config)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])
 	return config

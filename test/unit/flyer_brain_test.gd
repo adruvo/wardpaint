@@ -61,7 +61,7 @@ func test_a_wisp_launches_homing_sparks_on_its_cooldown() -> void:
 	var seen: Array[int] = []
 	for index: int in 600:
 		_driver.tick()
-		for shot: Projectile in _driver.roster.projectiles.shots:
+		for shot: Projectile in _driver.projectiles.shots:
 			if not seen.has(shot.id):
 				seen.append(shot.id)
 				launches += 1

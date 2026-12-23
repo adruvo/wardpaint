@@ -4,6 +4,8 @@ extends Control
 ## the ammunition in hand, the limewash bucket that empties, and the keys as painted icons.
 
 var session: Session
+## Minimal HUD: numbers only, no boards, bucket or ammunition mark; the keys stay.
+var minimal: bool = false
 
 var _ammo: Dictionary[StringName, AmmoDef] = ContentLibrary.ammo()
 
@@ -21,6 +23,10 @@ func _draw() -> void:
 	if session == null:
 		return
 	var player: PlayerState = session.player
+	for index: int in player.keys.size():
+		HudDraw.key(self, Vector2(40 + index * 64, 36), 52.0)
+	if minimal:
+		return
 	var bottom: float = size.y
 	HudDraw.frame(self, Rect2(40, bottom - 140, 400, 104))
 	HudDraw.sheepskin(
@@ -36,5 +42,3 @@ func _draw() -> void:
 		HudDraw.ammo(self, _ammo[weapon.ammo_type].icon, Vector2(right - 436, bottom - 114), 56.0)
 	var share: float = player.limewash / PlayerState.MAX_LIMEWASH
 	HudDraw.bucket(self, Rect2(right - 236, bottom - 128, 70, 80), share)
-	for index: int in player.keys.size():
-		HudDraw.key(self, Vector2(40 + index * 64, 36), 52.0)

@@ -9,7 +9,7 @@ var _curse: ProjectileDef = load("res://content/projectiles/curse_bolt.tres")
 
 
 func _flight(def: ProjectileDef, from: Vector3, to: Vector3) -> Vector3:
-	var velocity: Vector3 = Ballistics.launch_direction(from, to, def.speed, def.gravity)
+	var velocity: Vector3 = Ballistics.direction(from, to, def.speed, def.gravity)
 	velocity *= def.speed
 	var point: Vector3 = from
 	var closest: Vector3 = from
@@ -22,7 +22,7 @@ func _flight(def: ProjectileDef, from: Vector3, to: Vector3) -> Vector3:
 
 
 func test_without_gravity_a_shot_flies_straight_at_the_target() -> void:
-	var direction: Vector3 = Ballistics.launch_direction(Vector3.ZERO, Vector3(0, 3, -4), 9, 0)
+	var direction: Vector3 = Ballistics.direction(Vector3.ZERO, Vector3(0, 3, -4), 9, 0)
 	assert_vector(direction).is_equal_approx(Vector3(0, 0.6, -0.8), Vector3.ONE * 0.001)
 
 
@@ -33,7 +33,7 @@ func test_an_arcing_bolt_thrown_on_the_low_arc_reaches_the_target() -> void:
 
 
 func test_a_target_out_of_reach_gets_the_farthest_throw() -> void:
-	var direction: Vector3 = Ballistics.launch_direction(Vector3.ZERO, Vector3(0, 0, -200), 14, 6)
+	var direction: Vector3 = Ballistics.direction(Vector3.ZERO, Vector3(0, 0, -200), 14, 6)
 	assert_float(rad_to_deg(direction.angle_to(Vector3.FORWARD))).is_equal_approx(45.0, 0.01)
 
 

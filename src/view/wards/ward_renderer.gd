@@ -66,8 +66,11 @@ func on_event(event: WardEvent) -> void:
 		WardEvent.Kind.BOUND, WardEvent.Kind.REPELLED:
 			visual.pulse = PULSE_SECONDS
 		WardEvent.Kind.WASHED:
+			# Water puts the fire out at once (a puff of steam, FeedbackHub), so the paint
+			# running off the lines is what the eye sees next, never flames over it.
 			visual.washed_for = 0.0
 			visual.flames.emitting = false
+			visual.flames.visible = false
 		WardEvent.Kind.GONE:
 			visual.gone_for = 0.0
 			visual.flames.emitting = false
@@ -121,10 +124,10 @@ func _write(row: int, visual: WardVisual) -> void:
 	_image.set_pixel(1, row, Color(ward.normal.x, ward.normal.y, ward.normal.z, _cell_of(def)))
 	_image.set_pixel(2, row, Color(tangent.x, tangent.y, tangent.z, progress))
 	_image.set_pixel(3, row, Color(wet, glow, opacity, 0.0))
-	_image.set_pixel(4, row, Color(def.glow_color, _strip_of(def)))
+	_image.set_pixel(4, row, Color(Palette.glow(def.glow_color), _strip_of(def)))
 	_image.set_pixel(5, row, Color(ward.erase_progress, washed, ward.smear, pulse))
 	var lit: float = (0.5 + glow * 2.5 + pulse * 1.5) * opacity * (1.0 - washed)
-	visual.light.light_energy = lit if ward.acts() else 0.15 * progress * opacity
+	visual.light.light_energy = FlashLimit.light(lit) if ward.acts() else 0.15 * progress * opacity
 
 
 ## The glow a live ward keeps between events: a sun's flicker, a knot's slow breathing,
@@ -174,7 +177,7 @@ func _write_preview() -> void:
 	_image.set_pixel(1, PREVIEW_ROW, Color(normal.x, normal.y, normal.z, _cell_of(def)))
 	_image.set_pixel(2, PREVIEW_ROW, Color(tangent.x, tangent.y, tangent.z, 1.0))
 	_image.set_pixel(3, PREVIEW_ROW, Color(0.0, 0.0, 0.35, mode))
-	_image.set_pixel(4, PREVIEW_ROW, Color(def.glow_color, _strip_of(def)))
+	_image.set_pixel(4, PREVIEW_ROW, Color(Palette.glow(def.glow_color), _strip_of(def)))
 
 
 func _cell_of(def: WardDef) -> float:
@@ -204,7 +207,7 @@ func _make_visual(ward: Ward) -> WardVisual:
 		Basis.looking_at(-ward.normal, up), ward.position + ward.normal * 0.05
 	)
 	visual.light = OmniLight3D.new()
-	visual.light.light_color = ward.def.glow_color
+	visual.light.light_color = Palette.glow(ward.def.glow_color)
 	visual.light.omni_range = 5.5
 	visual.light.light_energy = 0.0
 	add_child(visual.light)

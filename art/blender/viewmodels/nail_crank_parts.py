@@ -26,8 +26,8 @@ CHAMBERS = 10
 NAIL = 0.064
 # The crank: its axis meets the left side of the body at CRANK; the knob sits ARM from the
 # axis; KNOB is how far out from the cover the knob starts and how long it is.
-CRANK = Vector((-0.0455, -0.046, -0.012))
-ARM = 0.058
+CRANK = Vector((-0.0455, -0.035, -0.03))
+ARM = 0.032
 KNOB = (0.0245, 0.0714)
 COVER = 0.031
 COVER_AT = Vector((-0.04, 0.03, 0.002))
