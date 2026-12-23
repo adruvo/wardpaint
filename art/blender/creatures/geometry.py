@@ -237,10 +237,11 @@ def ribbon(mesh, points, side, widths, material, u_span, v_span, weights, normal
 
 
 def rope_ring(mesh, centre, axis, radius, thickness, material, u_span, weights=None,
-              segments=10, sides=5, squash=(1.0, 1.0)):
-    """A rope tied around something: a thin torus around `axis` through `centre`."""
+              segments=10, sides=5, squash=(1.0, 1.0), side=X):
+    """A rope tied around something: a thin torus around `axis` through `centre`, squashed
+    along `side` (the reference of the ring's frame, as in `loft`) and across it."""
     axis = axis.normalized()
-    side, up = frame(axis)
+    side, up = frame(axis, side)
     rings = []
     for s in range(segments):
         angle = 2.0 * math.pi * s / segments

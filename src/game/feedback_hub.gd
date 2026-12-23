@@ -174,13 +174,14 @@ func _on_creature(event: CreatureEvent) -> void:
 			cues.at(StringName("%s_death" % prefix), at)
 			body.view.start_death()
 			var core: Vector3 = body.state.core()
+			var spray: Vector3 = ImpactEffects.toward_eye(core, rig.camera.global_position)
 			if body.state.def.matter == Matter.Kind.STRAW:
-				effects.play(ParticleKit.Kind.STRAW_DEATH, core, Vector3.UP)
-				effects.play(ParticleKit.Kind.STRAW_SMOKE, core, Vector3.UP)
-				effects.play(ParticleKit.Kind.EMBERS, core, Vector3.UP)
+				effects.play(ParticleKit.Kind.STRAW_DEATH, core, spray)
+				effects.play(ParticleKit.Kind.STRAW_SMOKE, core, spray)
+				effects.play(ParticleKit.Kind.EMBERS, core, spray)
 			else:
-				effects.play(ParticleKit.Kind.FUR_DEATH, core, Vector3.UP)
-				effects.play(ParticleKit.Kind.FUR_TUFT, core, Vector3.UP)
+				effects.play(ParticleKit.Kind.FUR_DEATH, core, spray)
+				effects.play(ParticleKit.Kind.FUR_TUFT, core, spray)
 			hud.kill_marker()
 
 

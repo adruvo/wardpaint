@@ -40,7 +40,7 @@ const FX: String = "res://assets/textures/fx/"
 const SNOW: Color = Color("dce6f2")
 ## Straw as it reads at night: the gold of the art bible's straw, a little darker, because
 ## tinted particles ignore the moonlight that darkens everything else.
-const STRAW_SHADE: Color = Color("b8924e")
+const STRAW_SHADE: Color = Color("9a7434")
 const STRAW_SMOKE_COLOR: Color = Color(0.42, 0.38, 0.33, 0.5)
 const FUR: Color = Color("6e6258")
 const FROST: Color = Color("cfe2ff")
@@ -63,13 +63,16 @@ static func make(kind: Kind) -> GPUParticles3D:
 		Kind.EMBERS:
 			return _burst(14, 0.9, "soft_dot.png", EMBER, 0.05, 3.0, -1.5, 0.0, Look.GLOW)
 		Kind.STRAW_DEATH:
+			# The whole body comes apart: strands start all over its silhouette (a box as tall
+			# as the bubák round its core), so the burst covers what the eye was looking at.
 			var straw: GPUParticles3D = _burst(
-				56, 0.9, "straw_strand.png", STRAW_SHADE, 0.12, 3.2, 8.0, -0.6, Look.TINT
+				90, 0.9, "straw_strand.png", STRAW_SHADE, 0.12, 2.4, 6.0, -0.6, Look.TINT
 			)
 			var process: ParticleProcessMaterial = straw.process_material
-			process.spread = 85.0
-			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-			process.emission_sphere_radius = 0.35
+			process.spread = 65.0
+			process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			process.emission_box_extents = Vector3(0.32, 0.75, 0.32)
+			process.scale_max = 1.8
 			process.color_ramp = _burn_ramp()
 			return straw
 		Kind.STRAW_SMOKE:
@@ -234,7 +237,7 @@ static func _burn_ramp() -> GradientTexture1D:
 	var gradient: Gradient = Gradient.new()
 	gradient.set_color(0, STRAW_SHADE)
 	gradient.set_color(1, Color(EMBER, 0.0))
-	gradient.add_point(0.35, Color("a37a3c"))
+	gradient.add_point(0.35, Color("8a6228"))
 	gradient.add_point(0.7, Color(EMBER, 0.9))
 	var texture: GradientTexture1D = GradientTexture1D.new()
 	texture.gradient = gradient

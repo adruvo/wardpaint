@@ -27,8 +27,9 @@ def image(name, pixels, colour=True):
 
 
 def material(name, albedo=None, normal=None, roughness=0.85, emission=None, strength=0.0,
-             base=(1.0, 1.0, 1.0), double_sided=False):
-    """A principled material. `albedo` and `normal` are images; `emission` a linear colour."""
+             base=(1.0, 1.0, 1.0), double_sided=False, alpha_clip=False):
+    """A principled material. `albedo` and `normal` are images; `emission` a linear colour.
+    `alpha_clip` cuts holes where the albedo's alpha is below one half (glTF alpha mask)."""
     made = bpy.data.materials.new(name)
     made.use_nodes = True
     made.use_backface_culling = not double_sided
@@ -41,6 +42,11 @@ def material(name, albedo=None, normal=None, roughness=0.85, emission=None, stre
         texture = nodes.new("ShaderNodeTexImage")
         texture.image = albedo
         links.new(texture.outputs["Color"], shader.inputs["Base Color"])
+        if alpha_clip:
+            cut = nodes.new("ShaderNodeMath")
+            cut.operation = "ROUND"
+            links.new(texture.outputs["Alpha"], cut.inputs[0])
+            links.new(cut.outputs["Value"], shader.inputs["Alpha"])
     if normal is not None:
         texture = nodes.new("ShaderNodeTexImage")
         texture.image = normal

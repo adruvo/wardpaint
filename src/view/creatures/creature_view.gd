@@ -12,11 +12,16 @@ const EYES_COLD: Color = Color(0.75, 0.86, 1.0)
 const EYES_WARM: Color = Color(1.0, 0.55, 0.18)
 ## Eyes glow but stay inside the tone mapper: two cold points, not white squares.
 const EYES_COLD_ENERGY: float = 1.1
-const EYES_WARM_ENERGY: float = 3.5
+const EYES_WARM_ENERGY: float = 2.2
+## The body collapses into its burst: from DEATH_SHRINK_FROM it shrinks towards its core
+## (where the burst starts), and by DEATH_HIDE_AT it is gone.
+const DEATH_SHRINK_FROM: float = 0.02
 const DEATH_HIDE_AT: float = 0.1
-const DEATH_SHRINK: float = 0.18
 ## How long the glint of a hit lasts.
 const FLASH_SECONDS: float = 0.09
+
+## The socket materials without specular, shared by every creature of a kind.
+static var _mattes: Dictionary[Material, StandardMaterial3D] = {}
 
 var def: CreatureDef
 var state: CreatureState
@@ -24,7 +29,9 @@ var dying: float = -1.0
 
 var _model: Node3D
 var _player: AnimationPlayer
-var _overlay: ShaderMaterial
+## One overlay per mesh: a mesh whose cloth has holes cut by alpha gets its own, reading the
+## same alpha, so a glint never fills the holes.
+var _overlays: Array[ShaderMaterial] = []
 var _eyes: Array[StandardMaterial3D] = []
 var _clip: StringName = &""
 var _flash: float = 0.0
@@ -44,13 +51,19 @@ func setup(creature: CreatureState, model: PackedScene) -> void:
 		for clip: StringName in LOOPS:
 			if _player.has_animation(clip):
 				_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	_overlay = ShaderMaterial.new()
-	_overlay.shader = OVERLAY
-	_overlay.set_shader_parameter(&"seed", randf() * 10.0)
+	var flicker_seed: float = randf() * 10.0
 	for node: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_instance: MeshInstance3D = node
-		mesh_instance.material_overlay = _overlay
-		_collect_eyes(mesh_instance)
+		var overlay: ShaderMaterial = ShaderMaterial.new()
+		overlay.shader = OVERLAY
+		overlay.set_shader_parameter(&"seed", flicker_seed)
+		var cutout: Texture2D = _cutout_of(mesh_instance)
+		if cutout != null:
+			overlay.set_shader_parameter(&"use_cutout", true)
+			overlay.set_shader_parameter(&"cutout", cutout)
+		mesh_instance.material_overlay = overlay
+		_overlays.append(overlay)
+		_prepare_surfaces(mesh_instance)
 
 
 ## Plays a clip by name with a short blend; move clips follow the actual ground speed.
@@ -71,7 +84,7 @@ func animate(clip: StringName, speed: float) -> void:
 ## A glint round the point that was hit (world space).
 func hit_flash(amount: float, point: Vector3) -> void:
 	_flash = maxf(_flash, clampf(amount, 0.35, 1.0))
-	_overlay.set_shader_parameter(&"hit_point", point)
+	_set_overlays(&"hit_point", point)
 
 
 ## A hit the rules report without a point (a burn, a push): glints at the body's core,
@@ -94,37 +107,71 @@ func start_death() -> void:
 
 ## True once the material burst has replaced the body and the node can go.
 func death_done() -> bool:
-	return dying >= DEATH_HIDE_AT + DEATH_SHRINK
-
-
-func is_hidden_by_burst() -> bool:
 	return dying >= DEATH_HIDE_AT
 
 
 func _process(delta: float) -> void:
 	_flash = move_toward(_flash, 0.0, delta / FLASH_SECONDS)
 	var burning: float = 1.0 if state.is_burning() or _died_burning else 0.0
-	_overlay.set_shader_parameter(&"flash", _flash)
-	_overlay.set_shader_parameter(&"burn", burning)
+	_set_overlays(&"flash", _flash)
+	_set_overlays(&"burn", burning)
 	for material: StandardMaterial3D in _eyes:
 		material.emission = EYES_COLD.lerp(EYES_WARM, _warm)
 		material.emission_energy_multiplier = lerpf(EYES_COLD_ENERGY, EYES_WARM_ENERGY, _warm)
 	if dying >= 0.0:
 		dying += delta
-		var shrink: float = clampf((dying - DEATH_HIDE_AT) / DEATH_SHRINK, 0.0, 1.0)
-		_model.scale = Vector3.ONE * (1.0 - shrink * shrink)
+		var shrink: float = clampf(
+			(dying - DEATH_SHRINK_FROM) / (DEATH_HIDE_AT - DEATH_SHRINK_FROM), 0.0, 1.0
+		)
+		var left: float = (1.0 - shrink) * (1.0 - shrink)
+		_model.scale = Vector3.ONE * maxf(left, 0.001)
+		_model.position = Vector3.UP * def.core_height * (1.0 - left)
+		_model.visible = shrink < 1.0
 
 
-func _collect_eyes(mesh_instance: MeshInstance3D) -> void:
+func _set_overlays(parameter: StringName, value: Variant) -> void:
+	for overlay: ShaderMaterial in _overlays:
+		overlay.set_shader_parameter(parameter, value)
+
+
+## The albedo texture of a mesh whose material cuts holes by alpha, or null.
+static func _cutout_of(mesh_instance: MeshInstance3D) -> Texture2D:
+	var mesh: Mesh = mesh_instance.mesh
+	if mesh == null:
+		return null
+	for surface: int in mesh.get_surface_count():
+		var material: Material = mesh.surface_get_material(surface)
+		if material is BaseMaterial3D:
+			var base: BaseMaterial3D = material
+			if base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+				return base.albedo_texture
+	return null
+
+
+## Eyes get their own material each (their glow follows this creature's wind-up); the dark
+## sockets behind the bubák's rag lose their specular, which would otherwise catch a
+## lantern and light the hole up brown.
+func _prepare_surfaces(mesh_instance: MeshInstance3D) -> void:
 	var mesh: Mesh = mesh_instance.mesh
 	if mesh == null:
 		return
 	for surface: int in mesh.get_surface_count():
-		var material: Material = mesh.surface_get_material(surface)
-		if material == null or not material.resource_name.contains("eyes"):
+		var found: Material = mesh.surface_get_material(surface)
+		if not found is StandardMaterial3D:
 			continue
-		if material is StandardMaterial3D:
+		var material: StandardMaterial3D = found
+		if material.resource_name.contains("eyes"):
 			var own: StandardMaterial3D = material.duplicate()
 			own.emission_enabled = true
 			mesh_instance.set_surface_override_material(surface, own)
 			_eyes.append(own)
+		elif material.resource_name.contains("socket"):
+			mesh_instance.set_surface_override_material(surface, _matte(material))
+
+
+static func _matte(material: StandardMaterial3D) -> StandardMaterial3D:
+	if not _mattes.has(material):
+		var matte: StandardMaterial3D = material.duplicate()
+		matte.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		_mattes[material] = matte
+	return _mattes[material]

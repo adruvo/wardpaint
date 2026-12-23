@@ -64,14 +64,14 @@ def rgba(rgb):
     return np.concatenate([np.clip(rgb, 0.0, 1.0), np.ones(rgb.shape[:2] + (1,))], axis=-1)
 
 
-def _strands(rng, height, width):
+def _strands(rng, width, sizes=(2, 6)):
     """Per column: strand index, cross profile (1 in the middle, 0 at the edges)."""
     index = np.zeros(width, dtype=int)
     profile = np.zeros(width)
     x = 0
     strand = 0
     while x < width:
-        size = int(rng.integers(2, 7))
+        size = int(rng.integers(*sizes))
         span = np.arange(size)
         stop = min(width, x + size)
         index[x:stop] = strand
@@ -81,30 +81,50 @@ def _strands(rng, height, width):
     return index, profile, strand
 
 
+def _combed(rng, height, width, index, profile):
+    """Strands that wander a little sideways down the bundle instead of standing in columns:
+    (strand index, profile) per pixel."""
+    drift = (noise(rng, height, width, 4, 6) - 0.5) * 5.0 + (noise(rng, height, width, 16, 48) - 0.5) * 2.0
+    columns = (np.arange(width)[None, :] + drift).astype(int) % width
+    return index[columns], profile[columns]
+
+
 def straw(seed):
-    """1024 x 512 straw and rope atlas: (albedo, normal)."""
+    """1024 x 1024 straw and rope atlas: (albedo, normal). Fine stalks a few millimetres wide
+    that wander down the bundle, each made of pieces that end in a taper where the next stalk
+    shows (so the bundle reads as layered stalks, not as a woven mat), with sparse nodes,
+    a few grey-green and dark stalks and darker valleys between clumps."""
     rng = np.random.default_rng(seed)
-    height, width = 1024, 512
-    index, profile, count = _strands(rng, height, width)
-    tone = rng.random(count)[index][None, :]
-    along = noise(rng, height, count, 24, count)[:, index]
-    knots = (noise(rng, height, count, 90, count)[:, index] > 0.82) * 0.35
-    shade = (0.55 + 0.45 * profile[None, :]) * (0.8 + 0.35 * along) - knots
-    u = (np.arange(width) / width)[None, :].repeat(height, axis=0)
-    pale = mix(colour("#B48A45"), colour("#E6CB8C"), tone + 0.3 * along)
-    dark_strand = (rng.random(count)[index] < 0.16)[None, :]
-    pale = np.where(dark_strand[..., None], colour("#6E5330"), pale)
-    weathered = mix(colour("#6F5F44"), colour("#A88752"), tone + 0.4 * along)
-    rgb = np.where((u < STRAW_PALE)[..., None], pale, weathered) * shade[..., None]
+    height, width = 1024, 1024
+    columns, profiles, count = _strands(rng, width, (3, 8))
+    index, profile = _combed(rng, height, width, columns, profiles)
     rows = np.arange(height)[:, None]
-    twist = ((np.arange(width)[None, :] * 2.0 + rows * 1.0) / 24.0) % 1.0
+    piece_length = rng.integers(140, 520, count)[index]
+    phase = rng.integers(0, 4096, count)[index]
+    piece = (rows + phase) // piece_length
+    within = ((rows + phase) % piece_length) / piece_length
+    taper = np.clip(np.minimum(within, 1.0 - within) * 14.0, 0.0, 1.0)
+    tone = (np.sin(index * 12.9898 + piece * 78.233) * 43758.5453) % 1.0
+    node_gap = rng.integers(160, 330, count)[index]
+    node = (((rows + phase * 3) % node_gap) < 3) * 0.22
+    clump = noise(rng, height, width, 3, 26)
+    along = noise(rng, height, width, 30, 64)
+    shade = (0.3 + 0.7 * profile ** 0.7 * taper) * (0.72 + 0.4 * clump) * (0.9 + 0.2 * along) * (1.0 - node)
+    kind = rng.random(count)[index]
+    pale = mix(colour("#9C7636"), colour("#EBD296"), tone * 0.8 + 0.2 * along)
+    pale = np.where((kind < 0.06)[..., None], mix(colour("#7D774D"), colour("#A39C68"), tone), pale)
+    pale = np.where(((kind >= 0.06) & (kind < 0.17))[..., None], mix(colour("#5E4426"), colour("#806036"), tone), pale)
+    weathered = mix(colour("#5F533F"), colour("#A1855A"), tone * 0.8 + 0.3 * along)
+    u = (np.arange(width) / width)[None, :].repeat(height, axis=0)
+    rgb = np.where((u < STRAW_PALE)[..., None], pale, weathered) * shade[..., None]
+    twist = ((np.arange(width)[None, :] * 2.0 + rows * 1.0) / 48.0) % 1.0
     ply = np.sin(twist * np.pi) ** 0.6
-    fibre = 0.85 + 0.15 * noise(rng, height, width, 256, 64)
+    fibre = 0.85 + 0.15 * noise(rng, height, width, 256, 128)
     rope = mix(colour("#2C231B"), colour("#7A6650"), ply * fibre)
     is_rope = (u >= STRAW_DARK)[..., None]
     rgb = np.where(is_rope, rope, rgb)
-    bump = np.where(is_rope[..., 0], ply, profile[None, :] * (0.7 + 0.3 * along) - knots)
-    return rgba(rgb), normal_map(bump, 2.0)
+    bump = np.where(is_rope[..., 0], ply, profile * taper * 0.8 + clump * 0.5 - node)
+    return rgba(rgb), normal_map(bump, 2.5)
 
 
 def cloth(seed):
