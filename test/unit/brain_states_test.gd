@@ -111,6 +111,24 @@ func test_approach_gives_up_at_the_last_known_place_when_the_lead_is_gone() -> v
 	assert_str(String(brain.state_name)).is_equal("idle")
 
 
+func test_a_creature_that_lost_the_player_nearby_follows_the_scent_instead_of_idling() -> void:
+	var bubak: Brain = _h.brain(&"bubak", Vector3(0, 0, -10), false)
+	bubak.start(_h.context, &"approach")
+	var wolf: Brain = _h.brain(&"wolf", Vector3(20, 0, -10), false)
+	wolf.start(_h.context, &"circle")
+	_h.query.block_line(Vector2i(-30, -4), Vector2i(30, -4))
+	_h.context.player_position = Vector3(5, 0, 20)
+	for brain: Brain in [bubak, wolf]:
+		brain.perception.alerted = true
+		brain.perception.last_known = brain.creature.position
+		brain.perception.since_seen = brain.creature.def.memory_seconds + 1.0
+		_h.tick(brain, 3)
+		assert_str(String(brain.state_name)).is_not_equal("idle")
+		assert_vector(brain.perception.last_known).is_equal(_h.context.player_position)
+		assert_int(brain.intent.move).is_equal(Intent.Move.PATH)
+		assert_vector(brain.intent.target).is_equal(_h.context.player_position)
+
+
 func test_windup_lasts_its_seconds_then_aims_at_the_player() -> void:
 	var brain: Brain = _h.brain(&"bubak", Vector3(0, 0, -1.8))
 	_h.until(brain, &"windup")
@@ -212,6 +230,21 @@ func test_a_wolf_gives_back_the_pack_lunge_when_no_token_is_free() -> void:
 	_h.tick(wolf, 300)
 	assert_str(String(wolf.state_name)).is_equal("circle")
 	assert_int(pack.lunger).is_equal(-1)
+
+
+func test_a_circling_wolf_that_lost_sight_closes_in_instead_of_orbiting() -> void:
+	var wolf: Brain = _h.brain(&"wolf", Vector3(0, 0, -10))
+	_h.until(wolf, &"circle")
+	_h.query.block_line(Vector2i(-6, -4), Vector2i(6, -4))
+	_h.tick(wolf, int(CircleState.LOST_SIGHT_SECONDS / DT) + 10)
+	assert_str(String(wolf.state_name)).is_equal("circle")
+	assert_int(wolf.intent.move).is_equal(Intent.Move.PATH)
+	assert_vector(wolf.intent.target).is_equal(_h.context.player_position)
+	assert_float(wolf.intent.speed).is_equal(wolf.creature.def.run_speed)
+	_h.query.blocked.clear()
+	_h.tick(wolf, 10)
+	var ring: Vector3 = wolf.intent.target - _h.context.player_position
+	assert_float(ring.length()).is_equal_approx(wolf.creature.def.circle_radius, 0.001)
 
 
 func test_circle_goes_idle_when_the_lead_is_lost() -> void:

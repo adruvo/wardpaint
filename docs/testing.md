@@ -129,6 +129,24 @@ teleporting):
   bot with only the axe and the shotgun of level 1 is overrun by the wolf packs at double
   damage. This is the level meant not to be a first play; whether a person can finish it
   is still to be checked, and the bot needs pack tactics (wards in front of a pack) first.
+- Milestone 2b, Hollow Night diagnosed: the bot was not overrun, the fights stalled. Six
+  more timed-out runs (0 to 18 deaths) all ended with creatures that could not end the
+  fight: wolves that lost sight orbited a ring point behind a wall, any creature that lost
+  its lead went idle, was alerted again at once and stood still for good (idle, alert,
+  chase, idle every tick), and a walker could be held on its way round a ward. Three AI
+  rules fixed it, none of them a difficulty number: a circling wolf out of sight for 1.5 s
+  closes in along the path (`CircleState`), a creature that lost its lead follows the
+  player's trail while they are within 40 m (`Perception.follow_scent`), and a detour that
+  gains nothing for 2 s is given up for 4 s (`WardDetour`). After the fix, with the gdd.md
+  numbers unchanged (200 % damage, Hollow Night spawns, 150 % limewash, no floor refill):
+  Hollow Night finished in 949.8 s with 8 deaths and 844.7 s with 6 deaths; Shepherd
+  468.1 s without a death. Target for Hollow Night, checked by the bot before each
+  milestone: the bot (180 ms reaction, human turn speed, no pack tactics, no secrets)
+  finishes level 1 within 1200 s with 3 to 12 deaths; fewer than 3 means it is too easy
+  for its name, more than 12 or a time out is a balance or AI bug to look into. Night
+  Watch and Shepherd stay at no death. A timed-out run now names each creature still in
+  the fight with its state, whether the bot could see it, where it was going and whether
+  it was going round a ward.
 - The end-to-end run passed twice in a row on the final build (one death in the pack fight
   on purpose, restart at the lodge, then the whole level).
 - When it waits for a fight to end and nothing is in sight, the bot walks to the nearest

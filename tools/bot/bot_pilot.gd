@@ -401,12 +401,14 @@ func _left() -> String:
 			var seen: bool = runner.loop.query.line_of_sight(eye, creature.core())
 			parts.append(
 				(
-					"%s at %s (%s, %s)"
+					"%s at %s (%s, %s, going to %s%s)"
 					% [
 						creature.def.id,
 						creature.position.round(),
 						brain.state_name if brain != null else &"none",
-						"in sight" if seen else "hidden"
+						"in sight" if seen else "hidden",
+						brain.intent.target.round() if brain != null else Vector3.ZERO,
+						" round a ward" if brain != null and brain.detour.active else ""
 					]
 				)
 			)

@@ -337,6 +337,10 @@ that it is not meant for a first play, as DUSK does [S2].
 | Night Watch | 135 % | adds Night Watch spawns | 110 % | 100 % | |
 | Hollow Night | 200 % | adds Night Watch and Hollow Night spawns | 120 % | 150 % | No limewash floor refill |
 
+Hollow Night is meant to be hard but fair: the test bot, which reacts in 180 ms, turns at
+a person's speed and uses no pack tactics, finishes level 1 on it within 20 minutes with
+3 to 12 deaths (testing.md), and dies on the lower levels not at all.
+
 Spawn masks: each spawn of an encounter names the lowest level it appears on (`"from"` in
 the level file: Pilgrim, Shepherd, Night Watch or Hollow Night). Hollow Night adds its own
 extra spawns, mostly more of the fast and the ranged creatures of a fight, instead of a

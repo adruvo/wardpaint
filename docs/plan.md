@@ -103,7 +103,8 @@ milestones are only content.
   shown in the proving yard, content/levels/arena.json, `tools\autoplay.cmd 1920x1080 arena`).
 - [x] Knot and star wards; ward counters (erase, wash, smear) as rules, looks and sounds,
   shown in the proving yard through the ward field (the creatures that use them come with
-  the next item). Open: gdd.md ward rule 4, walkers pathing around live wards.
+  the next item). Ward rule 4 built in milestone 2b: walkers path round live floor
+  wards (`WardDetour`); the pad weapon wheel (Y held) with slow time on the easy levels.
 - [ ] Bludička, striga, mora, vodník, alpha wolf: art, sound, AI, tests.
 - [x] Difficulty levels with spawn masks; changeable at any time; tests (level 1 masked;
   bot runs on all four levels in testing.md).

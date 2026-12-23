@@ -17,12 +17,21 @@ const CLEARANCE: float = 0.6
 const DIRECTIONS: int = 8
 ## Path samples per metre when checking whether a path touches a ward.
 const SAMPLES_PER_METRE: float = 4.0
+## A detour that gains less than STALL_GAIN metres on its waypoint in STALL_SECONDS (a body
+## held by a corner, a crowd or a waypoint the body cannot quite reach) is given up, and the
+## creature walks straight on for BRAVE_SECONDS: fear of a ward never freezes a fight.
+const STALL_SECONDS: float = 2.0
+const STALL_GAIN: float = 0.5
+const BRAVE_SECONDS: float = 4.0
 
 var waypoint: Vector3 = Vector3.ZERO
 var active: bool = false
 
 var _recheck_left: float = 0.0
 var _goal: Vector3 = Vector3.INF
+var _brave_left: float = 0.0
+var _stall_time: float = 0.0
+var _stall_best: float = INF
 
 
 ## Bends a path intent of the creature round live floor wards (changes intent.target).
@@ -33,19 +42,47 @@ func apply(
 		active = false
 		return
 	_recheck_left -= dt
+	_brave_left -= dt
+	if _brave_left > 0.0:
+		active = false
+		return
 	if active and _flat(creature.position, waypoint) < REACHED:
 		active = false
 		_recheck_left = 0.0
+	if active and _stalled(creature, dt):
+		active = false
+		_brave_left = BRAVE_SECONDS
+		return
 	var goal: Vector3 = intent.target
 	if _recheck_left <= 0.0 or _flat(goal, _goal) > GOAL_MOVED:
 		_recheck_left = RECHECK_SECONDS
 		_goal = goal
 		var around: Variant = route(creature.position, goal, wards, query, creature.def.radius)
+		var was: Vector3 = waypoint
 		active = around is Vector3
 		if active:
 			waypoint = around
+			if _flat(was, waypoint) > REACHED:
+				_stall_time = 0.0
+				_stall_best = INF
 	if active:
 		intent.target = waypoint
+
+
+## True once the creature has been on the way to the same waypoint for STALL_SECONDS
+## without getting STALL_GAIN closer.
+func _stalled(creature: CreatureState, dt: float) -> bool:
+	var left: float = _flat(creature.position, waypoint)
+	if left < _stall_best - STALL_GAIN:
+		_stall_best = left
+		_stall_time = 0.0
+		return false
+	_stall_time += dt
+	if _stall_time < STALL_SECONDS:
+		return false
+	_stall_time = 0.0
+	_stall_best = INF
+	return true
 
 
 ## The waypoint to walk round the first ward on the way, or null to go straight on (no

@@ -128,3 +128,25 @@ func test_reaching_the_waypoint_heads_for_the_goal_again() -> void:
 	detour.apply(next, creature, _field.wards, _query, DT)
 	assert_bool(detour.active).is_false()
 	assert_vector(next.target).is_equal(Vector3(0.0, 0.0, -10.0))
+
+
+func test_a_creature_held_on_its_way_round_gives_up_and_walks_straight_on() -> void:
+	_live(&"sun", Vector3(0.0, 0.0, 0.0))
+	var creature: CreatureState = CreatureState.new(_bubak_def, 1, Vector3(0.2, 0.0, 10.0))
+	var detour: WardDetour = WardDetour.new()
+	var goal: Vector3 = Vector3(0.0, 0.0, -10.0)
+	var ticks: int = int(WardDetour.STALL_SECONDS / DT) + 4
+	var intent: Intent = Intent.new()
+	for index: int in ticks:
+		intent.go(goal, 3.5, &"move")
+		detour.apply(intent, creature, _field.wards, _query, DT)
+	assert_bool(detour.active).is_false()
+	assert_vector(intent.target).is_equal(goal)
+	for index: int in int(WardDetour.BRAVE_SECONDS / DT) - 10:
+		intent.go(goal, 3.5, &"move")
+		detour.apply(intent, creature, _field.wards, _query, DT)
+		assert_vector(intent.target).is_equal(goal)
+	for index: int in 20:
+		intent.go(goal, 3.5, &"move")
+		detour.apply(intent, creature, _field.wards, _query, DT)
+	assert_bool(detour.active).is_true()
