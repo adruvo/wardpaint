@@ -9,19 +9,22 @@ extends Node
 
 const SHADER: Shader = preload("res://assets/shaders/mora_veil.gdshader")
 ## How much light shows her in full, how fast she shows and fades (per second), and how
-## often the list of lights is gathered again.
+## often the list of lights is gathered again. The list is shared by every mora and
+## gathered once for all of them: walking the whole scene tree costs a few milliseconds.
 const FULL_LIGHT: float = 0.9
 const SHOW_RATE: float = 12.0
 const FADE_RATE: float = 1.6
 const GATHER_SECONDS: float = 1.0
 const PINNED_REVEAL: float = 0.85
 
+static var _lights: Array[OmniLight3D] = []
+static var _gathered_msec: int = -1000000
+static var _gathered_scene: int = 0
+
 var reveal: float = 0.0
 
 var _view: CreatureView
 var _materials: Array[ShaderMaterial] = []
-var _lights: Array[OmniLight3D] = []
-var _gathered: float = 1000.0
 
 
 func setup(view: CreatureView, model: Node3D) -> void:
@@ -40,10 +43,7 @@ static func light_share(distance: float, light_range: float, energy: float) -> f
 
 
 func _process(delta: float) -> void:
-	_gathered += delta
-	if _gathered >= GATHER_SECONDS:
-		_gathered = 0.0
-		_gather()
+	_gather_if_old()
 	var wanted: float = clampf(_light_at(_view.state.core()) / FULL_LIGHT, 0.0, 1.0)
 	if _view.state.is_burning() or _view.dying >= 0.0:
 		wanted = 1.0
@@ -65,11 +65,17 @@ func _light_at(point: Vector3) -> float:
 	return total
 
 
-func _gather() -> void:
-	_lights.clear()
+func _gather_if_old() -> void:
 	var scene: Node = get_tree().current_scene
 	if scene == null:
 		return
+	var now: int = Time.get_ticks_msec()
+	var fresh: bool = now - _gathered_msec < int(GATHER_SECONDS * 1000.0)
+	if fresh and _gathered_scene == scene.get_instance_id():
+		return
+	_gathered_msec = now
+	_gathered_scene = scene.get_instance_id()
+	_lights.clear()
 	for node: Node in scene.find_children("*", "OmniLight3D", true, false):
 		var light: OmniLight3D = node
 		_lights.append(light)

@@ -223,6 +223,18 @@ primitives, memory and VRAM, and writes every frame to `out/bench/<quality>.csv`
 numbers measured on a Steam Deck are recorded in the table below per milestone. In CI the
 bench runs on a software renderer and only shows a trend.
 
+The "all creatures" bench **(exists)**, `tools\creature_bench.cmd [quality] [WxH]
+[kind,kind]`: the same scene and measurement with every creature kind of the game in the
+ring in turn (packs for the pack hunters); the third argument keeps only the named kinds,
+to find which one costs. Both benches also write the process and physics time of each
+frame to the csv. Its first runs found two costs that a level with many of one creature
+would have hit: every walker looked for a way round the level's wards with up to twenty
+path queries at once, all on the same tick (9 ms per vodník, 200 ms frames with 24 of
+them; now only wards a detour could reach are looked at, the points are tried shortest
+first, a look with no way round waits 2 s and creatures spread their looks over the
+ticks), and every mora walked the whole scene tree for lights once a second, all on the
+same frame (70 ms; now one shared list).
+
 | Date | Build | Scene | Device | p95 ms | Worst ms | Draw calls | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-12-22 | milestone 1 | level 1 pasture, 24 creatures | development PC (Ryzen 7 5800X, RTX 3070 Ti), Deck preset, 1280x800 window | 9.12 (avg 6.08, p99 10.60) | 19.57 | 403 | Not a Deck. GPU render 1.76 ms, render CPU 0.82 ms: the rest of the frame is game code and physics, so the Deck's slower CPU is the risk. The device measurement is an owner gate (plan.md). |

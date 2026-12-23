@@ -150,3 +150,27 @@ func test_a_creature_held_on_its_way_round_gives_up_and_walks_straight_on() -> v
 		intent.go(goal, 3.5, &"move")
 		detour.apply(intent, creature, _field.wards, _query, DT)
 	assert_bool(detour.active).is_true()
+
+
+func test_only_wards_a_detour_could_reach_are_looked_at() -> void:
+	var near: Ward = _live(&"sun", Vector3(2.0, 0.0, 0.0))
+	_live(&"sun", Vector3(40.0, 0.0, 0.0))
+	var found: Array[Ward] = WardDetour.near_wards(
+		Vector3(0.0, 0.0, 10.0), Vector3(0.0, 0.0, -10.0), _field.wards, BODY
+	)
+	assert_int(found.size()).is_equal(1)
+	assert_object(found[0]).is_same(near)
+
+
+func test_creatures_spread_their_looks_over_the_ticks() -> void:
+	_live(&"sun", Vector3(0.0, 0.0, 0.0))
+	var creature: CreatureState = CreatureState.new(_bubak_def, 15, Vector3(0.2, 0.0, 10.0))
+	var detour: WardDetour = WardDetour.new(creature.id)
+	var intent: Intent = Intent.new()
+	intent.go(Vector3(0.0, 0.0, -10.0), 3.5, &"move")
+	detour.apply(intent, creature, _field.wards, _query, DT)
+	assert_bool(detour.active).is_false()
+	for index: int in int(WardDetour.RECHECK_SECONDS / DT):
+		intent.go(Vector3(0.0, 0.0, -10.0), 3.5, &"move")
+		detour.apply(intent, creature, _field.wards, _query, DT)
+	assert_bool(detour.active).is_true()

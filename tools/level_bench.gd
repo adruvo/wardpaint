@@ -88,9 +88,27 @@ func _top_up() -> void:
 			CENTER + Vector3(cos(angle), 0.0, sin(angle)) * (12.0 + index % 3 * 4.0)
 		)
 		where.y = _runner.world.terrain.height_at(where.x, where.z) + 0.05
-		var kind: StringName = &"wolf" if index % 2 == 0 else &"bubak"
-		var pack: StringName = StringName("bench_%d" % (index / 12)) if kind == &"wolf" else &""
+		var kind: StringName = _kind_for(index)
+		var pack: StringName = StringName("bench_%d" % (index / 12)) if _packs(kind) else &""
 		_runner.loop.spawn(kind, where, CENTER - where, pack, true)
+
+
+## The creature kind of the index-th spawn: wolves and bubáks in turn.
+func _kind_for(index: int) -> StringName:
+	return &"wolf" if index % 2 == 0 else &"bubak"
+
+
+func _packs(kind: StringName) -> bool:
+	return kind == &"wolf"
+
+
+## The scene name in the report and the csv file name.
+func _scene() -> String:
+	return "level 1 pasture"
+
+
+func _csv_name() -> String:
+	return argument
 
 
 func _process(delta: float) -> void:
@@ -125,12 +143,14 @@ func _sample(frame: float) -> void:
 	_gpu_ms.append(gpu)
 	_rows.append(
 		(
-			"%.3f,%.3f,%.3f,%.3f,%d,%d"
+			"%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d"
 			% [
 				_time - WARMUP_SECONDS,
 				frame,
 				cpu,
 				gpu,
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+				Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
 				_monitor(DRAWS),
 				_runner.loop.bodies().size()
 			]
@@ -145,8 +165,8 @@ func _report() -> void:
 	sorted.sort()
 	print(
 		(
-			"BENCH level 1 pasture, %d creatures, quality %s, %dx%d"
-			% [CREATURES, argument, size.x, size.y]
+			"BENCH %s, %d creatures, quality %s, %dx%d"
+			% [_scene(), CREATURES, argument, size.x, size.y]
 		)
 	)
 	print(
@@ -173,13 +193,13 @@ func _report() -> void:
 			]
 		)
 	)
-	var path: String = ProjectSettings.globalize_path(CSV_PATH % argument)
+	var path: String = ProjectSettings.globalize_path(CSV_PATH % _csv_name())
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		push_error("BENCH: cannot write %s (%s)" % [path, FileAccess.get_open_error()])
 		return
-	file.store_line("seconds,frame_ms,cpu_ms,gpu_ms,draw_calls,creatures")
+	file.store_line("seconds,frame_ms,cpu_ms,gpu_ms,process_ms,physics_ms,draw_calls,creatures")
 	file.store_string("\n".join(_rows) + "\n")
 	print("BENCH csv: %s" % path)
 

@@ -13,7 +13,7 @@ const OVERRIDABLE: Array[StringName] = [
 var creature: CreatureState
 var perception: Perception = Perception.new()
 var intent: Intent = Intent.new()
-var detour: WardDetour = WardDetour.new()
+var detour: WardDetour
 var state_name: StringName = &""
 ## Direction locked at the end of the wind-up, used by the attack.
 var attack_direction: Vector3 = Vector3.FORWARD
@@ -33,6 +33,7 @@ var _calls_heard: int = 0
 
 func _init(subject: CreatureState) -> void:
 	creature = subject
+	detour = WardDetour.new(subject.id)
 	_tick = subject.id % SENSE_EVERY_TICKS
 	_add(&"idle", IdleState.new())
 	_add(&"alert", AlertState.new())
