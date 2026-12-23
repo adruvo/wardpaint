@@ -19,8 +19,12 @@ vec3 ornament_cell(float cell, vec2 uv) {
 }
 
 // Cheap value noise for hand-made wobble and flaking.
+// A hash without sin: sin of large world coordinates loses its precision on the GPU and
+// turned the noise into blocks (dark square holes in the roof snow).
 float orn_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float orn_noise(vec2 p) {

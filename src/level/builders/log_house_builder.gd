@@ -193,7 +193,68 @@ func _roof(width: float, depth: float, height: float, rise: float) -> MeshInstan
 	var roof: MeshInstance3D = MeshInstance3D.new()
 	roof.name = "Roof"
 	roof.mesh = MeshKit.finish(st, material)
+	roof.add_child(_roof_snow(width, depth, height, rise))
 	return roof
+
+
+## The soft edge of the snow on a roof: a rounded cornice that sags over both eaves, a
+## mound along the ridge and a few icicles under the eaves, so the snow has thickness.
+func _roof_snow(width: float, depth: float, height: float, rise: float) -> MeshInstance3D:
+	var snow: SurfaceTool = MeshKit.begin()
+	var ice: SurfaceTool = MeshKit.begin()
+	var angle: float = deg_to_rad(ROOF_PITCH)
+	var reach: float = depth * 0.5 + ROOF_OVERHANG * cos(angle)
+	var eave_y: float = height + 0.2 - ROOF_OVERHANG * sin(angle) + 0.02
+	var half: float = width * 0.5 + ROOF_OVERHANG - 0.08
+	var pieces: int = maxi(3, ceili(half * 2.0 / 1.1))
+	for side: float in [-1.0, 1.0]:
+		for index: int in pieces:
+			var x0: float = -half + half * 2.0 * index / pieces
+			var x1: float = -half + half * 2.0 * (index + 1) / pieces
+			var sag: float = 0.025 * sin(x0 * 2.3 + side + width)
+			var radius: float = 0.085 + 0.025 * sin(x0 * 1.7 + depth + side)
+			MeshKit.log_piece(
+				snow,
+				Vector3(x0 - 0.05, eave_y + sag, side * (reach - 0.02)),
+				Vector3(x1 + 0.05, eave_y - sag, side * (reach - 0.02)),
+				radius,
+				0.0,
+				0.0,
+				0,
+				Vector3.UP
+			)
+		for index: int in int(half * 2.2):
+			var x: float = -half + 0.3 + index * 0.9 + 0.25 * sin(index * 2.7 + side * 1.3)
+			if x > half - 0.2:
+				break
+			var length: float = 0.12 + 0.16 * absf(sin(index * 1.9 + width + side))
+			PropParts.lathe(
+				ice,
+				Vector3(x, eave_y - 0.06, side * (reach - 0.03)),
+				[Vector2(0.0, -length), Vector2(0.025, 0.0)] as Array[Vector2],
+				5
+			)
+	MeshKit.log_piece(
+		snow,
+		Vector3(-half, height + rise + 0.23, 0.0),
+		Vector3(half, height + rise + 0.23, 0.0),
+		0.12,
+		0.0,
+		0.0,
+		0,
+		Vector3.UP
+	)
+	var mantle: MeshInstance3D = MeshInstance3D.new()
+	mantle.name = "RoofSnow"
+	mantle.mesh = MeshKit.finish(snow, Materials.plain(&"fir_snow"))
+	var icicles: ArrayMesh = MeshKit.finish(ice, Materials.plain(&"ice"))
+	if icicles.get_surface_count() > 0:
+		var hanging: MeshInstance3D = MeshInstance3D.new()
+		hanging.name = "Icicles"
+		hanging.mesh = icicles
+		hanging.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mantle.add_child(hanging)
+	return mantle
 
 
 func _body(

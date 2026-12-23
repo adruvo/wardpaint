@@ -2,8 +2,9 @@ class_name VillageProps
 extends RefCounted
 ## Small things of a village, each from a layout entry {kind, at, yaw, y}. The yard kinds
 ## live here (woodpile, stump, well, crossroad cross, beehive, barrel, bench, bridge, shelter
-## (a lean-to with a flat roof), threshold stone); FarmProps builds the farm and field kinds
-## and InteriorProps the things inside houses.
+## (a lean-to with a flat roof), threshold stone); FieldProps builds what stands in the open
+## snow (haystack, logs, branches, signpost), FarmProps the farm kinds and InteriorProps the
+## things inside houses.
 
 var terrain: Terrain
 
@@ -25,6 +26,7 @@ func build(entry: Dictionary) -> Node3D:
 	var parts: PropParts = PropParts.new()
 	var known: bool = (
 		_yard(kind, entry, parts)
+		or FieldProps.add(kind, entry, parts)
 		or FarmProps.add(kind, entry, parts)
 		or InteriorProps.add(kind, entry, parts)
 	)

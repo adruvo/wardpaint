@@ -5,10 +5,14 @@ into a `LevelWorld` at load time: there is no hand-made scene per level. Preview
 without playing it:
 
 ```
-tools\level_preview.cmd res://content/levels/last_lantern.json [quality]
+tools\level_preview.cmd res://content/levels/last_lantern.json [quality] [view,view]
 ```
 
-It writes stills of the layout's `views` to `out/level/<id>/`.
+It writes stills of the layout's `views` (or only the named ones) to `out/level/<id>/`. A map from above (houses,
+fences, paths, lanterns, pickups, zones, spawn markers and the bot route) comes from
+`python tools/level_map.py content/levels/last_lantern.json`. All positions are metres; a point is
+`[x, z]` on the ground (height comes from the terrain) or `[x, y, z]`. Yaw is degrees,
+0 looks to -Z.
 
 **The JSON file is the source of truth and is edited by hand.** No script generates it and
 nothing in the build rewrites it, so a level is reproduced from the repository alone. (The
@@ -24,11 +28,7 @@ would leave two sources that disagree.) Two checks keep hand edits safe:
   (`test/unit/level_parts_test.gd`); `tools\bot.cmd` then plays the level to its end.
 
 A house needs a flat at its `at` with a radius of at least half its longer side plus 1 m; on
-a hill the flat's `height` is the hill's height there. A map from above (houses,
-fences, paths, lanterns, pickups, zones, spawn markers and the bot route) comes from
-`python tools/level_map.py content/levels/last_lantern.json`. All positions are metres; a point is
-`[x, z]` on the ground (height comes from the terrain) or `[x, y, z]`. Yaw is degrees,
-0 looks to -Z.
+a hill the flat's `height` is the hill's height there.
 
 | Field | What it holds |
 |---|---|
@@ -39,9 +39,9 @@ fences, paths, lanterns, pickups, zones, spawn markers and the bot route) comes 
 | `houses` | `id`, `at`, `size` [w, d], `yaw`, `rows` of logs, `seed` and `density` (0 sparse, 1 medium, 2 full) of the ornament layout, `floor`, `lit` windows, `door` {`wall`, `offset`, `width`, optional `leaf` and `key`}, `windows` |
 | `fences` | `id`, `height` (1.0 can be jumped, 1.7 cannot), `points` |
 | `forests` | Fir belts: `from`, `to` (corners of the area), `count`, `seed` |
-| `props` | `id`, `kind`, `at`, `y`, `yaw`, `seed`; yard kinds (VillageProps): woodpile, stump, well, cross, beehive, barrel, bench, bridge (`length`), shelter, threshold; farm kinds (FarmProps): haystack, tree (`height`), sledge, trough, mill_wheel (`radius`, turns), millstone, effigy; interior kinds (InteriorProps): workbench, shelf, table, bed, sack, bucket, crate, stove, tools, ladder (`height`), straw_heap, planks (`size` [w, d], a floor with skirting) |
+| `props` | `id`, `kind`, `at`, `y`, `yaw`, `seed`; yard kinds (VillageProps): woodpile, stump, well, cross (graves and gate posts), beehive, barrel, bench, bridge (`length`), shelter, threshold; open snow kinds (FieldProps): haystack, logs (felled trunks on chocks, `length`), branches (fallen fir boughs, `count`, no collision), chips (round a chopping block, no collision), signpost (crossroads post with a shrine board and arrow boards towards `arrows`, yaws in degrees); farm kinds (FarmProps): tree (`height`), sledge, trough, mill_wheel (`radius`, turns), millstone, effigy; interior kinds (InteriorProps): workbench, shelf, table, bed, sack, bucket, crate, stove, tools, ladder (`height`), straw_heap, planks (`size` [w, d], a floor with skirting) |
 | `lights` | Light pools without a lantern: `id`, `kind` (`glow` omni or `shaft` spot), `at`, `height`, `range`, `energy`, `color`, `fog`; a shaft also `pitch`, `yaw`, `angle` |
-| `trails` | Footprints in the snow: `id`, `kind` (`boots`, `wolf`, `drag` for a bubák), `points`, `seed` |
+| `trails` | Footprints in the snow: `id`, `kind` (`boots`, `wolf`, `drag` for a bubák, `sledge` for the runners of a hauled sledge), `points`, `seed` |
 | `gates` | Plank gates in fence lines, opened with use: `id` (a door id), `at`, `yaw`, `width`, `height`, `key` |
 | `lanterns` | `id`, `at`, `height`, `kind` (post or hang), `energy`, `range`, `swing`, `shadow`, `lit` |
 | `boards` | Boards the axe breaks: `id`, `at`, `yaw`, `size` |
