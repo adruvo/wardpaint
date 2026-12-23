@@ -244,7 +244,7 @@ first play, including deaths.
 
 | # | Name | Space and theme | New | Set piece | Minutes |
 |---|---|---|---|---|---|
-| 1 | The Last Lantern | Lower end of the village: yards, fences, a stream under ice | Axe, shotgun, sun ward; bubák, wolf | The lantern-keeper's sun still burning on a threshold kills the first bubák in front of the player | 16 |
+| 1 | The Last Lantern | Lower end of the village: yards, fences, a stream under ice | Axe, shotgun, sun ward; bubák, wolf | The lantern-keeper's sun still burning on a threshold kills the first bubák in front of the player | 12 |
 | 2 | Painted Houses | Main street, house interiors, lofts | Revolver; bludička | A street of houses whose ornaments light up one by one as the player relights the lanterns | 20 |
 | 3 | The Granary | Vertical granary and barns, ladders, roofs | Knot ward; striga | A striga on the ridge of the granary roof erases the village's own ornaments as she walks | 22 |
 | B1 | The Belfry | Wooden bell tower above the village | Boss: the Old Striga | The bell is the weapon: ringing it (shooting the clapper) stuns her for 4 s | 10 |
@@ -258,7 +258,8 @@ first play, including deaths.
 | 10 | The White Pass | Crags, a rope bridge, the summit path | Everything together | The bonfire of the summit is visible from the whole level and grows nearer | 24 |
 | B3 | Morena | The summit, a bonfire, the sky | Boss: Morena, the winter effigy | Painting suns around the bonfire and luring Morena through them; she burns and the first morning comes | 14 |
 
-Total: about 4 hours 30 minutes on Shepherd for a first play (see "Length").
+Total: about 4 hours of levels on Shepherd for a first play, about 4 hours 45 minutes with
+deaths and retries (see "Length").
 
 ### Level 1, The Last Lantern, as built
 
@@ -287,7 +288,15 @@ Pacing rule: no two fights without a walk of at least 15 s between them, except 
 street, the square and the baker's end, which are the level's crescendo before the last
 breath at the gate. Length is measured by the bot (docs/testing.md): 356 to 479 s of bot time, so 9.5 to 13
 minutes at bot time x 1.6 before a player looks for the three secrets, which the bot never
-does; 16 minutes is the planned first play, to be checked in playtests.
+does. The planned first play is 12 minutes, to be checked in playtests.
+
+Why 12 and not 16 (changed 2026-12-23): the level as built holds ten spaces, three key and
+lock pairs, five checkpoints, three secrets and 159 creatures, and every space has its own
+job. The four missing minutes could only come from more fights in the same spaces or a longer
+walk back, which is padding, not content. The owner prefers polish over length, and level 1
+is also the teaching level and the first half of the demo: a tighter first level gets a new
+player to the revolver and the painted street of level 2 sooner. The minutes go to polish of
+what exists (view models, close-up creatures, set dressing) instead.
 
 Bosses:
 
@@ -462,11 +471,11 @@ the granary and the striga on its roof.
 
 | Part | Minutes (first play, Shepherd) |
 |---|---|
-| Chapter 1: 3 levels + Belfry | 68 |
+| Chapter 1: 3 levels + Belfry | 64 |
 | Chapter 2: 4 levels + Mill Pond | 100 |
 | Chapter 3: 3 levels + Morena | 82 |
-| Deaths, retries, menus (about 15 %) | 38 |
-| **Campaign** | **about 4 h 50 min** |
+| Deaths, retries, menus (about 15 %) | 37 |
+| **Campaign** | **about 4 h 45 min** |
 | Secrets hunting, time trials, higher difficulties | several more hours, optional |
 
 Reference: MULLET MADJACK is "around 3-5 hours" [S7]; HROT 4 to 10 hours (aggregator,

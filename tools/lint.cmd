@@ -6,8 +6,10 @@ setlocal
 cd /d "%~dp0.."
 set PYTHONUTF8=1
 if /i "%~1"=="--fix" gdformat src test tools
+if /i "%~1"=="--fix" for %%L in (content\levels\*.json) do python tools\level_format.py %%L
 gdformat --check src test tools || exit /b 1
 gdlint src test tools || exit /b 1
+for %%L in (content\levels\*.json) do python tools\level_format.py --check %%L || exit /b 1
 call "%~dp0_godot.cmd" || exit /b 1
 "%GODOT_BIN%" --headless --path . --import >nul 2>&1
 rem Compiles every script; untyped and unsafe code are errors (see project.godot).

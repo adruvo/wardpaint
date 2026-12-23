@@ -62,6 +62,27 @@ func test_terrain_is_flat_under_houses_and_low_in_the_stream() -> void:
 	assert_object(mesh.mesh).is_not_null()
 
 
+## The layout is edited by hand (content/levels/README.md): a house moved or added without
+## its flat would stand on a slope with a gap under one wall. Every footprint must be level.
+func test_every_house_stands_on_level_ground() -> void:
+	var data: LevelData = LevelData.load_file(LEVEL)
+	var terrain: Terrain = Terrain.from_layout(data.section("terrain"))
+	for house: Dictionary in data.items("houses"):
+		var at: Vector3 = LevelData.vec3(house, "at")
+		var size: Vector3 = LevelData.vec3(house, "size", Vector3(6.0, 0.0, 5.0))
+		var turn: float = deg_to_rad(LevelData.num(house, "yaw", 0.0))
+		var low: float = INF
+		var high: float = -INF
+		for corner: Vector3 in [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1), Vector3.ZERO]:
+			var spot: Vector3 = at + (corner * size * 0.5).rotated(Vector3.UP, turn)
+			var height: float = terrain.height_at(spot.x, spot.z)
+			low = minf(low, height)
+			high = maxf(high, height)
+		assert_float(high - low).override_failure_message(
+			"house %s stands on a slope of %.2f m" % [house.get("id", "?"), high - low]
+		).is_less(0.12)
+
+
 func test_fences_props_forests_and_pickups_build_with_collision() -> void:
 	var data: LevelData = LevelData.load_file(LEVEL)
 	var terrain: Terrain = Terrain.from_layout(data.section("terrain"))

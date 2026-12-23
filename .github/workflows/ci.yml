@@ -40,6 +40,9 @@ jobs:
       - name: Lint
         run: gdlint src test tools
 
+      - name: Level layouts in their hand-editing format
+        run: python tools/level_format.py --check content/levels/*.json
+
       - name: Setup Godot
         uses: chickensoft-games/setup-godot@v2
         with:

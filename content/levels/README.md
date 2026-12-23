@@ -8,7 +8,23 @@ without playing it:
 tools\level_preview.cmd res://content/levels/last_lantern.json [quality]
 ```
 
-It writes stills of the layout's `views` to `out/level/<id>/`. A map from above (houses,
+It writes stills of the layout's `views` to `out/level/<id>/`.
+
+**The JSON file is the source of truth and is edited by hand.** No script generates it and
+nothing in the build rewrites it, so a level is reproduced from the repository alone. (The
+first full layout of "The Last Lantern" was typed out with the help of a one-off script that
+was thrown away on purpose: the file has been tuned by hand since, and keeping the script
+would leave two sources that disagree.) Two checks keep hand edits safe:
+
+- `python tools/level_format.py content/levels/last_lantern.json` puts the file back in its
+  editing format (one entry per line in every list, terrain and markers one field per line);
+  `tools\lint.cmd` and CI fail when a file is not in that format.
+- The tests load every layout: names that must exist (`test/unit/level_data_test.gd`), every
+  house standing on level ground, so a moved house needs its `flats` entry moved with it
+  (`test/unit/level_parts_test.gd`); `tools\bot.cmd` then plays the level to its end.
+
+A house needs a flat at its `at` with a radius of at least half its longer side plus 1 m; on
+a hill the flat's `height` is the hill's height there. A map from above (houses,
 fences, paths, lanterns, pickups, zones, spawn markers and the bot route) comes from
 `python tools/level_map.py content/levels/last_lantern.json`. All positions are metres; a point is
 `[x, z]` on the ground (height comes from the terrain) or `[x, y, z]`. Yaw is degrees,
