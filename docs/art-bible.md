@@ -127,7 +127,7 @@ that clearly belong to the world.
 | Who | Base shape | Read at 30 m by | Inside the silhouette |
 |---|---|---|---|
 | Player (painter) hands and tools | rounded, practical | | bare weathered hands with cold-reddened knuckles and nails, indigo knitted wool sleeves with a red cross-stitch cuff, lime specks on skin and wool, lime-stained brush, worn wood |
-| Bubák | tall slumped cone, 2.0 m | ragged triangle with dangling strips, swaying | straw bundles, rope, rag face with two dark holes |
+| Bubák | tall slumped cone, 2.0 m | ragged triangle with dangling strips, swaying | straw sheaves tied with rope, a sackcloth rag face (seam up the brow, mouth sewn shut with red thread, a rubbed-off limewash cross, soot round two torn eye holes that open into deep dark sockets with one small glint each: cold, warm in a wind-up) |
 | Wolf | low long wedge, 0.9 m high | horizontal line, two eye points | ruffled winter fur, frost on the back |
 | Alpha wolf | larger wedge, 1.3 m, mane of icicles | spiky crest along the back | white scars, breath fog |
 | Bludička | small sphere, 0.3 m | moving light with ribbon trail | a pale face in the light, almost not there |
@@ -197,7 +197,7 @@ Own, stylised PBR, made by Blender scripts and shaders; no photo textures, no st
 | Limewash | roughness 0.95, slight subsurface of chalky paint, flakes |
 | Snow | white with a blue shade, sparkle glints in the shader that respond to the moon, footprints as decals |
 | Ice | dark blue with depth (refraction cheap), cracks as lines, reflections of lanterns |
-| Straw | anisotropic strands, alpha-tested cards near, solid far |
+| Straw | fine stalks a few millimetres wide that wander down the bundle in pieces with tapered ends (layered stalks, never a woven mat or a regular grid), sparse nodes, a few grey-green and dark stalks, darker valleys between clumps; rope bindings round every sheaf; loose tapered stalks on the silhouette |
 | Wool and cloth | indigo, red and white, woven pattern from a generated texture |
 | Iron and wood of weapons | worn edges, darkened handles, brass on the pepperbox |
 
@@ -208,7 +208,7 @@ Own, stylised PBR, made by Blender scripts and shaders; no photo textures, no st
 | Muzzle flash | star-shaped burst in 2 frames plus an omni light for 2 frames, smoke puff that drifts | never covers the target |
 | Pellet and bullet hits on world | snow puffs, wood splinters, lime chips; decals fade after 30 s | |
 | Hits on creatures | material bursts: straw, fur and frost, light motes, ash, water; on the creature a warm glint round the point that was hit for 0.09 s and a thin rim | no blood, ever; never a white body |
-| Creature deaths | the burst carries the kill within 0.1 s: straw strands (11 to 13 cm, tinted straw gold so they never turn into black shapes against the sky) fly out and fall, turn ember orange and burn out in 0.9 s, with embers and a pale smoke puff; the body is gone 0.1 s after the burst starts | no white silhouette, no body left behind |
+| Creature deaths | the burst carries the kill within 0.1 s: straw strands (11 to 13 cm, tinted straw gold so they never turn into black shapes against the sky) fly out and fall, turn ember orange and burn out in 0.9 s, with embers and a pale smoke puff. The strands start all over the body (a box as tall as the creature) and spray towards the player and a little up, so at point blank they fly round the view instead of out of the frame and at range the burst opens towards the eye; the body collapses into its core from 0.02 s and is gone at 0.1 s | no white silhouette, no body left behind |
 | Ward painting | the brush stroke follows the motif's path over 0.5 s, wet sheen, small drips | the stroke is readable from 10 m |
 | Ward live | a short white glow when it goes live | |
 | Sun burn | white-gold flames running along the motif lines; a burning creature trails fire | |

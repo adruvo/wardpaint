@@ -3,7 +3,8 @@
 Built like a folk straw costume: a cape of straw sheaves over the shoulders, a skirt of
 sheaves tied at the waist with a red sash, long straw arms ending in bundled straw
 fingers, a head bundle under a linen rag with two torn eye holes and the sheaf ends
-sticking up as a crown tuft. Indigo rag strips hang from cape, waist and forearm.
+sticking up as a crown tuft. The face is a sackcloth rag (rag_mask.py) over two deep dark eye
+sockets with a faint glint at the bottom of each. Indigo rag strips hang from cape, waist and forearm.
 Faces +Y, origin on the ground between the feet, metres.
 """
 
@@ -12,6 +13,7 @@ import math
 from mathutils import Vector
 
 from . import geometry as g
+from . import rag_mask
 from . import textures as tex
 from .motion import Chain
 from .skeleton import Skeleton
@@ -19,12 +21,13 @@ from .skeleton import Skeleton
 STRAW = "bubak_straw"
 CLOTH = "bubak_cloth"
 EYES = "bubak_eyes"
+MASK = "bubak_mask"
+SOCKET = "bubak_socket"
 PALE = (0.02, 0.33)
 WEATHERED = (0.40, 0.72)
 ROPE = (0.76, 0.98)
 INDIGO = (0.02, 0.31)
 RED = (0.35, 0.64)
-LINEN = (0.69, 0.98)
 SKIRT = (("a", 45.0), ("b", 84.0), ("c", 122.0), ("d", 160.0))
 CAPE = (0.0, 50.0, -50.0, 100.0, -100.0, 150.0, -150.0)
 WAIST = Vector((0.0, 0.005, 1.03))
@@ -35,6 +38,8 @@ HEAD_FRONT = Vector((0.0, HEAD_UP.z, -HEAD_UP.y))
 HEAD_RINGS = ((-0.14, 0.10), (-0.1, 0.13), (-0.04, 0.155), (0.03, 0.16), (0.08, 0.15),
               (0.12, 0.125), (0.155, 0.085), (0.175, 0.035))
 EYE_HOLES = ((27.0, 0.02), (-27.0, 0.02))
+# Half size of an eye hole on the mask: degrees round the head, metres up the head.
+EYE_SIZE = (17.0, 0.042)
 # name, parent, azimuth, top height, top radius, length, width, cloth
 RAGS = (
     ("rag1", "hips", 55.0, 1.0, 0.3, 0.62, 0.09, RED),
@@ -141,6 +146,10 @@ def materials(scene):
                    roughness=0.82)
     scene.material(CLOTH, scene.image("bubak_cloth", cloth_rgb), scene.image("bubak_cloth_n", cloth_normal, False),
                    roughness=0.95, double_sided=True)
+    mask_rgb, mask_normal = rag_mask.picture(13)
+    scene.material(MASK, scene.image("bubak_mask", mask_rgb), scene.image("bubak_mask_n", mask_normal, False),
+                   roughness=0.97, double_sided=True, alpha_clip=True)
+    scene.material(SOCKET, roughness=1.0, base=(0.004, 0.0035, 0.003), double_sided=True)
     scene.material(EYES, roughness=1.0, base=(0.008, 0.006, 0.005), emission=(0.0, 0.0, 0.0), strength=0.0)
 
 
@@ -169,4 +178,4 @@ class Straw:
             jitter = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-1, 1))) * 0.35
             direction = (down * droop + normal * out + jitter).normalized()
             weights = g.weights_at(point, segments)
-            self.stalk(point - normal * 0.01, direction, rng.uniform(*length), rng.uniform(0.006, 0.012), weights, normal)
+            self.stalk(point - normal * 0.01, direction, rng.uniform(*length), rng.uniform(0.004, 0.009), weights, normal)

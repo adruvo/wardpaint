@@ -40,7 +40,9 @@ def wolf(folder):
 
 
 def report(path, body, skeleton):
-    print(f"BUILT {path}: {scene.triangles(body)} triangles, {len(skeleton.order)} bones")
+    """`body` is the skinned mesh object, or a list of them."""
+    parts = body if isinstance(body, list) else [body]
+    print(f"BUILT {path}: {sum(scene.triangles(part) for part in parts)} triangles, {len(skeleton.order)} bones")
 
 
 def main():

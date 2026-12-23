@@ -41,6 +41,17 @@ func play(kind: ParticleKit.Kind, point: Vector3, normal: Vector3) -> void:
 	particles.restart()
 
 
+## Where a death burst sprays: towards the player and up, so at point blank the straw flies
+## round the view instead of out of the top of the frame, and at range it opens towards the
+## eye instead of edge on.
+static func toward_eye(from: Vector3, eye: Vector3) -> Vector3:
+	var flat: Vector3 = eye - from
+	flat.y = 0.0
+	if flat.length() < 0.01:
+		return Vector3.UP
+	return (flat.normalized() + Vector3.UP * 0.4).normalized()
+
+
 ## The burst that fits a matter (hits on snow, wood, straw, fur).
 static func kind_for(matter: Matter.Kind) -> ParticleKit.Kind:
 	match matter:

@@ -2,10 +2,11 @@ extends SceneTree
 ## Renders a model under the game's night light and saves every animation as a frame
 ## sequence, so a person can judge silhouettes and motion from contact sheets.
 ##
-## Run: tools\model_preview.cmd res://assets/models/creatures/wolf.glb [creature|viewmodel]
+## Run: tools\model_preview.cmd res://assets/models/creatures/wolf.glb [creature|viewmodel|face]
 ## Frames go to out/models/<model>/<clip>/NN.png and a still to out/models/<model>/still.png.
 ## "creature" frames the model from a 3/4 front view at 6 m in moonlight with fog behind;
-## "viewmodel" puts the model at a first person camera (100 degrees horizontal FOV).
+## "viewmodel" puts the model at a first person camera (100 degrees horizontal FOV); "face"
+## looks at the creature's head from 1.4 m, as a player sees it at point blank.
 
 const OUT_ROOT: String = "res://out/models"
 const FRAMES_PER_SECOND: float = 20.0
@@ -73,7 +74,7 @@ func _build_stage() -> void:
 	snow.albedo_color = SNOW.lightened(0.35)
 	snow.roughness = 0.9
 	ground.material_override = snow
-	ground.visible = _mode == "creature"
+	ground.visible = _mode != "viewmodel"
 	world.add_child(ground)
 	var scene: PackedScene = load(_model_path)
 	_instance = scene.instantiate()
@@ -94,6 +95,11 @@ func _place_camera() -> void:
 		_camera.position = Vector3.ZERO
 		return
 	var height: float = _height_of(_instance)
+	if _mode == "face":
+		_camera.position = Vector3(0.25, height * 0.8, -1.4)
+		_camera.look_at(Vector3(0.0, height * 0.78, 0.0))
+		_camera.fov = 70.0
+		return
 	var distance: float = maxf(height * 2.6, 3.2)
 	_camera.position = Vector3(distance * 0.55, height * 0.55, -distance * 0.85)
 	_camera.look_at(Vector3(0.0, height * 0.45, 0.0))

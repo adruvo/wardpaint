@@ -2,6 +2,7 @@
 rem Renders a model and every animation clip to out\models\<name>\ (frame sequences).
 rem   tools\model_preview.cmd res://assets/models/creatures/wolf.glb
 rem   tools\model_preview.cmd res://assets/models/viewmodels/shotgun.glb viewmodel
+rem   tools\model_preview.cmd res://assets/models/creatures/bubak.glb face
 rem Then: python tools\contact_sheet.py out\models\wolf\move
 setlocal
 cd /d "%~dp0.."
