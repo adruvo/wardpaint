@@ -14,3 +14,4 @@ limewash_cost = 1.0
 limewash_floor = true
 aim_assist_floor = 0
 warn_first_play = false
+wheel_slows = true

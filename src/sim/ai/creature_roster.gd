@@ -8,6 +8,8 @@ var tokens: AttackTokens = AttackTokens.new(3)
 var rng: SimRng
 ## Multiplier of the damage the player takes (difficulty); 1 on Shepherd.
 var damage_factor: float = 1.0
+## The level's wards, which walkers path round (Session sets it).
+var ward_field: WardField
 
 var _brains: Dictionary[int, Brain] = {}
 var _packs: Dictionary[StringName, Pack] = {}
@@ -78,6 +80,7 @@ func step(
 	_context.dt = dt
 	_context.player_position = player_position
 	_context.player_alive = alive
+	_context.wards = ward_field.wards if ward_field != null else ([] as Array[Ward])
 	_context.events = []
 	_context.player_damage = 0.0
 	for creature: CreatureState in creatures:

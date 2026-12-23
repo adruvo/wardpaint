@@ -35,6 +35,9 @@ enum SizeClass { LIGHT, MEDIUM, HEAVY, BOSS }
 @export var knockback_scale: float = 1.0
 ## Burn duration multiplier inside a sun ward (the bubák burns twice as long).
 @export var burn_multiplier: float = 1.0
+## Walks round live floor wards when a way round is not much longer (gdd ward rule 4);
+## flyers and climbers, which floor wards do not touch, leave it off.
+@export var fears_wards: bool = true
 ## A burning creature of this kind flees instead of pressing on.
 @export var flees_when_burning: bool = false
 ## Pack hunters: orbit radius and the seconds they circle before asking to lunge.

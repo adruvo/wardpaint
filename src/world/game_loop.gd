@@ -52,7 +52,9 @@ func _physics_process(dt: float) -> void:
 	if not running or session == null:
 		return
 	if query == null:
-		query = GodotWorldQuery.new(player.get_world_3d().direct_space_state)
+		var world: World3D = player.get_world_3d()
+		query = GodotWorldQuery.new(world.direct_space_state, world.navigation_map)
+	sampler.carried = _carried_slots()
 	sampler.take(input)
 	if not session.player.is_alive():
 		input = TickInput.new()
@@ -241,6 +243,14 @@ func _out_of_view(body: CreatureBody) -> bool:
 
 
 ## Aim assist friction for the stick: slower near a creature core in view.
+func _carried_slots() -> Array[int]:
+	var slots: Array[int] = []
+	for weapon: StringName in session.player.weapons:
+		if session.weapons.defs.has(weapon):
+			slots.append(session.weapons.defs[weapon].slot)
+	return slots
+
+
 func _friction() -> float:
 	if not sampler.pad_aiming():
 		return 1.0

@@ -53,7 +53,8 @@ const STRAW_SMOKE_COLOR: Color = Color(0.42, 0.38, 0.33, 0.5)
 const FUR: Color = Color("6e6258")
 const FROST: Color = Color("cfe2ff")
 const WOOD: Color = Color("6b4a32")
-const SMOKE: Color = Color(0.32, 0.33, 0.38, 0.55)
+## Powder smoke is a pale veil, never a dark blob against the snow: unshaded, thin.
+const SMOKE: Color = Color(0.74, 0.76, 0.82, 0.22)
 const FIRE_CORE: Color = Color("ffe08a")
 const EMBER: Color = Color("e2582c")
 const SALT: Color = Color("eeece6")
@@ -92,7 +93,7 @@ static func make(kind: Kind) -> GPUParticles3D:
 		Kind.FUR_DEATH:
 			return _burst(40, 1.6, "smoke.png", Color(0.16, 0.15, 0.17, 0.85), 0.9, 1.6, -0.6, 0.6)
 		Kind.MUZZLE_SMOKE:
-			return _burst(5, 1.3, "smoke.png", SMOKE, 0.35, 0.9, -0.4, 0.9)
+			return _burst(4, 0.9, "smoke.png", SMOKE, 0.16, 0.7, -0.3, 0.8, Look.TINT)
 		Kind.FIRE:
 			return _fire(28, 0.75, 0.55)
 		Kind.FLAME_LICKS:

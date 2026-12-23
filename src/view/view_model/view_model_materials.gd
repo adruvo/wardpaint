@@ -5,6 +5,9 @@ extends RefCounted
 ## light (subsurface warmth and red edges).
 
 const SHADER: Shader = preload("res://assets/shaders/view_model.gdshader")
+## The view model's own vertical field of view, the same for every weapon, whatever FOV
+## the player picks for the world.
+const VERTICAL_FOV: float = 60.0
 
 
 static func apply(root: Node) -> void:
@@ -23,6 +26,7 @@ static func apply(root: Node) -> void:
 static func to_view_model(source: Material) -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = SHADER
+	material.set_shader_parameter(&"vertical_fov", VERTICAL_FOV)
 	if source is BaseMaterial3D:
 		var base: BaseMaterial3D = source
 		material.set_shader_parameter(&"albedo_color", base.albedo_color)

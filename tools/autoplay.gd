@@ -12,8 +12,9 @@ const SAVE_PATH: String = "user://autoplay_save.json"
 const ARENA: String = "res://content/levels/arena.json"
 
 ## Scenario from --autoplay=NAME: "smoke" (menus), "level" (level 1 played by the bot,
-## with frame sequences of shots, kills and wards) or "arena" (the proving yard: every
-## weapon, the three wards and the creatures' counters to them). Run the last two with
+## with frame sequences of shots, kills and wards), "arena" (the proving yard: every
+## weapon, the three wards and the creatures' counters to them) or "viewmodels" (every
+## weapon idle and firing, for the framing sheet). Run all but the first with
 ## --fixed-fps 60.
 var argument: String = "smoke"
 ## Frame bursts left per kind of moment, so the sheets show the first few of each.
@@ -56,6 +57,8 @@ func _ready() -> void:
 		await _level()
 	elif argument == "arena":
 		await _arena()
+	elif argument == "viewmodels":
+		await _viewmodels()
 	else:
 		await _smoke()
 	if _failed:
@@ -187,6 +190,21 @@ func _arena() -> void:
 	await _shot("difficulty_changed")
 	if runner.session.run.lowest_difficulty != DifficultyDef.Level.SHEPHERD:
 		_fail("the run forgot that Shepherd was played")
+	if not _failed:
+		print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
+	get_tree().quit(0 if not _failed else 1)
+
+
+## Every weapon idle and firing at a standing target, for the view model framing sheet.
+func _viewmodels() -> void:
+	LevelLaunch.start(ARENA, LevelLaunch.Mode.NEW)
+	get_tree().change_scene_to_file(LevelLaunch.SCENE)
+	var runner: LevelRunner = await _level_runner()
+	if runner == null:
+		_fail("the arena did not start")
+		return
+	await _wait(0.5)
+	await ViewModelSheet.new().show_all(runner, self)
 	if not _failed:
 		print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
 	get_tree().quit(0 if not _failed else 1)

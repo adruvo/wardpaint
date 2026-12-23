@@ -200,6 +200,12 @@ Rules:
 3. Bosses take the burn and the bind at half strength and are never fully stopped by a star.
 4. Creatures fear wards: walkers path around a live ward if another route exists within 1.5x
    the distance (so a ward in a choke point is a real choice for them and for the player).
+   As built (`WardDetour`): when a walker's navigation path runs over a live floor ward, it
+   tries waypoints on a ring beside the ward and the middles of the open doorways and gates
+   of the level, and takes the shortest one whose way does not touch a ward and is at most
+   1.5 times the way straight over; otherwise it walks through. Lunges and circling are
+   straight moves and ignore it (a sun in the line of a lunge is the counter to a wolf);
+   flyers and climbers (`fears_wards` off) are not touched by floor wards at all.
 5. Counters on the creature side: the striga erases the nearest ward within 10 m over 2 s
    (visible grey wash, interrupted when she is hit); the vodník's water jets wash out floor
    wards they hit; the mora smears wall wards she crawls over (half their duration).
@@ -414,7 +420,11 @@ Pad aiming:
   aiming always available. Flick stick is offered by Steam Input itself for players who want
   it [S18].
 - The weapon wheel slows time to 25 % while open (Pilgrim and Shepherd) or does not
-  (Night Watch, Hollow Night, time trial).
+  (Night Watch, Hollow Night, time trial). As built: Y held for 0.25 s opens it (a shorter
+  press is the ward cycle), six carved boards round the crosshair with slot 1 on top and
+  clockwise, each with the weapon's name and ammunition; the right stick points, a weapon not
+  carried cannot be pointed at, letting go of Y takes the pointed weapon. Pausing or dying
+  closes it and time is always set back (`WeaponWheel`, `WeaponWheelView`).
 
 Steam Deck: every screen works with the Deck's controls and the default configuration, glyphs
 match the device, the smallest text stays at 9 px or more at 1280x800 (the template's

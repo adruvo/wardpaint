@@ -67,6 +67,9 @@ TABLE = {
     "walnut_grip": (lambda: tx.wood(512, 43, "#7A5232", "#3A2412", grip=1.0), (0.1, 0.1), 1.4),
     "walnut_edge": (lambda: tx.plain(tx.hexcolour("#A8774C"), 0.5, size=64, seed=45), (0.1, 0.1), 0.3),
     "blued": (lambda: tx.metal(256, 51, "#3A4660", 0.3, worn=0.12, level=0.7), (0.2, 0.2), 0.4),
+    # The pepperbox's barrels face the eye end on, where blued steel only mirrors the black
+    # sky: a lighter, rougher plum-grey blue keeps their shape in the dark.
+    "pepper_blued": (lambda: tx.metal(256, 57, "#5C6886", 0.42, worn=0.2, level=0.5), (0.2, 0.2), 0.4),
     "case": (lambda: tx.case_hardened(256, 81), (0.12, 0.12), 0.4),
     "iron": (lambda: tx.metal(256, 51, "#30384C", 0.4, worn=0.15), (0.2, 0.2), 0.4),
     "iron_edge": (lambda: tx.metal(256, 52, "#C4C0B6", 0.25), (0.1, 0.1), 0.4),

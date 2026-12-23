@@ -3,10 +3,27 @@ extends WorldQuery
 ## Answers the rules' geometry questions with the physics server of the running level.
 
 var _space: PhysicsDirectSpaceState3D
+var _map: RID
 
 
-func _init(space: PhysicsDirectSpaceState3D) -> void:
+func _init(space: PhysicsDirectSpaceState3D, navigation_map: RID) -> void:
 	_space = space
+	_map = navigation_map
+
+
+func path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(_map, from, to, true)
+
+
+## The doorway and gate links of the navigation map (LevelBuilder) that are enabled.
+func passages() -> PackedVector3Array:
+	var found: PackedVector3Array = PackedVector3Array()
+	for link: RID in NavigationServer3D.map_get_links(_map):
+		if NavigationServer3D.link_get_enabled(link):
+			var start: Vector3 = NavigationServer3D.link_get_start_position(link)
+			var end: Vector3 = NavigationServer3D.link_get_end_position(link)
+			found.append((start + end) * 0.5)
+	return found
 
 
 func line_of_sight(from: Vector3, to: Vector3) -> bool:

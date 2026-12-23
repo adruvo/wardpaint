@@ -84,6 +84,8 @@ func _on_ward(event: WardEvent) -> void:
 		WardEvent.Kind.WASHED:
 			cues.at(&"ward_wash", event.ward.position)
 			_stop_loop(event.ward.id)
+			if event.ward.def.effect == WardDef.Effect.BURN:
+				effects.play(ParticleKit.Kind.SALT_CLOUD, event.ward.position, Vector3.UP)
 		WardEvent.Kind.SMEARED:
 			cues.at(&"ward_smear", event.ward.position)
 		WardEvent.Kind.GONE:

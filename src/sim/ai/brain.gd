@@ -10,6 +10,7 @@ const OVERRIDABLE: Array[StringName] = [&"idle", &"alert", &"approach", &"circle
 var creature: CreatureState
 var perception: Perception = Perception.new()
 var intent: Intent = Intent.new()
+var detour: WardDetour = WardDetour.new()
 var state_name: StringName = &""
 ## Direction locked at the end of the wind-up, used by the attack.
 var attack_direction: Vector3 = Vector3.FORWARD
@@ -51,6 +52,7 @@ func step(context: BrainContext, query: WorldQuery, player_eye: Vector3) -> void
 	var next: StringName = _state.step(context)
 	if next != &"" and next != state_name:
 		_switch(next, context)
+	detour.apply(intent, creature, context.wards, query, context.dt)
 
 
 ## Where to chase: the player while the creature still has a lead, else the last place.

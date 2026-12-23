@@ -158,9 +158,27 @@ View models (the most looked-at objects in the game) follow these rules, built b
   visible hand on it.
 - Sleeves are blueprint-dyed linen (modrotlač: indigo with pale resist-printed rosettes and
   vines), gathered into folds at the wrist, with the red cross-stitch cuff band.
-- Drawn with their own vertical field of view of 50°, so the perspective stays flat and the
-  sleeves do not swell towards the screen edge. Placed to stay readable at 16:9, 16:10 and
-  21:9 and to keep the grip hand left of the right HUD panel. A soft key light that lights
+- Drawn with their own vertical field of view of 60° (`ViewModelMaterials.VERTICAL_FOV`), the
+  same for every weapon and whatever FOV the player picks, so the perspective stays flat and
+  the sleeves do not swell towards the screen edge. (It was 50° until 2026-12-23: at the
+  default 100° FOV that drew every weapon 1.6 times larger than the world camera would, and
+  the director's review found the rifle's sleeve over the crosshair.)
+- Framing rule (director's review of milestone 2a): every weapon sits in the lower right and
+  leaves the centre third of the screen clear when idle, so the crosshair and the target are
+  never covered; a support hand shows only where it holds the gun. Each `WeaponDef` frames
+  its model with `view_turn_degrees` (turned round the eye, which moves it on screen without
+  changing how it looks) and `view_offset`; all share one scale. Screens narrower than 16:9
+  (the Deck's 16:10) turn the hands a little further right (`ViewModelRig.ASPECT_TURN`).
+  Checked on the contact sheet of `tools\autoplay.cmd WxH viewmodels` (every weapon idle and
+  at frames 1, 2, 4, 8 and 16 of firing, at 1920x1080 and 1280x800, the centre third boxed),
+  side by side with DUSK and CULTIC framing: their guns sit low right with the muzzle near the
+  lower right corner of the centre third, which is where ours now sit. Firing may cross the
+  box for a few frames (the kick, the sling's throw, the axe's whip), never at rest.
+- The muzzle flash, its smoke, tracers and projectiles start where the muzzle is drawn
+  (`ViewModelRig.muzzle_position` corrects for the view model's own FOV). The flash lights
+  the yard fully and the hands only with a weak warm touch of their own (`MuzzleFlash`), so
+  skin next to the muzzle never burns out. Powder smoke is a thin pale veil, never a dark
+  blob against the snow. A soft key light that lights
   only the view model layer (`ViewModelLight`) keeps hands and engraving readable in the
   darkest yard; world lights still colour them (moon blue, lantern warm).
 - The double shotgun is the hero: a side-by-side hammer gun drawn a fifth larger than life,

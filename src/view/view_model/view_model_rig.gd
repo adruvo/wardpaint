@@ -11,6 +11,10 @@ const LOOPS: Array[StringName] = [&"idle", &"crank"]
 const SWAY_ANGLE: float = 0.9
 const BOB_SIDE: float = 0.012
 const BOB_UP: float = 0.008
+## Narrower screens than 16:9 (the Deck's 16:10) bring the right edge closer to the middle;
+## the hands turn this many degrees right per unit of aspect below 16:9 to keep the centre
+## third clear. Wider screens keep the 16:9 place.
+const ASPECT_TURN: float = 14.0
 
 var session: Session
 var motor: PlayerMotor
@@ -29,9 +33,9 @@ var _dip: float = 0.0
 
 func _ready() -> void:
 	for def: WeaponDef in ContentLibrary.weapons():
-		_add_model(def.id, def.view_model)
+		_add_model(def.id, def.view_model, def.view_turn_degrees, def.view_offset)
 		_add_muzzle(def)
-	_add_model(BRUSH, BRUSH_MODEL)
+	_add_model(BRUSH, BRUSH_MODEL, Vector3.ZERO, Vector3.ZERO)
 	add_child(ViewModelLight.make())
 
 
@@ -41,12 +45,28 @@ func bind(level_session: Session, player_motor: PlayerMotor, input_sampler: Inpu
 	sampler = input_sampler
 
 
-## Where the shot leaves the weapon in hand (smoke, tracers, projectiles start there).
+## Where the shot leaves the weapon in hand (smoke, tracers, projectiles start there): the
+## world point that the camera sees where the muzzle is drawn. The view model is drawn with
+## its own narrower FOV, which spreads it out from the centre of the screen by `zoom()`; a
+## point at the same depth spread the same way lines up with the drawn muzzle.
 func muzzle_position() -> Vector3:
 	var anchor: Node3D = _muzzles.get(_shown, null)
-	if anchor != null:
-		return anchor.global_position
-	return global_position + global_basis * Vector3(0.12, -0.12, -0.6)
+	var camera: Camera3D = get_parent() as Camera3D
+	if anchor == null or camera == null:
+		return global_position + global_basis * Vector3(0.12, -0.12, -0.6)
+	var local: Vector3 = camera.global_transform.affine_inverse() * anchor.global_position
+	var zoom: float = zoom()
+	return camera.global_transform * Vector3(local.x * zoom, local.y * zoom, local.z)
+
+
+## How much larger the view model is drawn than the world camera would draw it.
+func zoom() -> float:
+	var camera: Camera3D = get_parent() as Camera3D
+	if camera == null:
+		return 1.0
+	return (
+		tan(deg_to_rad(camera.fov) * 0.5) / tan(deg_to_rad(ViewModelMaterials.VERTICAL_FOV) * 0.5)
+	)
 
 
 func on_weapon(event: WeaponEvent) -> void:
@@ -57,6 +77,7 @@ func on_weapon(event: WeaponEvent) -> void:
 				_play(id, &"fire", 0.0)
 			var flash: MuzzleFlash = _flashes.get(id, null)
 			if flash != null:
+				_place_flash(flash)
 				flash.fire()
 		WeaponEvent.Kind.SWING:
 			_play(id, &"swing_b" if event.combo == 1 else &"swing_a", 0.0)
@@ -101,18 +122,27 @@ func _process(delta: float) -> void:
 		_play(_shown, &"lower", -1.0)
 	_idle_when_done()
 	_move(delta)
+	var flash: MuzzleFlash = _flashes.get(_shown, null)
+	if flash != null and flash.burning():
+		_place_flash(flash)
 
 
-func _add_model(id: StringName, path: String) -> void:
+## The model inside a frame that turns it round the eye, then shifted (WeaponDef).
+func _add_model(id: StringName, path: String, turn_degrees: Vector3, offset: Vector3) -> void:
 	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else null
 	if scene == null:
 		push_error("Missing view model %s" % path)
 		return
+	var frame: Node3D = Node3D.new()
+	frame.name = "Frame_%s" % id
+	frame.rotation_degrees = turn_degrees
+	frame.visible = false
+	add_child(frame)
 	var model: Node3D = scene.instantiate()
-	model.visible = false
-	add_child(model)
+	model.position = offset
+	frame.add_child(model)
 	ViewModelMaterials.apply(model)
-	_models[id] = model
+	_models[id] = frame
 	var player: AnimationPlayer = NodeFind.animation_player(model)
 	if player == null:
 		push_error("View model %s has no AnimationPlayer" % path)
@@ -137,8 +167,15 @@ func _add_muzzle(def: WeaponDef) -> void:
 		return
 	var flash: MuzzleFlash = MuzzleFlash.new()
 	flash.size = def.muzzle_flash
-	anchor.add_child(flash)
+	flash.top_level = true
+	add_child(flash)
 	_flashes[def.id] = flash
+
+
+## The flash where the muzzle is drawn, as large as the drawn gun would show it.
+func _place_flash(flash: MuzzleFlash) -> void:
+	flash.global_position = muzzle_position()
+	flash.scale = Vector3.ONE * zoom()
 
 
 func _idle_when_done() -> void:
@@ -159,9 +196,12 @@ func _move(delta: float) -> void:
 	position = Vector3(
 		sin(_bob_phase) * BOB_SIDE * share, -absf(cos(_bob_phase)) * BOB_UP * share - _dip, 0.0
 	)
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = screen.x / maxf(screen.y, 1.0)
+	var narrow: float = minf(aspect - 16.0 / 9.0, 0.0) * deg_to_rad(ASPECT_TURN)
 	rotation = Vector3(
 		clampf(-_sway.y, -1.0, 1.0) * deg_to_rad(SWAY_ANGLE),
-		clampf(-_sway.x, -1.0, 1.0) * deg_to_rad(SWAY_ANGLE),
+		clampf(-_sway.x, -1.0, 1.0) * deg_to_rad(SWAY_ANGLE) + narrow,
 		0.0
 	)
 

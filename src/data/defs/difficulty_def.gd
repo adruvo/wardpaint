@@ -21,5 +21,7 @@ enum Level { PILGRIM, SHEPHERD, NIGHT_WATCH, HOLLOW_NIGHT }
 ## The pad's aim assist is at least this strong here (AimAssist.Strength; Standard is the
 ## full 100 %), unless the player switched it off.
 @export var aim_assist_floor: int = 0
+## Time slows to a quarter while the pad's weapon wheel is open (gdd "Pad aiming").
+@export var wheel_slows: bool = false
 ## The picker warns that this level is not meant for a first play.
 @export var warn_first_play: bool = false

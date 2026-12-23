@@ -1,5 +1,9 @@
 class_name InputSampler
 extends Node
+
+## The pad's weapon wheel opened (Y held) or closed (Y let go, or play stopped).
+signal wheel_opened
+signal wheel_closed
 ## Turns devices into TickInput records. Mouse look turns the camera on every event (no
 ## frame of delay); the stick turns it every rendered frame with the chosen response curve
 ## and aim assist friction. Presses are latched until the next tick reads them, so a press
@@ -40,6 +44,10 @@ var friction: Callable = func() -> float: return 1.0
 var active: bool = true
 ## Last look movement in radians, read by the view model sway.
 var look_delta: Vector2 = Vector2.ZERO
+## Y on the pad: tapped cycles the ward, held opens the weapon wheel.
+var wheel: WeaponWheel = WeaponWheel.new()
+## Kept by the game loop: the slots of the weapons the player carries (for the wheel).
+var carried: Array[int] = []
 
 var _latched: Dictionary[StringName, bool] = {}
 var _crouch_toggled: bool = false
@@ -54,6 +62,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_turn(Settings.data.mouse_radians(motion.screen_relative.x), _mouse_pitch(motion))
 		_pad_aiming = false
 		return
+	if event is InputEventJoypadButton and event.is_action(&"next_ward", true):
+		_wheel_button(event.is_pressed())
+		return
 	for action: StringName in LATCHED:
 		if event.is_action_pressed(action, false, true):
 			_latched[action] = true
@@ -63,10 +74,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if not active:
+		if wheel.is_open:
+			wheel.cancel()
+			wheel_closed.emit()
 		return
 	var stick: Vector2 = Input.get_vector(
 		&"look_left", &"look_right", &"look_up", &"look_down", 0.0
 	)
+	if wheel.step(delta / maxf(Engine.time_scale, 0.01)) == WeaponWheel.Happening.OPENED:
+		wheel_opened.emit()
+	if wheel.is_open:
+		wheel.point(stick, carried)
+		return
 	var shaped: Vector2 = shape_stick(stick, Settings.data.pad_curve)
 	if shaped.length_squared() <= 0.0:
 		return
@@ -117,6 +136,19 @@ func take(input: TickInput) -> void:
 	input.quick_axe_pressed = live and _latched.get(&"quick_axe", false)
 	input.use_pressed = live and _latched.get(&"use", false)
 	_latched.clear()
+
+
+func _wheel_button(pressed: bool) -> void:
+	if pressed:
+		wheel.press()
+		return
+	match wheel.release():
+		WeaponWheel.Happening.TAP:
+			_latched[&"next_ward"] = true
+		WeaponWheel.Happening.CLOSED:
+			if wheel.pointed > 0:
+				_latched[StringName("weapon_%d" % wheel.pointed)] = true
+			wheel_closed.emit()
 
 
 func set_look(new_yaw: float, new_pitch: float) -> void:

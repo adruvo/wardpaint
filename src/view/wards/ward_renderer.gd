@@ -66,8 +66,11 @@ func on_event(event: WardEvent) -> void:
 		WardEvent.Kind.BOUND, WardEvent.Kind.REPELLED:
 			visual.pulse = PULSE_SECONDS
 		WardEvent.Kind.WASHED:
+			# Water puts the fire out at once (a puff of steam, FeedbackHub), so the paint
+			# running off the lines is what the eye sees next, never flames over it.
 			visual.washed_for = 0.0
 			visual.flames.emitting = false
+			visual.flames.visible = false
 		WardEvent.Kind.GONE:
 			visual.gone_for = 0.0
 			visual.flames.emitting = false

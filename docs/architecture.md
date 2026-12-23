@@ -154,8 +154,13 @@ CreatureBody (world)  ->  perception input  ->  Brain (sim)  ->  intent  ->  Cre
   distance and by how long a creature has waited. Fights stay fair without dumb creatures.
 - Decisions run at 20 Hz, staggered across creatures (each creature thinks every third
   tick); movement and animation run every tick.
-- Wards are terrain to the AI: navigation costs rise inside live wards for walkers, so they
-  route around when a cheap route exists, and states react when a creature is inside one.
+- Wards are terrain to the AI: a walker's path that runs over a live floor ward is bent
+  through a waypoint beside it or through another open doorway or gate when that way is at
+  most 1.5 times as long (`WardDetour`, in each `Brain`, using `WorldQuery.path` and
+  `WorldQuery.passages`: the navigation map and its enabled doorway links in the game, a grid
+  search in tests). Rechecked twice a second per creature or when the goal moves. Godot's
+  navigation has no per-area cost that can be laid over the baked mesh at run time, so the
+  cost is decided in the sim instead; states react when a creature is inside a ward.
 - Bosses use the same Brain with phase lists in their data; a phase change is an event the
   view turns into a set piece.
 - `EncounterDirector` (sim) runs the `EncounterDef` of an arena: waves, spawn conditions,
