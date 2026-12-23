@@ -285,9 +285,9 @@ so the last arena looks down on where the night began.
 
 Pacing rule: no two fights without a walk of at least 15 s between them, except the
 street, the square and the baker's end, which are the level's crescendo before the last
-breath at the gate. Length is measured by the bot (docs/testing.md): 408 to 538 s of bot time, so 11 to 14.5
+breath at the gate. Length is measured by the bot (docs/testing.md): 356 to 479 s of bot time, so 9.5 to 13
 minutes at bot time x 1.6 before a player looks for the three secrets, which the bot never
-does; 16 minutes is the planned first play.
+does; 16 minutes is the planned first play, to be checked in playtests.
 
 Bosses:
 

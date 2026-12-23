@@ -1,7 +1,7 @@
 {
 	"id": "last_lantern",
 	"name_key": "LEVEL_LAST_LANTERN",
-	"par_seconds": 450,
+	"par_seconds": 410,
 	"terrain": {
 		"origin": [-60, -178],
 		"size": [170, 253],

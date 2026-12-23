@@ -96,12 +96,15 @@ teleporting):
 - Run per level on every difficulty before a chapter milestone; the length table in gdd.md is
   checked against bot time x 1.6 and against real playtests. Milestone 1 has only Shepherd
   (difficulty selection is milestone 2), so the tool takes no difficulty yet.
-- Milestone 1 result, level 1 on Shepherd: four full runs finished in 407.7, 513.7 and
-  538.4 s (random seeds) and 431.2 s (time trial seed), no deaths, 148 to 150 of 159
-  creatures killed (the rest fled or never left their pack), 6 wards painted, 88 route
-  steps, secrets missed 3 (the route does not look for them). Bot time x 1.6 is 11 to 14.5
-  minutes against the 16 minutes gdd.md plans for level 1. Par is 450 s (the fastest time
-  trial, 421.8 s, plus about 30 s).
+- Milestone 1 result, level 1 on Shepherd, final bot: four full runs finished in 356.2,
+  407.7, 468.8 and 479.4 s (random seeds), no deaths, 146 to 150 of 159 creatures killed
+  (the rest fled or never left their pack), 6 wards painted, 88 route steps, secrets missed
+  3 (the route does not look for them). Time trial runs (fixed seed): 379.3 to 431.2 s, so
+  par is 410 s (fastest plus 30 s). Bot time x 1.6 is 9.5 to 13 minutes against the 16
+  minutes gdd.md plans for level 1: the level is long enough in content, the bot plays it
+  faster than a first-time player; the planned length is still to be checked with people.
+- The end-to-end run passed twice in a row on the final build (one death in the pack fight
+  on purpose, restart at the lodge, then the whole level).
 - When it waits for a fight to end and nothing is in sight, the bot walks to the nearest
   creature still in the fight, as a player would, along the navigation mesh (straight when
   the mesh does not reach); a run that times out names where the bot stands and the
@@ -155,6 +158,7 @@ bench runs on a software renderer and only shows a trend.
 | Date | Build | Scene | Device | p95 ms | Worst ms | Draw calls | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-12-22 | milestone 1 | level 1 pasture, 24 creatures | development PC (Ryzen 7 5800X, RTX 3070 Ti), Deck preset, 1280x800 window | 9.12 (avg 6.08, p99 10.60) | 19.57 | 403 | Not a Deck. GPU render 1.76 ms, render CPU 0.82 ms: the rest of the frame is game code and physics, so the Deck's slower CPU is the risk. The device measurement is an owner gate (plan.md). |
+| 2026-12-22 | milestone 1, full level 1, new ornament, lanterns, view models | level 1 pasture, 24 creatures | same PC and preset | 30.25 (avg 18.65, p99 37.33) | 95.88 | 457 | Not a valid budget reading: about 20 other Godot processes from other work were running. GPU render 2.80 ms (was 1.76), render CPU 3.67 ms, 1.24 M primitives: the full level puts more houses and props in view. Re-run on a quiet machine before judging the budget. |
 | 2026-12-22 | milestone 1 | same | same PC, High preset, 1920x1080 window | 12.56 (avg 8.50, p99 15.68) | 26.08 | 415 | GPU render 5.36 ms |
 
 ## CI

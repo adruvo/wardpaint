@@ -5,6 +5,9 @@ extends RefCounted
 ## boards, trigger zones, spawn points, the night environment. See content/levels/README.md
 ## for the layout fields.
 
+## How far a doorway link reaches out of and into a house from the middle of its doorway.
+const DOORWAY_REACH: float = 1.3
+
 var pickup_defs: Dictionary[StringName, PickupDef] = {}
 
 
@@ -72,14 +75,17 @@ func _door(world: LevelWorld, house: Node3D, entry: Dictionary) -> void:
 	if not entry.has("door"):
 		return
 	var door_entry: Dictionary = LevelData.dict(entry, "door")
-	if not door_entry.has("leaf"):
-		return
 	var size: Vector3 = LevelData.vec3(entry, "size", Vector3(6, 0, 5))
 	var wall: int = int(LevelData.num(door_entry, "wall", 0.0))
 	var frame: Array[Vector3] = LogHouseBuilder.wall_frame(wall, size.x, size.z)
 	var length: float = size.x if wall % 2 == 0 else size.z
 	var width: float = LevelData.num(door_entry, "width", 1.1)
-	var start: float = length * 0.5 + LevelData.num(door_entry, "offset", 0.0) - width * 0.5
+	var middle: float = length * 0.5 + LevelData.num(door_entry, "offset", 0.0)
+	var link: NavigationLink3D = _doorway(frame[0] + frame[1] * middle, frame[2])
+	house.add_child(link)
+	if not door_entry.has("leaf"):
+		return
+	var start: float = middle - width * 0.5
 	var door: DoorNode = DoorNode.new()
 	door.door_id = StringName(LevelData.text(door_entry, "leaf"))
 	door.name = String(door.door_id)
@@ -89,6 +95,25 @@ func _door(world: LevelWorld, house: Node3D, entry: Dictionary) -> void:
 	door.basis = Basis(frame[1], Vector3.UP, frame[2])
 	house.add_child(door)
 	world.doors[door.door_id] = door
+	_link_to(link, door)
+
+
+## A navigation link through a doorway (the baked mesh stops short of the narrow opening),
+## so creatures follow the player in and out of houses and through gates.
+static func _doorway(middle: Vector3, outward: Vector3) -> NavigationLink3D:
+	var link: NavigationLink3D = NavigationLink3D.new()
+	link.name = "Doorway"
+	link.bidirectional = true
+	link.start_position = middle + outward * DOORWAY_REACH + Vector3.UP * 0.1
+	link.end_position = middle - outward * DOORWAY_REACH + Vector3.UP * 0.1
+	return link
+
+
+## A doorway with a door is passable only while the door stands open.
+static func _link_to(link: NavigationLink3D, door: DoorNode) -> void:
+	link.enabled = door.is_open
+	door.opened.connect(func(_door: DoorNode) -> void: link.enabled = true)
+	door.shut.connect(func(_door: DoorNode) -> void: link.enabled = false)
 
 
 ## A plank gate between two posts in a fence line; with a key it is locked.
@@ -105,6 +130,9 @@ func _gate(world: LevelWorld, props: PropBuilder, entry: Dictionary) -> void:
 	door.position = Vector3(-width * 0.5, 0.0, 0.0)
 	gate.add_child(door)
 	world.doors[door.door_id] = door
+	var link: NavigationLink3D = _doorway(Vector3.ZERO, Vector3.BACK)
+	gate.add_child(link)
+	_link_to(link, door)
 
 
 func _board(world: LevelWorld, entry: Dictionary) -> void:

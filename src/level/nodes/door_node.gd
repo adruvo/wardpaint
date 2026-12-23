@@ -4,6 +4,7 @@ extends AnimatableBody3D
 ## needs its key (the run remembers it was opened, for checkpoints).
 
 signal opened(door: DoorNode)
+signal shut(door: DoorNode)
 
 const OPEN_SECONDS: float = 0.6
 
@@ -68,6 +69,7 @@ func close_instant() -> void:
 		return
 	is_open = false
 	rotation.y -= deg_to_rad(100.0)
+	shut.emit(self)
 
 
 func open(instant: bool = false) -> void:

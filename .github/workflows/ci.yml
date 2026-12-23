@@ -23,7 +23,7 @@ jobs:
   check:
     name: Lint, tests, export
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
 

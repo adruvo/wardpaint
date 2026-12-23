@@ -249,3 +249,38 @@ func test_the_hive_nook_is_a_secret_and_the_mill_door_a_checkpoint() -> void:
 	level.session.director.mark_finished(&"lane")
 	await _stand(runner, -8.5, -104.6)
 	assert_str(String(level.session.run.checkpoint)).is_equal("mill")
+
+
+func test_creatures_path_into_the_lodge_only_once_its_door_is_open() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var level: LevelRunner = _level(runner)
+	var map: RID = level.get_world_3d().navigation_map
+	var outside: Vector3 = Vector3(3.0, level.world.terrain.height_at(3.0, 8.0), 8.0)
+	var inside: Vector3 = Vector3(10.0, level.world.terrain.height_at(10.0, 7.0) + 0.1, 7.0)
+	var shut: PackedVector3Array = PackedVector3Array()
+	for frame: int in 120:
+		shut = NavigationServer3D.map_get_path(map, outside, inside, true)
+		if not shut.is_empty():
+			break
+		await runner.simulate_frames(1)
+	assert_bool(shut.is_empty()).is_false()
+	assert_float(shut[shut.size() - 1].distance_to(inside)).is_greater(1.5)
+	level.world.doors[&"lodge_door"].open(true)
+	var open: PackedVector3Array = await _path_settled(runner, map, outside, inside, false)
+	assert_float(open[open.size() - 1].distance_to(inside)).is_less(1.0)
+	level.world.doors[&"lodge_door"].close_instant()
+	var again: PackedVector3Array = await _path_settled(runner, map, outside, inside, true)
+	assert_float(again[again.size() - 1].distance_to(inside)).is_greater(1.5)
+
+
+## The path once the map has taken in a change (links sync on a later physics frame).
+func _path_settled(
+	runner: GdUnitSceneRunner, map: RID, from: Vector3, to: Vector3, blocked: bool
+) -> PackedVector3Array:
+	var path: PackedVector3Array = PackedVector3Array()
+	for frame: int in 60:
+		await runner.simulate_frames(1)
+		path = NavigationServer3D.map_get_path(map, from, to, true)
+		if not path.is_empty() and (path[path.size() - 1].distance_to(to) > 1.5) == blocked:
+			break
+	return path

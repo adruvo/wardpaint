@@ -10,6 +10,8 @@ extends RefCounted
 ## Builds the kind into the parts; false when the kind is not one of these.
 static func add(kind: String, entry: Dictionary, parts: PropParts) -> bool:
 	var seed_value: int = int(LevelData.num(entry, "seed", 1.0))
+	# Seen only through doors and windows, from a few houses away at most.
+	parts.reach = 35.0
 	match kind:
 		"workbench":
 			_workbench(parts)

@@ -16,6 +16,8 @@ const GIVE_UP_SECONDS: float = 1200.0
 ## After this long at a wait (or at the end of the route) with nothing in sight, the bot
 ## goes looking for the creatures still in the fight, as a player would.
 const HUNT_AFTER: float = 6.0
+## After this long fighting from range the bot walks in, as a player does with a circling pack.
+const CLOSE_IN_AFTER: float = 6.0
 const MOVES: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 const STICK_ACTIONS: Array[StringName] = [
 	&"move_up",
@@ -41,6 +43,8 @@ var _path_index: int = 0
 var _seen: float = 0.0
 var _target: CreatureState
 var _stuck: float = 0.0
+## Times the bot got stuck since the current route step began.
+var _stuck_times: int = 0
 var _waited: float = 0.0
 var _last_health: float = 0.0
 var _done: bool = false
@@ -147,7 +151,10 @@ func _follow(dt: float, step: Dictionary) -> void:
 	if step.has("jump_at") and _flat(LevelData.vec3(step, "jump_at") - me).length() < 1.3:
 		_tap(&"jump")
 	if _path.is_empty():
-		_plan(goal, LevelData.flag(step, "straight", false))
+		# A straight step that keeps sticking (a fight pushed the bot off its line) is walked
+		# along the navigation mesh instead.
+		var straight: bool = LevelData.flag(step, "straight", false) and _stuck_times < 3
+		_plan(goal, straight)
 	var point: Vector3 = _path[mini(_path_index, _path.size() - 1)]
 	if _flat(point - me).length() < 0.45 and _path_index < _path.size() - 1:
 		_path_index += 1
@@ -174,6 +181,7 @@ func _arrive(step: Dictionary, dt: float) -> void:
 func _next() -> void:
 	_step += 1
 	_waited = 0.0
+	_stuck_times = 0
 	_path = PackedVector3Array()
 	_path_index = 0
 	report.steps = _step
@@ -199,6 +207,7 @@ func _unstick(dt: float) -> void:
 	if _stuck > STUCK_SECONDS:
 		_tap(&"jump")
 		_stuck = 0.0
+		_stuck_times += 1
 		_path = PackedVector3Array()
 
 
@@ -216,8 +225,14 @@ func _fight(dt: float) -> void:
 	if weapon == &"axe":
 		_drive(_toward(core) if distance > 1.6 else side)
 	elif distance < 5.0:
-		_drive((away + side * 0.4).normalized())
-	elif distance > 12.0:
+		# Back off, unless a wall or a doorway is right behind (it would back into a house).
+		var waist: Vector3 = me + Vector3.UP
+		var behind: HitInfo = runner.loop.query.ray(
+			waist, waist + away * 2.5, GodotWorldQuery.WORLD_MASK
+		)
+		_drive((away + side * 0.4).normalized() if behind == null else side)
+	elif distance > 12.0 or _seen > CLOSE_IN_AFTER:
+		# Far off, or a long fight at range (wolves circle out of reach): close in.
 		_drive(_toward(core))
 	else:
 		_drive(side)
@@ -355,14 +370,15 @@ func _hunt(dt: float) -> bool:
 
 
 ## The flat direction of the first corner of the navigation path to a point, so the bot
-## walks around fences and houses instead of into them. A path that ends short of the point
-## (it stands where the mesh does not reach) is no help: then it heads straight there.
+## walks around fences and houses instead of into them (to the nearest reachable place when
+## the point is off the mesh). A path that starts away from the bot (it stands off the mesh,
+## the nearest mesh is behind a wall) is no help: then it heads straight there.
 func _toward(point: Vector3) -> Vector3:
 	var me: Vector3 = runner.player.global_position
 	var map: RID = runner.get_world_3d().navigation_map
 	var path: PackedVector3Array = NavigationServer3D.map_get_path(map, me, point, true)
 	var corner: Vector3 = point
-	if not path.is_empty() and _flat(path[path.size() - 1] - point).length() < 3.0:
+	if not path.is_empty() and _flat(path[0] - me).length() < 1.0:
 		for step: Vector3 in path:
 			if _flat(step - me).length() > 0.6:
 				corner = step

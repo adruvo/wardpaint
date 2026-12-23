@@ -11,6 +11,8 @@ const STRAW_SHADER: Shader = preload("res://assets/shaders/straw.gdshader")
 static var _straw: ShaderMaterial
 
 var size: Vector3 = Vector3.ONE
+## Beyond this distance the prop is not drawn (fog has swallowed it); interiors set less.
+var reach: float = 90.0
 var matter: Matter.Kind = Matter.Kind.WOOD
 var bodies: Array[StaticBody3D] = []
 var nodes: Array[Node3D] = []
@@ -47,6 +49,8 @@ func meshes() -> Array[MeshInstance3D]:
 		var instance: MeshInstance3D = MeshInstance3D.new()
 		instance.name = String(key)
 		instance.mesh = mesh
+		instance.visibility_range_end = reach
+		instance.visibility_range_end_margin = 4.0
 		result.append(instance)
 	return result
 

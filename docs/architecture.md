@@ -132,6 +132,10 @@ CreatureBody (world)  ->  perception input  ->  Brain (sim)  ->  intent  ->  Cre
   `Burning`, `Bound`, `Repelled`, `Flee`, plus a few creature specials (`EraseWard`,
   `PinPlayer`, `WashWard`, `HookPull`). Each state is a class of about 50 to 120 lines; the
   creature's data lists which states it uses and their parameters.
+- The navigation mesh is baked at load from the static colliders (`LevelWorld`). Doorways
+  are narrower than the mesh keeps open, so every house doorway and fence gate carries a
+  `NavigationLink3D` (`LevelBuilder`); a doorway with a door is enabled only while its door
+  stands open, so creatures follow the player into a house exactly when they could walk in.
 - `Perception` keeps a memory of the last seen and heard player position with decay. Sight
   needs a view cone and a ray; rays are budgeted (at most 24 line-of-sight rays per tick for
   all creatures together, round robin).
