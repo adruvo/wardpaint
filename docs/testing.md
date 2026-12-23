@@ -162,7 +162,10 @@ teleporting):
   the fight with its state, whether the bot could see it, where it was going and whether
   it was going round a ward. A later CI end-to-end run timed out on a fourth stall: a wolf of a
   broken pack held against a fence ran on the spot for good; a broken pack's wolf that
-  gains less than 1 m in 3 s is now cornered and fights to the end (`FleeState`).
+  gains less than 1 m in 3 s is now cornered and fights to the end (`FleeState`). Another CI run left the bot fighting
+  bubáks it could see but not hurt (on the far side of the locked upper gate) until the
+  time out; a target that loses no health in 10 s of fighting is now left alone for 20 s
+  (`BotHarmWatch`). Three end-to-end runs in a row passed after it.
 - The end-to-end run passed twice in a row on the final build (one death in the pack fight
   on purpose, restart at the lodge, then the whole level).
 - When it waits for a fight to end and nothing is in sight, the bot walks to the nearest

@@ -113,13 +113,16 @@ static func toward(runner: LevelRunner, point: Vector3) -> Vector3:
 	return _flat(corner - me).normalized()
 
 
-## The nearest creature the bot can see within sight, or null.
-static func pick_target(runner: LevelRunner, sight: float) -> CreatureState:
+## The nearest creature the bot can see within sight and is not leaving alone (ignored:
+## creature id to the time until which it is left alone), or null.
+static func pick_target(
+	runner: LevelRunner, sight: float, ignored: Dictionary[int, float], now: float
+) -> CreatureState:
 	var best: CreatureState = null
 	var best_distance: float = sight
 	var eye: Vector3 = runner.player.eye()
 	for creature: CreatureState in runner.session.roster.creatures:
-		if not creature.targetable():
+		if not creature.targetable() or ignored.get(creature.id, -1.0) > now:
 			continue
 		var distance: float = eye.distance_to(creature.core())
 		if distance < best_distance and runner.loop.query.line_of_sight(eye, creature.core()):

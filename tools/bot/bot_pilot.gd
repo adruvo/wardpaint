@@ -45,6 +45,7 @@ var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _seen: float = 0.0
 var _target: CreatureState
+var _harm: BotHarmWatch = BotHarmWatch.new()
 var _stuck: float = 0.0
 ## Times the bot got stuck since the current route step began.
 var _stuck_times: int = 0
@@ -119,8 +120,9 @@ func _physics_process(dt: float) -> void:
 	if _is_passive():
 		BotKeys.release_all()
 		return
-	_target = BotArms.pick_target(runner, SIGHT)
+	_target = BotArms.pick_target(runner, SIGHT, _harm.ignored, report.seconds)
 	if _target != null:
+		_harm.watch(_target, dt, report.seconds)
 		_seen += dt
 		_fight(dt)
 		# The fight moves the bot: the way to the route step is planned again afterwards.
