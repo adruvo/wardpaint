@@ -13,6 +13,8 @@ var weak_point: bool = false
 var direction: Vector3 = Vector3.FORWARD
 ## Scene path of what was hit in the world (doors, breakable walls), empty for none.
 var collider_path: NodePath = NodePath()
+## The world layer's handle of what was hit, so a piercing round can pass it next time.
+var rid: RID = RID()
 
 
 func hits_creature() -> bool:

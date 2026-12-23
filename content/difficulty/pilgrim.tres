@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DifficultyDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/difficulty_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pilgrim"
+level = 0
+name_key = "DIFFICULTY_PILGRIM"
+description_key = "DIFFICULTY_PILGRIM_TEXT"
+damage_taken = 0.5
+projectile_speed = 0.85
+limewash_cost = 0.75
+limewash_floor = true
+aim_assist_floor = 2
+warn_first_play = false

@@ -15,6 +15,8 @@ var fire_held: bool = false
 var fire_pressed: bool = false
 var ward_pressed: bool = false
 var next_ward_pressed: bool = false
+## Ward shape asked for directly this tick (Shift+1 to 3), 0 for none.
+var ward_slot: int = 0
 ## Weapon slot asked for this tick (1 to 6), 0 for none.
 var weapon_slot: int = 0
 ## -1 previous weapon, +1 next weapon, 0 none.

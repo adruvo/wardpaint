@@ -17,6 +17,10 @@ enum Kind {
 	FLAME_LICKS,
 	SNOW_FALL,
 	STRAW_SMOKE,
+	SALT_BURST,
+	SALT_CLOUD,
+	BIND_WISPS,
+	STAR_PUSH,
 }
 
 ## How a burst is shaded: lit by the scene, tinted (unshaded, so backlit straw stays
@@ -34,6 +38,10 @@ const BURSTS: Array[Kind] = [
 	Kind.FUR_DEATH,
 	Kind.MUZZLE_SMOKE,
 	Kind.STRAW_SMOKE,
+	Kind.SALT_BURST,
+	Kind.SALT_CLOUD,
+	Kind.BIND_WISPS,
+	Kind.STAR_PUSH,
 ]
 
 const FX: String = "res://assets/textures/fx/"
@@ -48,6 +56,10 @@ const WOOD: Color = Color("6b4a32")
 const SMOKE: Color = Color(0.32, 0.33, 0.38, 0.55)
 const FIRE_CORE: Color = Color("ffe08a")
 const EMBER: Color = Color("e2582c")
+const SALT: Color = Color("eeece6")
+## Ward glows (content/wards): the knot's cold blue, the star's white.
+const KNOT_GLOW: Color = Color(0.56, 0.78, 1.0)
+const STAR_GLOW: Color = Color(1.0, 0.95, 0.84)
 
 
 static func make(kind: Kind) -> GPUParticles3D:
@@ -87,6 +99,29 @@ static func make(kind: Kind) -> GPUParticles3D:
 			return _fire(70, 0.6, 0.32)
 		Kind.SNOW_FALL:
 			return _snowfall(900, 30.0)
+		Kind.SALT_BURST:
+			# Coarse salt and pot shards thrown wide; the pot bursts, it does not explode.
+			var salt: GPUParticles3D = _burst(70, 0.8, "soft_dot.png", SALT, 0.05, 7.5, 9.0, 0.0)
+			var grains: ParticleProcessMaterial = salt.process_material
+			grains.spread = 95.0
+			grains.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+			grains.emission_sphere_radius = 0.15
+			return salt
+		Kind.SALT_CLOUD:
+			return _burst(10, 1.5, "smoke.png", Color(0.86, 0.87, 0.9, 0.45), 1.2, 2.2, -0.2, 1.3)
+		Kind.BIND_WISPS:
+			return _glow_burst(16, 1.1, KNOT_GLOW, 0.06, 1.4, -1.2, 0.0)
+		Kind.STAR_PUSH:
+			var ring: GPUParticles3D = _glow_burst(36, 0.45, STAR_GLOW, 0.07, 0.0, 0.0, 0.0)
+			var push: ParticleProcessMaterial = ring.process_material
+			push.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+			push.emission_ring_axis = Vector3(0.0, 0.0, 1.0)
+			push.emission_ring_radius = 0.25
+			push.emission_ring_inner_radius = 0.2
+			push.emission_ring_height = 0.0
+			push.radial_velocity_min = 5.0
+			push.radial_velocity_max = 6.5
+			return ring
 	return _burst(1, 0.1, "soft_dot.png", Color.WHITE, 0.1, 0.0, 0.0, 0.0)
 
 
@@ -129,6 +164,25 @@ static func _burst(
 	process.color_ramp = _fade_ramp(color)
 	particles.process_material = process
 	particles.draw_pass_1 = _quad(size, texture, look)
+	return particles
+
+
+## A glowing burst in a colour of its own (the ward effects), not the warm default.
+static func _glow_burst(
+	count: int,
+	lifetime: float,
+	color: Color,
+	size: float,
+	speed: float,
+	gravity: float,
+	growth: float
+) -> GPUParticles3D:
+	var particles: GPUParticles3D = _burst(
+		count, lifetime, "soft_dot.png", Color.WHITE, size, speed, gravity, growth, Look.GLOW
+	)
+	var quad: QuadMesh = particles.draw_pass_1
+	var material: StandardMaterial3D = quad.material
+	material.albedo_color = Color(color.r * 3.0, color.g * 3.0, color.b * 3.0)
 	return particles
 
 

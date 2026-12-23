@@ -192,6 +192,39 @@ func test_a_shotgun_blast_through_the_real_physics_hurts_a_creature() -> void:
 	assert_float(creature.health).is_less(creature.def.health)
 
 
+## The nail crank's nails fly as sim projectiles against the real colliders, through the
+## view's muzzle and the combat feedback, and hurt the first creature on their path.
+func test_nails_from_the_crank_through_the_real_physics_hurt_a_creature() -> void:
+	var runner: GdUnitSceneRunner = await _start()
+	var level: LevelRunner = _level(runner)
+	assert_int(level.find_children("*", "CombatFeedback", true, false).size()).is_equal(1)
+	assert_bool(level.session.take_pickup(&"nail_crank")).is_true()
+	await _stand(runner, 0.0, 40.5)
+	var shots: Array[ProjectileEvent] = []
+	level.loop.projectile_happened.connect(
+		func(event: ProjectileEvent) -> void: shots.append(event)
+	)
+	for frame: int in 120:
+		await runner.simulate_frames(1)
+		if not level.session.roster.creatures.is_empty():
+			break
+	var creature: CreatureState = level.session.roster.creatures[0]
+	await runner.simulate_frames(40)
+	assert_str(String(level.session.weapons.current)).is_equal("nail_crank")
+	var direction: Vector3 = (creature.core() - level.player.eye()).normalized()
+	level.sampler.set_look(atan2(-direction.x, -direction.z), asin(direction.y))
+	runner.simulate_action_press(&"fire")
+	await runner.simulate_frames(24)
+	runner.simulate_action_release(&"fire")
+	await runner.simulate_frames(3)
+	assert_float(creature.health).is_less(creature.def.health)
+	var hits: Array[ProjectileEvent] = shots.filter(
+		func(event: ProjectileEvent) -> bool: return event.kind == ProjectileEvent.Kind.HIT_CREATURE
+	)
+	assert_bool(hits.is_empty()).is_false()
+	assert_int(level.session.player.ammo_of(&"nails")).is_less(60)
+
+
 func test_an_axe_swing_breaks_the_pen_boards() -> void:
 	var runner: GdUnitSceneRunner = await _start()
 	var level: LevelRunner = _level(runner)

@@ -80,6 +80,18 @@ static func plain(kind: StringName) -> Material:
 			material.albedo_color = Color("b08a3e")
 			material.metallic = 0.85
 			material.roughness = 0.35
+		&"clay":
+			material.albedo_color = Color("9a5a34")
+			material.roughness = 0.8
+		&"glow_knot", &"glow_star":
+			var glow: Color = (
+				Color(0.56, 0.78, 1.0) if kind == &"glow_knot" else Color(1.0, 0.95, 0.84)
+			)
+			material.albedo_color = glow
+			material.emission_enabled = true
+			material.emission = glow
+			material.emission_energy_multiplier = 1.4
+			material.roughness = 0.9
 		_:
 			push_error("Unknown material %s" % kind)
 	_cache[kind] = material

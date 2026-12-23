@@ -1,7 +1,7 @@
 class_name HudDraw
 extends RefCounted
 ## Shapes the HUD draws itself: the carved wooden tally frame with its painted teeth, the
-## limewash bucket, a sheepskin, a key, the shell.
+## limewash bucket, a sheepskin, a key, and a mark for each kind of ammunition.
 
 const TIMBER: Color = Color("2a1d15")
 const TIMBER_EDGE: Color = Color("6b4a32")
@@ -99,3 +99,72 @@ static func shell(canvas: CanvasItem, origin: Vector2, size: float) -> void:
 	canvas.draw_rect(
 		Rect2(origin + Vector2(0, size * 0.75), Vector2(size * 0.4, size * 0.25)), Color("b08a3e")
 	)
+
+
+## The mark of an ammunition kind (AmmoDef.Icon) in a box of the given height.
+static func ammo(canvas: CanvasItem, icon: AmmoDef.Icon, origin: Vector2, size: float) -> void:
+	match icon:
+		AmmoDef.Icon.SHELL:
+			shell(canvas, origin, size)
+		AmmoDef.Icon.BULLET:
+			bullet(canvas, origin, size)
+		AmmoDef.Icon.NAIL:
+			nail(canvas, origin, size)
+		AmmoDef.Icon.POT:
+			pot(canvas, origin, size)
+
+
+## Two brass cartridges with lead noses.
+static func bullet(canvas: CanvasItem, origin: Vector2, size: float) -> void:
+	for index: int in 2:
+		var x: float = origin.x + index * size * 0.24
+		var case_top: float = origin.y + size * 0.32
+		canvas.draw_rect(
+			Rect2(Vector2(x, case_top), Vector2(size * 0.17, size * 0.68)), Color("b08a3e")
+		)
+		canvas.draw_rect(
+			Rect2(
+				Vector2(x - size * 0.02, origin.y + size * 0.92), Vector2(size * 0.21, size * 0.08)
+			),
+			Color("8a6a2c")
+		)
+		var nose: PackedVector2Array = [
+			Vector2(x, case_top),
+			Vector2(x + size * 0.17, case_top),
+			Vector2(x + size * 0.13, origin.y + size * 0.12),
+			Vector2(x + size * 0.085, origin.y + size * 0.04),
+			Vector2(x + size * 0.04, origin.y + size * 0.12),
+		]
+		canvas.draw_colored_polygon(nose, Color("7d7a78"))
+
+
+## A forged nail, head up, point down.
+static func nail(canvas: CanvasItem, origin: Vector2, size: float) -> void:
+	var iron: Color = Color("8f8a86")
+	canvas.draw_rect(Rect2(origin, Vector2(size * 0.42, size * 0.1)), iron)
+	var shank: PackedVector2Array = [
+		Vector2(origin.x + size * 0.15, origin.y + size * 0.1),
+		Vector2(origin.x + size * 0.27, origin.y + size * 0.1),
+		Vector2(origin.x + size * 0.23, origin.y + size * 0.82),
+		Vector2(origin.x + size * 0.21, origin.y + size),
+		Vector2(origin.x + size * 0.19, origin.y + size * 0.82),
+	]
+	canvas.draw_colored_polygon(shank, iron)
+	canvas.draw_line(
+		origin + Vector2(size * 0.17, size * 0.14),
+		origin + Vector2(size * 0.2, size * 0.8),
+		Color("c8c2bb"),
+		1.5
+	)
+
+
+## A round clay pot with salt heaped white in its mouth.
+static func pot(canvas: CanvasItem, origin: Vector2, size: float) -> void:
+	var middle: Vector2 = origin + Vector2(size * 0.24, size * 0.62)
+	canvas.draw_circle(middle, size * 0.3, Color("9a5a34"))
+	canvas.draw_circle(middle + Vector2(-size * 0.08, -size * 0.08), size * 0.1, Color("b8784c"))
+	canvas.draw_rect(
+		Rect2(origin + Vector2(size * 0.1, size * 0.2), Vector2(size * 0.28, size * 0.14)),
+		Color("7a4426")
+	)
+	canvas.draw_circle(origin + Vector2(size * 0.24, size * 0.2), size * 0.12, LIMEWASH)

@@ -1,15 +1,13 @@
 class_name ViewModelRig
 extends Node3D
-## The hands on screen: one model per weapon and the brush, each with its clips. Follows
-## the weapon state (lower, raise, ready), plays fire and swing clips on events, the paint
-## clip while a ward is painted, and adds sway, bob and a landing dip by the settings.
+## The hands on screen: one model per weapon (its WeaponDef names the file) and the brush,
+## each with its clips. Follows the weapon state (lower, raise, ready), plays fire and swing
+## clips on events, the nail crank's spin up, crank loop and run down, the paint clip while
+## a ward is painted, and adds sway, bob and a landing dip by the settings.
 
-const MODELS: Dictionary[StringName, String] = {
-	&"axe": "res://assets/models/viewmodels/axe.glb",
-	&"shotgun": "res://assets/models/viewmodels/shotgun.glb",
-	&"brush": "res://assets/models/viewmodels/brush.glb",
-}
-const LOOPS: Array[StringName] = [&"idle"]
+const BRUSH: StringName = &"brush"
+const BRUSH_MODEL: String = "res://assets/models/viewmodels/brush.glb"
+const LOOPS: Array[StringName] = [&"idle", &"crank"]
 const SWAY_ANGLE: float = 0.9
 const BOB_SIDE: float = 0.012
 const BOB_UP: float = 0.008
@@ -17,10 +15,11 @@ const BOB_UP: float = 0.008
 var session: Session
 var motor: PlayerMotor
 var sampler: InputSampler
-var muzzle: MuzzleFlash
 
 var _models: Dictionary[StringName, Node3D] = {}
 var _players: Dictionary[StringName, AnimationPlayer] = {}
+var _muzzles: Dictionary[StringName, Node3D] = {}
+var _flashes: Dictionary[StringName, MuzzleFlash] = {}
 var _shown: StringName = &""
 var _painting: float = 0.0
 var _sway: Vector2 = Vector2.ZERO
@@ -29,31 +28,11 @@ var _dip: float = 0.0
 
 
 func _ready() -> void:
-	for id: StringName in MODELS:
-		var scene: PackedScene = load(MODELS[id])
-		if scene == null:
-			push_error("Missing view model %s" % MODELS[id])
-			continue
-		var model: Node3D = scene.instantiate()
-		model.visible = false
-		add_child(model)
-		ViewModelMaterials.apply(model)
-		_models[id] = model
-		var player: AnimationPlayer = NodeFind.animation_player(model)
-		if player != null:
-			_players[id] = player
-			for clip: StringName in LOOPS:
-				if player.has_animation(clip):
-					player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	for def: WeaponDef in ContentLibrary.weapons():
+		_add_model(def.id, def.view_model)
+		_add_muzzle(def)
+	_add_model(BRUSH, BRUSH_MODEL)
 	add_child(ViewModelLight.make())
-	muzzle = MuzzleFlash.new()
-	var shotgun: Node3D = _models.get(&"shotgun", null)
-	var anchor: Node = shotgun.find_child("muzzle", true, false) if shotgun != null else null
-	if anchor == null:
-		push_error("Shotgun view model has no muzzle node")
-		add_child(muzzle)
-	else:
-		anchor.add_child(muzzle)
 
 
 func bind(level_session: Session, player_motor: PlayerMotor, input_sampler: InputSampler) -> void:
@@ -62,13 +41,33 @@ func bind(level_session: Session, player_motor: PlayerMotor, input_sampler: Inpu
 	sampler = input_sampler
 
 
+## Where the shot leaves the weapon in hand (smoke, tracers, projectiles start there).
+func muzzle_position() -> Vector3:
+	var anchor: Node3D = _muzzles.get(_shown, null)
+	if anchor != null:
+		return anchor.global_position
+	return global_position + global_basis * Vector3(0.12, -0.12, -0.6)
+
+
 func on_weapon(event: WeaponEvent) -> void:
+	var id: StringName = event.weapon.id if event.weapon != null else &""
 	match event.kind:
 		WeaponEvent.Kind.SHOT:
-			_play(event.weapon.id, &"fire", 0.0)
-			muzzle.fire()
+			if event.weapon.spin_up_seconds <= 0.0:
+				_play(id, &"fire", 0.0)
+			var flash: MuzzleFlash = _flashes.get(id, null)
+			if flash != null:
+				flash.fire()
 		WeaponEvent.Kind.SWING:
-			_play(event.weapon.id, &"swing_b" if event.combo == 1 else &"swing_a", 0.0)
+			_play(id, &"swing_b" if event.combo == 1 else &"swing_a", 0.0)
+		WeaponEvent.Kind.SPIN_START:
+			_play(id, &"spin_up", 0.0)
+			_queue(id, &"crank")
+		WeaponEvent.Kind.SPIN_STOP:
+			var player: AnimationPlayer = _players.get(id, null)
+			if player != null:
+				player.clear_queue()
+			_play(id, &"spin_down", 0.08)
 		WeaponEvent.Kind.LOWERED:
 			_show(session.weapons.current)
 			_play(session.weapons.current, &"raise", 0.0)
@@ -77,8 +76,8 @@ func on_weapon(event: WeaponEvent) -> void:
 ## The brush comes up and paints; the weapon drops out of sight meanwhile.
 func paint(seconds: float) -> void:
 	_painting = seconds
-	_show(&"brush")
-	_play(&"brush", &"paint", 0.0)
+	_show(BRUSH)
+	_play(BRUSH, &"paint", 0.0)
 
 
 func land(fall_speed: float) -> void:
@@ -102,6 +101,44 @@ func _process(delta: float) -> void:
 		_play(_shown, &"lower", -1.0)
 	_idle_when_done()
 	_move(delta)
+
+
+func _add_model(id: StringName, path: String) -> void:
+	var scene: PackedScene = load(path) if ResourceLoader.exists(path) else null
+	if scene == null:
+		push_error("Missing view model %s" % path)
+		return
+	var model: Node3D = scene.instantiate()
+	model.visible = false
+	add_child(model)
+	ViewModelMaterials.apply(model)
+	_models[id] = model
+	var player: AnimationPlayer = NodeFind.animation_player(model)
+	if player == null:
+		push_error("View model %s has no AnimationPlayer" % path)
+		return
+	_players[id] = player
+	for clip: StringName in LOOPS:
+		if player.has_animation(clip):
+			player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+
+
+## Every ranged weapon names where its shot leaves (a "muzzle" node: the bore, or the
+## sling's pouch); the ones that burn powder also get a flash there.
+func _add_muzzle(def: WeaponDef) -> void:
+	if def.fire_kind == WeaponDef.FireKind.MELEE or not _models.has(def.id):
+		return
+	var anchor: Node3D = _models[def.id].find_child("muzzle", true, false) as Node3D
+	if anchor == null:
+		push_error("View model of %s has no muzzle node" % def.id)
+		return
+	_muzzles[def.id] = anchor
+	if def.muzzle_flash <= 0.0:
+		return
+	var flash: MuzzleFlash = MuzzleFlash.new()
+	flash.size = def.muzzle_flash
+	anchor.add_child(flash)
+	_flashes[def.id] = flash
 
 
 func _idle_when_done() -> void:
@@ -147,3 +184,10 @@ func _play(id: StringName, clip: StringName, blend: float) -> void:
 	player.play(clip, maxf(blend, 0.0))
 	if blend >= 0.0:
 		player.seek(0.0, true)
+
+
+## A clip that follows the one playing now (the crank loop after its spin up).
+func _queue(id: StringName, clip: StringName) -> void:
+	var player: AnimationPlayer = _players.get(id, null)
+	if player != null and player.has_animation(clip):
+		player.queue(clip)

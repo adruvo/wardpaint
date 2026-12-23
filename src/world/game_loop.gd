@@ -1,12 +1,13 @@
 class_name GameLoop
 extends Node
 ## Runs one level's rules at the fixed physics rate, in this order each tick: input, the
-## player's capsule, weapons and their rays, the ward brush, creatures (brains, bodies),
-## encounters, wards on creatures, the player's own timers. Everything that happened is
-## sent out as signals for the view (sounds, effects, HUD). No rules of its own.
+## player's capsule, weapons and their rays, the ward brush, wards on creatures, things in
+## flight, creatures (brains, bodies), encounters, the player's own timers. Everything that
+## happened is sent out as signals for the view (sounds, effects, HUD). No rules of its own.
 
 signal weapon_fired(event: WeaponEvent, impacts: Array[HitInfo])
 signal ward_happened(event: WardEvent)
+signal projectile_happened(event: ProjectileEvent)
 signal creature_happened(event: CreatureEvent)
 signal player_hurt(amount: float, from: Vector3)
 signal player_died
@@ -61,6 +62,7 @@ func _physics_process(dt: float) -> void:
 	player.advance(input, dt)
 	_step_weapons(dt)
 	_step_wards(dt)
+	_step_projectiles(dt)
 	_step_creatures(dt)
 	session.player.step(dt)
 	session.run.step(dt)
@@ -82,12 +84,14 @@ func aim_basis() -> Basis:
 	return Basis.from_euler(Vector3(input.pitch, input.yaw, 0.0))
 
 
-## Removes every creature body (checkpoint restart, time trial restart).
+## Removes every creature body and everything in flight (checkpoint and time trial
+## restart).
 func clear_creatures() -> void:
 	for body: CreatureBody in _bodies.values():
 		body.queue_free()
 	_bodies.clear()
 	session.roster.clear()
+	session.projectiles.clear()
 
 
 ## A creature outside the encounters (tests and the level bench), with its body.
@@ -109,10 +113,14 @@ func spawn(
 func _step_weapons(dt: float) -> void:
 	if input.next_ward_pressed:
 		session.wards.select_next(session.player)
+	if input.ward_slot > 0:
+		session.wards.select_slot(input.ward_slot, session.player)
 	var events: Array[WeaponEvent] = session.weapons.step(input, session.player, session.rng, dt)
 	for event: WeaponEvent in events:
 		var impacts: Array[HitInfo] = []
-		if event.kind == WeaponEvent.Kind.SHOT or event.kind == WeaponEvent.Kind.MELEE_HIT:
+		if event.kind == WeaponEvent.Kind.SHOT and event.weapon.is_projectile():
+			_launch(event)
+		elif event.kind == WeaponEvent.Kind.SHOT or event.kind == WeaponEvent.Kind.MELEE_HIT:
 			_resolver.resolve(
 				event, session, query, player.eye(), aim_basis(), _magnet, [player.get_rid()]
 			)
@@ -126,6 +134,44 @@ func _step_weapons(dt: float) -> void:
 			if _resolver.point_blank_kill:
 				point_blank_kill.emit()
 		weapon_fired.emit(event, impacts)
+
+
+## Nails and salt pots leave from the eye along the aim, bent by their spread and thrown a
+## little upward; the view draws them from the muzzle.
+func _launch(event: WeaponEvent) -> void:
+	var def: WeaponDef = event.weapon
+	var basis: Basis = aim_basis()
+	var aim: Vector3 = (-basis.z).rotated(basis.x, deg_to_rad(def.launch_pitch_degrees))
+	for offset: Vector2 in event.offsets:
+		var direction: Vector3 = CombatResolver.spread_direction(aim, basis.y, offset)
+		var shot: Projectile = session.projectiles.launch(
+			def.projectile, player.eye(), direction, Projectile.Thrower.PLAYER, event.damage
+		)
+		shot.weapon = def
+		projectile_happened.emit(
+			ProjectileEvent.make(ProjectileEvent.Kind.LAUNCHED, shot, shot.position)
+		)
+	for alerted: CreatureEvent in session.roster.noise(player.eye(), def.noise_radius):
+		creature_happened.emit(alerted)
+
+
+func _step_projectiles(dt: float) -> void:
+	var events: Array[ProjectileEvent] = session.projectiles.step(
+		dt, session.roster.creatures, player.global_position, query, session.wards
+	)
+	for event: ProjectileEvent in events:
+		for result: CreatureEvent in ProjectileRules.apply(
+			event, session.roster, query, player.eye()
+		):
+			creature_happened.emit(result)
+		if event.kind == ProjectileEvent.Kind.HIT_PLAYER and session.player.is_alive():
+			var lost: float = session.hurt_player(
+				event.projectile.damage * session.roster.damage_factor
+			)
+			player_hurt.emit(lost, event.point - event.projectile.velocity.normalized())
+			if not session.player.is_alive():
+				player_died.emit()
+		projectile_happened.emit(event)
 
 
 func _step_wards(dt: float) -> void:
@@ -198,16 +244,22 @@ func _out_of_view(body: CreatureBody) -> bool:
 func _friction() -> float:
 	if not sampler.pad_aiming():
 		return 1.0
-	var strength: AimAssist.Strength = Settings.data.aim_assist as AimAssist.Strength
-	return AimAssist.friction(player.eye(), _view_aim(), _visible_cores(), strength)
+	return AimAssist.friction(player.eye(), _view_aim(), _visible_cores(), _assist())
 
 
 ## Bullet magnetism for hitscan pellets, pad only.
 func _magnet(aim: Vector3) -> Vector3:
 	if not sampler.pad_aiming():
 		return aim
-	var strength: AimAssist.Strength = Settings.data.aim_assist as AimAssist.Strength
-	return AimAssist.magnetised(player.eye(), aim, _visible_cores(), strength)
+	return AimAssist.magnetised(player.eye(), aim, _visible_cores(), _assist())
+
+
+## The setting, raised to the difficulty's floor (Pilgrim: full) unless it is off.
+func _assist() -> AimAssist.Strength:
+	var chosen: int = Settings.data.aim_assist
+	if chosen == 0:
+		return AimAssist.Strength.OFF
+	return maxi(chosen, session.difficulty.aim_assist_floor) as AimAssist.Strength
 
 
 func _view_aim() -> Vector3:

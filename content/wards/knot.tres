@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WardDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/ward_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"knot"
+name_key = "WARD_KNOT"
+motif = &"knot"
+slot = 2
+effect = 1
+cost = 15.0
+lifetime = 25.0
+size = 2.2
+paint_seconds = 0.5
+max_distance = 4.0
+bind_speed = 0.4
+bind_projectiles = 0.3
+warn_seconds = 1.0
+glow_color = Color(0.56, 0.78, 1, 1)
+live_sound = &"ward_hum"
+effect_sound = &"ward_bind"

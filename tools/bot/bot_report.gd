@@ -15,6 +15,8 @@ var secrets_missed: int = 0
 var kills: int = 0
 var creatures_met: int = 0
 var damage: Dictionary[String, float] = {}
+## Every weapon that fired a shot or a swing, in the order first used.
+var weapons_used: Array[StringName] = []
 var ammo: PackedInt32Array = PackedInt32Array()
 var limewash: PackedFloat32Array = PackedFloat32Array()
 
@@ -48,5 +50,6 @@ func text() -> String:
 	for arena: String in damage:
 		lines.append("damage taken in %s: %.0f" % [arena, damage[arena]])
 	lines.append("shells every 5 s: %s" % str(Array(ammo)))
+	lines.append("weapons used: %s" % ", ".join(PackedStringArray(weapons_used)))
 	lines.append("limewash every 5 s: %s" % str(Array(limewash)))
 	return "\n".join(lines)

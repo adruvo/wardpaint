@@ -19,6 +19,9 @@ const WINDOW_SIZE: Vector2 = Vector2(0.7, 0.62)
 const WINDOW_SILL: float = 1.0
 const WALL_SHADER: Shader = preload("res://assets/shaders/log_wall.gdshader")
 const WOOD_SHADER: Shader = preload("res://assets/shaders/wood.gdshader")
+const WINDOW_SHADER: Shader = preload("res://assets/shaders/window_pane.gdshader")
+## How far the glass sits back from the outer face of the logs.
+const PANE_SET_BACK: float = 0.14
 
 var cells: Dictionary[StringName, int] = {}
 
@@ -311,17 +314,15 @@ static func _add_shape(body: StaticBody3D, shape: Shape3D, xform: Transform3D) -
 	body.add_child(collision)
 
 
-## Window panes (warm when someone lives there), shutters and sills.
+## Windows with depth: the pane sits back in the log wall behind reveal boards, a cross of
+## mullions splits it into four, a sill and lintel frame it outside. The glass (window_pane
+## shader) shows the warm room with its lamp and curtains when someone lives there.
 func _windows(house: Node3D, entry: Dictionary, width: float, depth: float) -> void:
-	var lit: bool = LevelData.flag(entry, "lit", false)
-	var pane: StandardMaterial3D = StandardMaterial3D.new()
-	pane.albedo_color = Color("0d1018")
-	pane.roughness = 0.15
-	pane.metallic_specular = 0.8
-	if lit:
-		pane.emission_enabled = true
-		pane.emission = Color("ffb35c")
-		pane.emission_energy_multiplier = 1.4
+	var pane: ShaderMaterial = ShaderMaterial.new()
+	pane.shader = WINDOW_SHADER
+	pane.set_shader_parameter(&"lit", 1.0 if LevelData.flag(entry, "lit", false) else 0.0)
+	pane.set_shader_parameter(&"seed", LevelData.num(entry, "seed", 0.0))
+	pane.set_shader_parameter(&"pane_size", WINDOW_SIZE)
 	var st: SurfaceTool = MeshKit.begin()
 	var trim: SurfaceTool = MeshKit.begin()
 	for window: Dictionary in LevelData.list(entry, "windows"):
@@ -333,16 +334,9 @@ func _windows(house: Node3D, entry: Dictionary, width: float, depth: float) -> v
 			frame[0] + frame[1] * u + Vector3.UP * (WINDOW_SILL + WINDOW_SIZE.y * 0.5)
 		)
 		var basis: Basis = Basis(frame[1], Vector3.UP, frame[2])
-		MeshKit.box(st, Transform3D(basis, center), Vector3(WINDOW_SIZE.x, WINDOW_SIZE.y, 0.04))
-		var sill: Vector3 = center - Vector3.UP * (WINDOW_SIZE.y * 0.5 + 0.04) + frame[2] * 0.12
-		MeshKit.box(trim, Transform3D(basis, sill), Vector3(WINDOW_SIZE.x + 0.3, 0.07, 0.26))
-		var lintel: Vector3 = center + Vector3.UP * (WINDOW_SIZE.y * 0.5 + 0.05) + frame[2] * 0.1
-		MeshKit.box(trim, Transform3D(basis, lintel), Vector3(WINDOW_SIZE.x + 0.36, 0.1, 0.2))
-		for side: float in [-1.0, 1.0]:
-			var post: Vector3 = (
-				center + frame[1] * side * (WINDOW_SIZE.x * 0.5 + 0.05) + frame[2] * 0.1
-			)
-			MeshKit.box(trim, Transform3D(basis, post), Vector3(0.09, WINDOW_SIZE.y + 0.1, 0.2))
+		var glass: Vector3 = center - frame[2] * PANE_SET_BACK
+		MeshKit.box(st, Transform3D(basis, glass), Vector3(WINDOW_SIZE.x, WINDOW_SIZE.y, 0.02))
+		_window_frame(trim, basis, center, frame)
 	var panes: MeshInstance3D = MeshInstance3D.new()
 	panes.mesh = MeshKit.finish(st, pane)
 	house.add_child(panes)
@@ -352,3 +346,28 @@ func _windows(house: Node3D, entry: Dictionary, width: float, depth: float) -> v
 	var trims: MeshInstance3D = MeshInstance3D.new()
 	trims.mesh = MeshKit.finish(trim, wood)
 	house.add_child(trims)
+
+
+## Sill, lintel and posts outside; reveal boards from the wall face back to the glass; the
+## mullion cross just in front of the glass.
+static func _window_frame(
+	trim: SurfaceTool, basis: Basis, center: Vector3, frame: Array[Vector3]
+) -> void:
+	var out: Vector3 = frame[2]
+	var size: Vector2 = WINDOW_SIZE
+	var sill: Vector3 = center - Vector3.UP * (size.y * 0.5 + 0.04) + out * 0.12
+	MeshKit.box(trim, Transform3D(basis, sill), Vector3(size.x + 0.3, 0.07, 0.26))
+	var lintel: Vector3 = center + Vector3.UP * (size.y * 0.5 + 0.05) + out * 0.1
+	MeshKit.box(trim, Transform3D(basis, lintel), Vector3(size.x + 0.36, 0.1, 0.2))
+	var deep: float = PANE_SET_BACK + 0.08
+	for side: float in [-1.0, 1.0]:
+		var post: Vector3 = center + frame[1] * side * (size.x * 0.5 + 0.05) + out * 0.1
+		MeshKit.box(trim, Transform3D(basis, post), Vector3(0.09, size.y + 0.1, 0.2))
+		var jamb: Vector3 = center + frame[1] * side * (size.x * 0.5 - 0.02) - out * 0.04
+		MeshKit.box(trim, Transform3D(basis, jamb), Vector3(0.04, size.y, deep))
+		var reveal: Vector3 = center + Vector3.UP * side * (size.y * 0.5 - 0.02) - out * 0.04
+		MeshKit.box(trim, Transform3D(basis, reveal), Vector3(size.x, 0.04, deep))
+	var mullion: Vector3 = center - out * (PANE_SET_BACK - 0.025)
+	MeshKit.box(trim, Transform3D(basis, mullion), Vector3(0.045, size.y, 0.035))
+	var transom: Vector3 = mullion + Vector3.UP * 0.02
+	MeshKit.box(trim, Transform3D(basis, transom), Vector3(size.x, 0.045, 0.035))

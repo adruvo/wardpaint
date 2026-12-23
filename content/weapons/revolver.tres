@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/weapon_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"revolver"
+name_key = "WEAPON_REVOLVER"
+slot = 2
+fire_kind = 1
+damage = 24.0
+spread_degrees = 0.6
+falloff_start = 25.0
+falloff_end = 60.0
+falloff_min = 0.6
+max_range = 120.0
+refire_seconds = 0.22
+ammo_type = &"bullets"
+ammo_per_shot = 1
+knockback = 1.2
+weak_point_multiplier = 1.5
+raise_seconds = 0.18
+lower_seconds = 0.1
+recoil_pitch_degrees = 0.9
+recoil_recover_seconds = 0.16
+noise_radius = 35.0
+muzzle_flash = 0.55
+view_model = "res://assets/models/viewmodels/revolver.glb"
+fire_sound = &"revolver_fire"
+tail_sound = &"revolver_tail"
+reload_sound = &"revolver_turn"
+reload_sound_delay = 0.075
+empty_sound = &"revolver_empty"

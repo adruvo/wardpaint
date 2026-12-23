@@ -62,7 +62,9 @@ func test_ammo_capped_and_spent() -> void:
 	assert_bool(player.add_ammo(&"shells", 1)).is_false()
 	assert_bool(player.spend_ammo(&"shells", 1)).is_true()
 	assert_int(player.ammo_of(&"shells")).is_equal(39)
-	assert_bool(player.add_ammo(&"nails", 5)).is_false()
+	assert_bool(player.add_ammo(&"no_such_ammo", 5)).is_false()
+	assert_bool(player.add_ammo(&"nails", 250)).is_true()
+	assert_int(player.ammo_of(&"nails")).is_equal(200)
 
 
 func test_snapshot_round_trip() -> void:

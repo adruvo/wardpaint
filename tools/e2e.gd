@@ -32,6 +32,9 @@ func _run() -> void:
 	await _frames(30)
 	_check(_focused() == "Play", "menu focuses New game, got %s" % _focused())
 	await _key(KEY_ENTER)
+	await _frames(10)
+	_check(_focused() == "Shepherd", "difficulty picker focuses Shepherd, got %s" % _focused())
+	await _key(KEY_ENTER)
 	var runner: LevelRunner = await _runner()
 	if runner == null:
 		_check(false, "the level did not start")
@@ -46,7 +49,7 @@ func _run() -> void:
 	var deaths_before: int = pilot.report.deaths
 	await _key(KEY_ESCAPE)
 	_check(get_tree().current_scene.find_child("PauseMenu", true, false) != null, "pause menu open")
-	for step: int in 3:
+	for step: int in 4:
 		await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
 	await _frames(60)
@@ -58,6 +61,7 @@ func _run() -> void:
 		_check(false, "continue did not start the level")
 		return
 	_check_restored(runner, health)
+	await _change_difficulty(runner)
 	pilot = _pilot(runner)
 	pilot.passive_at = "pack"
 	while (
@@ -106,6 +110,29 @@ func _check_restored(runner: LevelRunner, health: float) -> void:
 	)
 	var spawn: Vector3 = runner.world.spawn_of(&"lodge")[0]
 	_check(runner.player.global_position.distance_to(spawn) < 1.0, "player at the lodge spawn")
+
+
+## Pause, Difficulty, one step down from Shepherd to Night Watch, back to the game.
+func _change_difficulty(runner: LevelRunner) -> void:
+	await _frames(30)
+	await _key(KEY_ESCAPE)
+	var pause: Node = get_tree().current_scene.find_child("PauseMenu", true, false)
+	_check(pause != null, "pause menu open for the difficulty")
+	for step: int in 2:
+		await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _frames(10)
+	_check(_focused() == "Shepherd", "difficulty picker opens on Shepherd, got %s" % _focused())
+	await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _frames(10)
+	await _key(KEY_ESCAPE)
+	await _frames(10)
+	var level: int = runner.session.difficulty.level
+	_check(level == DifficultyDef.Level.NIGHT_WATCH, "difficulty changed to Night Watch")
+	_check(runner.session.director.difficulty == level, "encounters follow the new difficulty")
+	_check(runner.session.run.lowest_difficulty == 1, "the run remembers Shepherd as lowest")
+	_check(runner.state == LevelRunner.State.PLAYING, "the game runs again")
 
 
 ## The forced death in the pack fight is one; the bot may die again in a later fight, so the

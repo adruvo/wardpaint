@@ -1,13 +1,15 @@
-"""The valaska: a shepherd's axe on a long slim hardwood shaft, a small narrow head with a
-hammer-like poll, brass inlay bands and a carved geometric pattern on the head. Held in the
-right hand; the left arm stays off screen.
+"""The valaska: a shepherd's axe on a long slim hardwood shaft, a small narrow forged head
+with a hammer-like poll and a honed edge, brass inlay bands and a carved geometric pattern on
+the head. Held in the right hand; the left arm stays off screen.
 
 The axe is built in its own frame: origin where the hand grips, +y up the shaft to the head,
 +x the way the blade faces, z through the flat sides of the head.
 """
 
+import math
 from types import SimpleNamespace
 
+import bmesh
 from mathutils import Vector
 
 from viewmodels import shapes as sh
@@ -69,18 +71,89 @@ def _shaft(skin):
 
 
 def _head(skin):
-    outline = [(x * SIZE, z * SIZE) for x, z in HEAD_OUTLINE]
-    head = sh.prism(outline, 0.016 * SIZE, bevel=0.0012, carved=True)
-    for vert in head.verts:
-        x = vert.co.x / SIZE
-        if x > 0.045:
-            vert.co.y *= 1.0 - 0.72 * min((x - 0.045) / 0.06, 1.0)
-        if x < -0.03:
-            vert.co.y *= 1.25
-    for face in head.faces:
-        if face.calc_center_median().x > 0.094 * SIZE:
-            face.material_index = sh.EDGE
+    head = forged_head()
     skin.add(head, "axe", IDLE @ sh.frame((0, HEAD, 0), (-90, 0, 0)), ("axe_iron", "axe_edge", "axe_carved"))
     collar = sh.lathe([(0.0, -0.028), (0.0165, -0.028), (0.0178, -0.023), (0.0178, 0.023),
                        (0.0165, 0.028), (0.0, 0.028)], 12, edge_rows=(1, 3))
     skin.add(collar, "axe", IDLE @ sh.frame((0, HEAD, 0)), ("axe_iron", "axe_edge"))
+
+
+# Thickness of the forging (metres, before SIZE) along x from the poll to the edge: a square
+# hammer poll, a swelling round the eye, a thinning neck, then cheeks that taper to the edge.
+THICKNESS = [(-0.054, 0.022), (-0.036, 0.02), (-0.026, 0.017), (-0.012, 0.026), (0.012, 0.026),
+             (0.03, 0.016), (0.05, 0.011), (0.08, 0.006), (0.096, 0.0028), (0.104, 0.0007)]
+# How square the cross section is (0 a box, 1 a lens): the poll is square, the blade a lens.
+SQUARENESS = [(-0.054, 0.25), (-0.026, 0.35), (0.0, 0.55), (0.05, 0.85), (0.104, 1.0)]
+STATIONS = 26
+RING = 14
+
+
+def _chains():
+    """The outline split into its top and bottom edges, each as (x, z) running poll to edge."""
+    top = sorted({(x, z) for x, z in HEAD_OUTLINE if z >= 0.0})
+    bottom = sorted({(x, z) for x, z in HEAD_OUTLINE if z <= 0.0} | {(0.106, 0.008)})
+    return top, bottom
+
+
+def _interp(table, x):
+    xs = [p[0] for p in table]
+    if x <= xs[0]:
+        return table[0][1]
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            t = (x - x0) / (x1 - x0)
+            return y0 + (y1 - y0) * (t * t * (3 - 2 * t))
+    return table[-1][1]
+
+
+def forged_head():
+    """The head as a forging instead of a flat cut-out: lofted cross sections from the poll
+    to the edge, square and thick at the hammer poll, swelling round the eye, then cheeks
+    that thin to a lens and a honed edge that curves (the bright second bevel, with a couple
+    of small nicks). The flat cheeks carry the carved picture."""
+    top, bottom = _chains()
+    piece = bmesh.new()
+    rings = []
+    start, end = -0.0535, 0.104
+    for i in range(STATIONS):
+        t = i / (STATIONS - 1)
+        x = start + (end - start) * (1 - (1 - t) ** 1.3)
+        z_top = _interp(top, x)
+        z_low = _interp(bottom, x)
+        mid, half = (z_top + z_low) / 2, max((z_top - z_low) / 2, 0.004)
+        thick = _interp(THICKNESS, x) / 2
+        square = _interp(SQUARENESS, x)
+        power = 0.18 + 0.82 * square
+        ring = []
+        for k in range(RING):
+            angle = 2 * math.pi * k / RING
+            c, s = math.cos(angle), math.sin(angle)
+            y = thick * math.copysign(abs(c) ** power, c)
+            z = mid + half * math.copysign(abs(s) ** power, s)
+            bulge = 0.0
+            if x > 0.088:
+                across = (z - mid) / half
+                bulge = 0.006 * (1 - across * across) * (x - 0.088) / (end - 0.088)
+            nick = -0.0012 if x > 0.1 and k in (3, 10) else 0.0
+            ring.append(piece.verts.new(((x + bulge + nick) * SIZE, y * SIZE, z * SIZE)))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(RING):
+            piece.faces.new((a[k], a[(k + 1) % RING], b[(k + 1) % RING], b[k]))
+    piece.faces.new(list(reversed(rings[0])))
+    piece.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(piece, faces=piece.faces)
+    sh._box_uv(piece)
+    uv = piece.loops.layers.uv.verify()
+    for face in piece.faces:
+        centre = face.calc_center_median()
+        x = centre.x / SIZE
+        if x > 0.093:
+            face.material_index = sh.EDGE
+        elif -0.02 < x < 0.09 and abs(face.normal.y) > 0.75:
+            face.material_index = sh.THIRD
+            for loop in face.loops:
+                u = (loop.vert.co.x / SIZE + 0.054) / 0.16
+                v = (loop.vert.co.z / SIZE + 0.032) / 0.057
+                loop[uv].uv = (u if face.normal.y < 0 else 1 - u, v)
+    return piece

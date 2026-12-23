@@ -3,7 +3,8 @@ extends Node
 ## it with real input actions. Prints the report; exit code 0 only when it finished.
 ##
 ## Run: tools\bot.cmd [level json | trial]   (headless, fixed 60 fps, as fast as the CPU
-## allows; "trial" plays level 1 as a time trial)
+## allows; "trial" plays level 1 as a time trial). --difficulty=NAME picks the difficulty
+## (default shepherd).
 
 const SETTINGS_PATH: String = "user://bot_settings.cfg"
 const SAVE_PATH: String = "user://bot_save.json"
@@ -26,6 +27,14 @@ func _ready() -> void:
 		LevelLaunch.Mode.TIME_TRIAL if argument == "trial" else LevelLaunch.Mode.NEW
 	)
 	LevelLaunch.start(level, mode)
+	var difficulty: String = DevTools.argument(DevTools.user_arguments(), "--difficulty")
+	var chosen: int = Difficulty.level_of(difficulty if not difficulty.is_empty() else "shepherd")
+	if chosen < 0:
+		push_error("BOT: unknown difficulty %s" % difficulty)
+		get_tree().quit(1)
+		return
+	LevelLaunch.difficulty = chosen
+	print("BOT: difficulty %s" % Difficulty.by_level(chosen as DifficultyDef.Level).id)
 	get_tree().change_scene_to_file(LevelLaunch.SCENE)
 	await get_tree().process_frame
 	await get_tree().process_frame

@@ -7,8 +7,10 @@ extends RefCounted
 ##
 ## v1: {version, levels: {level_id: record}, run: {}}
 ##     The shape of a level record and of the run checkpoint is in docs/architecture.md.
+## v2: the run checkpoint also holds "lowest_difficulty" (difficulty changes at any time
+##     since milestone 2; the record counts the easiest level played).
 
-const CURRENT_VERSION: int = 1
+const CURRENT_VERSION: int = 2
 
 
 static func defaults() -> Dictionary:
@@ -38,14 +40,25 @@ static func can_migrate(data: Dictionary) -> bool:
 
 
 ## Returns upgraded data at CURRENT_VERSION, or an empty dictionary when the version is
-## unknown (missing, zero, or newer than this build). Version 1 is the first format, so
-## there is no step yet; the first one goes in front of _fill_missing as
-## "if version_of(result) == 1: result = _v1_to_v2(result)".
+## unknown (missing, zero, or newer than this build).
 static func migrate(data: Dictionary) -> Dictionary:
 	if not can_migrate(data):
 		return {}
 	var result: Dictionary = data.duplicate(true)
+	if version_of(result) == 1:
+		result = _v1_to_v2(result)
 	return _fill_missing(result, defaults())
+
+
+## A checkpoint from v1 was played on one difficulty only: the lowest is that one.
+static func _v1_to_v2(data: Dictionary) -> Dictionary:
+	var run: Variant = data.get("run")
+	if run is Dictionary:
+		var checkpoint: Dictionary = run
+		if checkpoint.has("difficulty") and not checkpoint.has("lowest_difficulty"):
+			checkpoint["lowest_difficulty"] = checkpoint["difficulty"]
+	data["version"] = 2
+	return data
 
 
 ## Adds keys that exist in the defaults but not in the data. Keeps everything else.

@@ -3,6 +3,7 @@
 *.translation
 *.tmp
 # Local output
+.tmp/
 out/*
 build/*
 reports/*

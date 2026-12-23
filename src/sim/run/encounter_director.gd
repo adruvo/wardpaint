@@ -1,8 +1,8 @@
 class_name EncounterDirector
 extends RefCounted
-## Runs the encounters of a level: waves, spawn delays, the rule that nothing appears in
-## the player's view within 8 m, completion, and the combat intensity (0 to 1) that the
-## music layers follow.
+## Runs the encounters of a level: waves, spawn delays, the difficulty mask of each spawn,
+## the rule that nothing appears in the player's view within 8 m, completion, and the
+## combat intensity (0 to 1) that the music layers follow.
 
 const NO_SPAWN_IN_VIEW: float = 8.0
 const INTENSITY_RISE: float = 1.5
@@ -12,6 +12,9 @@ const INTENSITY_FALL: float = 0.25
 var spawned: Dictionary[StringName, Array] = {}
 var finished: Array[StringName] = []
 var intensity: float = 0.0
+## Difficulty in force (DifficultyDef.Level): spawns marked for a harder one are skipped.
+## Read when each spawn is due, so a change applies to everything not spawned yet.
+var difficulty: int = 1
 
 var _markers: Dictionary[StringName, Vector3] = {}
 var _running: Array[RunningEncounter] = []
@@ -92,6 +95,9 @@ func _advance(
 			running.wave_ids = []
 	for spawn: SpawnDef in running.pending.duplicate():
 		if running.wave_time < spawn.delay:
+			continue
+		if spawn.from_level > difficulty:
+			running.pending.erase(spawn)
 			continue
 		var index: int = running.def.waves[running.wave].spawns.find(spawn)
 		var spawn_id: StringName = spawn_id_of(running.def.id, running.wave, index)

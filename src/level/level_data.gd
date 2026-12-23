@@ -59,10 +59,23 @@ func encounters() -> Dictionary[StringName, EncounterDef]:
 				spawn.pack = StringName(text(raw_spawn, "pack"))
 				spawn.delay = num(raw_spawn, "delay", 0.0)
 				spawn.alerted = flag(raw_spawn, "alerted", true)
+				spawn.from_level = _spawn_level(raw_spawn, encounter.id)
 				wave.spawns.append(spawn)
 			encounter.waves.append(wave)
 		result[encounter.id] = encounter
 	return result
+
+
+## The easiest difficulty a spawn appears on, from its "from" name (all when missing).
+static func _spawn_level(raw_spawn: Dictionary, encounter: StringName) -> int:
+	var name: String = text(raw_spawn, "from")
+	if name.is_empty():
+		return DifficultyDef.Level.PILGRIM
+	var level: int = Difficulty.level_of(name)
+	if level < 0:
+		push_error("Encounter %s: unknown difficulty %s" % [encounter, name])
+		return DifficultyDef.Level.PILGRIM
+	return level
 
 
 static func dict(data: Dictionary, key: String) -> Dictionary:

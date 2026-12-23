@@ -40,6 +40,24 @@ static func wards() -> Array[WardDef]:
 	return result
 
 
+static func ammo() -> Dictionary[StringName, AmmoDef]:
+	var result: Dictionary[StringName, AmmoDef] = {}
+	for item: Resource in _load_folder("ammo"):
+		if item is AmmoDef:
+			var def: AmmoDef = item
+			result[def.id] = def
+	return result
+
+
+static func difficulties() -> Array[DifficultyDef]:
+	var result: Array[DifficultyDef] = []
+	for item: Resource in _load_folder("difficulty"):
+		if item is DifficultyDef:
+			result.append(item)
+	result.sort_custom(func(a: DifficultyDef, b: DifficultyDef) -> bool: return a.level < b.level)
+	return result
+
+
 static func pickups() -> Dictionary[StringName, PickupDef]:
 	var result: Dictionary[StringName, PickupDef] = {}
 	for item: Resource in _load_folder("pickups"):

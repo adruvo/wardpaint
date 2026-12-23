@@ -89,6 +89,7 @@ HUD_NO_LIMEWASH,Not enough limewash,Málo vápna
 HUD_SECRET,Secret found %d/%d,Tajomstvo %d/%d
 HUD_TOO_FAR,Too far to paint,Príliš ďaleko na maľovanie
 LEVEL_LAST_LANTERN,The Last Lantern,Posledný lampáš
+LEVEL_ARENA,Proving Yard,Skúšobný dvor
 PAUSE_QUIT,Back to menu,Späť do menu
 PAUSE_RESTART,Restart from checkpoint,Znova od kontrolného bodu
 PAUSE_RESUME,Resume,Pokračovať
@@ -181,3 +182,38 @@ ACTION_LOOK_DOWN,Look down,Pohľad dole
 NEW_GAME_TITLE,Start a new game?,Začať novú hru?
 NEW_GAME_TEXT,Your saved run will be lost. Level records stay.,Uložený postup sa stratí. Rekordy úrovní zostanú.
 NEW_GAME_CONFIRM,New game,Nová hra
+WEAPON_REVOLVER,Pepperbox,Korenička
+WEAPON_NAIL_CRANK,Nail crank,Klincová kľukovka
+WEAPON_SLING,Salt sling,Prak so soľou
+WEAPON_RIFLE,Bear rifle,Medvedia guľovnica
+WARD_KNOT,Knot ward,Uzlový znak
+WARD_STAR,Star ward,Hviezdny znak
+AMMO_SHELLS,Shells,Náboje
+AMMO_BULLETS,Bullets,Guľky
+AMMO_NAILS,Nails,Klince
+AMMO_SALT_POTS,Salt pots,Hrnčeky soli
+PICKUP_REVOLVER,Pepperbox,Korenička
+PICKUP_NAIL_CRANK,Nail crank,Klincová kľukovka
+PICKUP_SLING,Salt sling,Prak so soľou
+PICKUP_RIFLE,Bear rifle,Medvedia guľovnica
+PICKUP_BULLETS,Bullets,Guľky
+PICKUP_NAILS,Keg of nails,Súdok klincov
+PICKUP_SALT_POTS,Salt pots,Hrnčeky soli
+PICKUP_KNOT_WARD,Knot pattern,Vzor uzla
+PICKUP_STAR_WARD,Star pattern,Vzor hviezdy
+DIFFICULTY_PILGRIM,Pilgrim,Pútnik
+DIFFICULTY_SHEPHERD,Shepherd,Bača
+DIFFICULTY_NIGHT_WATCH,Night Watch,Nočná stráž
+DIFFICULTY_HOLLOW_NIGHT,Hollow Night,Dutá noc
+DIFFICULTY_PILGRIM_TEXT,"Half the damage, slower creature shots, cheaper wards, fewer creatures.","Polovičné zranenia, pomalšie strely tvorov, lacnejšie znaky, menej tvorov."
+DIFFICULTY_SHEPHERD_TEXT,The village as it was meant to be walked.,"Dedina tak, ako sa má prejsť."
+DIFFICULTY_NIGHT_WATCH_TEXT,"More creatures, harder hits, faster creature shots.","Viac tvorov, tvrdšie údery, rýchlejšie strely tvorov."
+DIFFICULTY_HOLLOW_NIGHT_TEXT,"Double damage, the most creatures, dear wards and no limewash refill.","Dvojnásobné zranenia, najviac tvorov, drahé znaky a žiadne doplnenie vápna."
+DIFFICULTY_HOLLOW_NIGHT_WARNING,Hollow Night is hard even for those who know the village. Change it any time in the pause menu.,"Dutá noc je ťažká aj pre tých, čo dedinu poznajú. Zmeniť ju môžeš kedykoľvek v pauze."
+DIFFICULTY_TITLE,Choose the night,Vyber si noc
+DIFFICULTY_OPTION,Difficulty,Obtiažnosť
+DIFFICULTY_CHANGED,Difficulty: %s,Obtiažnosť: %s
+ACTION_WARD_1,Sun ward,Slnečný znak
+ACTION_WARD_2,Knot ward,Uzlový znak
+ACTION_WARD_3,Star ward,Hviezdny znak
+RESULTS_DIFFICULTY,Difficulty,Obtiažnosť

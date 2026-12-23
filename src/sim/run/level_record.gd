@@ -23,7 +23,8 @@ static func merged(stored: Dictionary, run: RunState, par_ms: int, secret_total:
 			secrets.append(String(secret))
 	record["secrets"] = secrets
 	record["sketch"] = record.get("sketch", false) == true or run.sketch
-	record["best_difficulty"] = maxi(_int(record.get("best_difficulty"), -1), run.difficulty)
+	var played: int = mini(run.lowest_difficulty, run.difficulty)
+	record["best_difficulty"] = maxi(_int(record.get("best_difficulty"), -1), played)
 	var beaten: bool = par_ms > 0 and time <= par_ms
 	record["par_beaten"] = record.get("par_beaten", false) == true or beaten
 	record["all_secrets"] = secrets.size() >= secret_total

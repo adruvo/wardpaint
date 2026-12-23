@@ -9,7 +9,9 @@ const BIG: Array[ParticleKit.Kind] = [
 	ParticleKit.Kind.STRAW_DEATH,
 	ParticleKit.Kind.STRAW_SMOKE,
 	ParticleKit.Kind.FUR_DEATH,
-	ParticleKit.Kind.MUZZLE_SMOKE
+	ParticleKit.Kind.MUZZLE_SMOKE,
+	ParticleKit.Kind.SALT_BURST,
+	ParticleKit.Kind.SALT_CLOUD,
 ]
 
 var _pools: Dictionary[ParticleKit.Kind, Array] = {}

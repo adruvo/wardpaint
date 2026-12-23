@@ -25,3 +25,32 @@ func line_of_sight(from: Vector3, to: Vector3) -> bool:
 		if blocked.has(Vector2i(floori(point.x), floori(point.z))):
 			return false
 	return true
+
+
+## The ground plane at y = 0 (snow) and the blocked cells as walls (wood) of any height.
+func ray(from: Vector3, to: Vector3, _mask: int, _exclude: Array[RID] = []) -> HitInfo:
+	var length: float = from.distance_to(to)
+	var samples: int = maxi(ceili(length * 8.0), 1)
+	var previous: Vector3 = from
+	for index: int in range(1, samples + 1):
+		var point: Vector3 = from.lerp(to, float(index) / float(samples))
+		if point.y <= 0.0 and previous.y > 0.0:
+			var t: float = previous.y / maxf(previous.y - point.y, 0.000001)
+			return _hit(previous.lerp(point, t), Vector3.UP, Matter.Kind.SNOW)
+		var cell: Vector2i = Vector2i(floori(point.x), floori(point.z))
+		if blocked.has(cell) and not blocked.has(Vector2i(floori(previous.x), floori(previous.z))):
+			var way: Vector3 = point - previous
+			var normal: Vector3 = Vector3(-signf(way.x), 0.0, 0.0)
+			if floori(point.x) == floori(previous.x):
+				normal = Vector3(0.0, 0.0, -signf(way.z))
+			return _hit(previous, normal, Matter.Kind.WOOD)
+		previous = point
+	return null
+
+
+static func _hit(point: Vector3, normal: Vector3, matter: Matter.Kind) -> HitInfo:
+	var hit: HitInfo = HitInfo.new()
+	hit.point = point
+	hit.normal = normal
+	hit.matter = matter
+	return hit

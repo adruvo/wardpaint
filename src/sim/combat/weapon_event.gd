@@ -2,7 +2,8 @@ class_name WeaponEvent
 extends RefCounted
 ## Something a weapon did this tick, for the world layer (rays, damage) and the view.
 
-enum Kind { SHOT, SWING, MELEE_HIT, EMPTY, LOWERED, RAISED }
+## SPIN_START and SPIN_STOP: the nail crank begins to turn or comes to rest.
+enum Kind { SHOT, SWING, MELEE_HIT, EMPTY, LOWERED, RAISED, SPIN_START, SPIN_STOP }
 
 var kind: Kind = Kind.SHOT
 var weapon: WeaponDef

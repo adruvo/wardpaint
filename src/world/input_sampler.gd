@@ -15,6 +15,9 @@ const LATCHED: Array[StringName] = [
 	&"fire",
 	&"ward",
 	&"next_ward",
+	&"ward_1",
+	&"ward_2",
+	&"ward_3",
 	&"weapon_next",
 	&"weapon_prev",
 	&"weapon_1",
@@ -97,6 +100,10 @@ func take(input: TickInput) -> void:
 	input.fire_held = live and (Input.is_action_pressed(&"fire") or input.fire_pressed)
 	input.ward_pressed = live and _latched.get(&"ward", false)
 	input.next_ward_pressed = live and _latched.get(&"next_ward", false)
+	input.ward_slot = 0
+	for ward_slot: int in range(1, 4):
+		if live and _latched.get(StringName("ward_%d" % ward_slot), false):
+			input.ward_slot = ward_slot
 	input.weapon_slot = 0
 	for slot: int in range(1, 7):
 		if live and _latched.get(StringName("weapon_%d" % slot), false):

@@ -22,8 +22,10 @@ today is marked **(exists)**, everything else is the design that milestones in
 src/sim/        Rules. RefCounted only: no Node, no autoload, no Input, no Time, no global
                 random. Randomness through SimRng, time through step(dt) at a fixed rate.
   sim/player/     PlayerMotor (velocity from input), PlayerState (health, armour, ammo, limewash)
-  sim/combat/     WeaponState, DamageEvent, DamageModel (falloff, weak points), Health
-  sim/wards/      WardField (live wards, overlap queries, charges, erase), WardRules
+  sim/combat/     WeaponState (refire, spin-up), DamageModel (falloff, weak points),
+                  ProjectileSystem and ProjectileRules (things in flight, splash)
+  sim/wards/      WardField (paint, limits, erase, wash, smear), WardEffects (burn, bind,
+                  repel on creatures)
   sim/ai/         Brain (state machine), states, Perception, AttackTokens, EncounterDirector
   sim/run/        RunState (level, checkpoint, secrets, timer), TimeTrial, InputRecorder
 src/data/       Plain data and file formats (exists): GameConfig, SaveStore, SaveMigrations,
@@ -37,7 +39,8 @@ src/autoload/   Thin singletons that connect layers to the engine (exists).
 src/ui/         Theme, menus, settings, widgets, HUD, pause menu, results card (exists).
 src/game/       One level from start to results (exists): LevelRunner (scene, pause, death,
                 restart, finish), LevelFlow (pickups, doors, zones, checkpoints, secrets,
-                exit), LevelViews and FeedbackHub (wire rules' signals to view), LevelLaunch,
+                exit), LevelViews, FeedbackHub (wards, creatures, pickups) and
+                CombatFeedback (weapons, projectiles) wire rules' signals to view, LevelLaunch,
                 GhostFigure, RunClock.
 src/world/      Adapters from sim to Godot: PlayerBody (CharacterBody3D), physics queries,
                 navigation, creature bodies, projectile rendering. No rules.
@@ -97,8 +100,9 @@ tests. Code reads them; code never holds numbers a designer would tune.
 | `refire_seconds`, `spin_up_seconds` | 0.75, 0 |
 | `ammo_type`, `ammo_per_shot` | `shells`, 1 |
 | `knockback`, `pierce`, `weak_point_multiplier` | 4.0, 0, 1.0 |
-| `projectile_speed`, `splash_radius`, `gravity` | for nails and salt pots |
-| `view_model`, `sounds`, `muzzle_vfx`, `recoil_curve` | scene and stream references |
+| `projectile`, `launch_pitch_degrees` | a `ProjectileDef` (speed, gravity, radius, bounces, splash radius and fall-off, knockback) for the nail crank and the sling |
+| `view_model`, `muzzle_flash`, `trail` | glTF path; flash size (0 for none); rifle trail |
+| `fire_sound`, `reload_sound`, `reload_sound_delay`, `spin_sound`, `empty_sound` | sound ids |
 
 `CreatureDef`: health, speeds, size class (light, medium, heavy, boss), perception (view
 cone, ranges, hearing), a list of `AttackDef` (wind-up, active and recovery times, damage,
@@ -106,12 +110,19 @@ range, projectile), movement mode (walk, fly, climb), ward reactions (burn multi
 multiplier, can be repelled, erases wards, washes wards), weak points, stagger threshold,
 drops, sound families, the scene for its body.
 
-`WardDef`: motif id (shared with the ornament system), shape (disc or line), size, cost,
-lifetime, effect (`BURN`, `BIND`, `REPEL`) and its numbers, surface rules (floor, wall).
+`WardDef`: motif id (shared with the ornament system), shape (disc or line strip across the
+painter's aim), slot (Shift+1 to 3), size, cost, lifetime, effect (`BURN`, `BIND`, `REPEL`)
+and its numbers (bind speed and projectile factor, charges and push speed), glow colour,
+live and effect sounds.
+
+`DifficultyDef` (four files, `Difficulty.all()`): damage taken, creature projectile speed,
+limewash cost, limewash floor refill, aim assist floor on a pad, first-play warning. A
+session applies one with `Session.apply_difficulty` at a new game, on restore and from the
+pause menu at any time.
 
 `LevelDef`: id (`c1_l1`), chapter, scene, par time, secret ids, sketch id, checkpoint ids,
 music set, unlocks, time trial seed. `EncounterDef`: waves of (creature id, spawn marker,
-difficulty mask, delay, condition).
+lowest difficulty it appears on (`from_level`), delay, condition).
 
 Validation tests load every resource and check ranges and references (every sound and scene
 exists, every id is unique, every spawn marker named in an encounter exists in the level
@@ -152,11 +163,17 @@ CreatureBody (world)  ->  perception input  ->  Brain (sim)  ->  intent  ->  Cre
 
 ## Projectiles
 
-Creature and player projectiles are not nodes. `ProjectileSystem` keeps packed arrays
-(position, velocity, owner, def) stepped by the sim at 60 Hz; the world layer runs a shape
-cast per projectile per tick and reports hits; the view draws them with one
-`MultiMeshInstance3D` per projectile kind plus pooled lights for the few that glow. Budget:
-200 live projectiles.
+Creature and player projectiles are not nodes. `ProjectileSystem` (sim) keeps a list of
+`Projectile` records (position, velocity, thrower, def, bounces left) stepped at 60 Hz:
+gravity, a segment test against creature and player columns (`column_hit`) and one
+`WorldQuery.ray` against the static world per projectile per tick. It returns
+`ProjectileEvent`s (bounce, burst, hit creature, hit world, hit player, expired);
+`ProjectileRules` turns a player shot's event into damage (weak points for nails, splash
+with fall-off and knockback, stopped by walls, for salt pots). Creature shots are scaled by
+the difficulty and slowed inside a knot. The view (`ProjectileView`) draws nails as short
+emissive streaks and salt pots as the tumbling glTF pot, each starting at the view model's
+muzzle and converging onto the true path within 0.1 s. Budget: 200 live projectiles, the
+oldest is dropped beyond.
 
 ## Save, checkpoints and versioning
 
@@ -263,7 +280,11 @@ Platform code is tested against `NullBackend` and `FakeSteam`, which mirrors the
   motifs, so no two houses look the same. The main menu builds its own composed backdrop
   from content/menu/backdrop.json with the same builders, so level edits never break the
   menu shot. Wards are
-  drawn by the same shaders through the global `ward_data` texture. Creatures and view
+  drawn by the same shaders through the global `ward_data` texture (`WardRenderer`): one
+  row per ward, six RGBA float columns: centre and size; normal and motif; along axis and
+  strength; side axis; glow colour and strip width (0 for a disc); erase, wash, smear and
+  pulse amounts that `ornament.gdshaderinc` turns into a grey hatch, running streaks or
+  claw smears over the paint. Creatures and view
   models are glTF files built by Blender scripts (art/blender).
 - Occlusion: rooms and yards are separated by occluders (`OccluderInstance3D`) and doors;
   visibility ranges (HLOD) for distant houses on the mountain levels.

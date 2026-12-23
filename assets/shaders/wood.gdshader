@@ -34,14 +34,13 @@ void fragment() {
 	float thin = 1.0 - smoothstep(0.18, 0.42, drift);
 	float cover = up * (1.0 - thin * 0.3);
 	vec3 crust = mix(snow, snow * vec3(0.78, 0.8, 0.86), thin);
-	vec4 ward = ward_paint(world_position, world_normal);
-	ALBEDO = mix(wood, crust, cover);
-	ALBEDO = mix(ALBEDO, limewash, ward.x);
-	ALBEDO = mix(ALBEDO, vec3(1.0), max(ward.w, 0.0) * 0.8);
-	ALBEDO = mix(ALBEDO, vec3(0.9, 0.25, 0.2), max(-ward.w, 0.0) * 0.8);
+	vec3 glow_color;
+	float hatch;
+	vec4 ward = ward_paint(world_position, world_normal, glow_color, hatch);
+	ALBEDO = ward_albedo(mix(wood, crust, cover), limewash, ward, hatch);
 	ROUGHNESS = mix(0.82, 0.9, cover);
 	ROUGHNESS = mix(ROUGHNESS, 0.3, ward.y);
-	EMISSION = vec3(1.0, 0.72, 0.3) * ward.z * 2.2 + vec3(1.0) * abs(ward.w) * 0.25;
+	EMISSION = ward_emission(ward, glow_color, hatch);
 	vec3 bump = vec3((grain - 0.5) * 0.4, (orn_noise(vec2(uv.x * 0.5, uv.y * 50.0)) - 0.5) * 0.5, 1.0);
 	NORMAL_MAP = normalize(bump) * 0.5 + 0.5;
 }

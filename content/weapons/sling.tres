@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/weapon_def.gd" id="1"]
+[ext_resource type="Resource" path="res://content/projectiles/salt_pot.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"sling"
+name_key = "WEAPON_SLING"
+slot = 5
+fire_kind = 4
+damage = 90.0
+max_range = 90.0
+refire_seconds = 0.9
+ammo_type = &"salt_pots"
+ammo_per_shot = 1
+projectile = ExtResource("2")
+launch_pitch_degrees = 7.0
+raise_seconds = 0.2
+lower_seconds = 0.12
+noise_radius = 20.0
+muzzle_flash = 0.0
+view_model = "res://assets/models/viewmodels/sling.glb"
+fire_sound = &"sling_throw"
+reload_sound = &"sling_load"
+reload_sound_delay = 0.42
+empty_sound = &"sling_empty"

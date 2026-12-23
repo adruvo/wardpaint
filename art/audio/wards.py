@@ -3,8 +3,8 @@
 import numpy as np
 
 from synth import (
-    add, band, burst, chime, density_times, grains, hump, make_loop, phase, ramp_in, samples, seconds,
-    shape, silence, strike, sweep_band,
+    add, band, burst, chime, crunch_grain, density_times, grains, hump, make_loop, phase, ramp_in, samples,
+    seconds, shape, silence, strike, sweep_band,
 )
 
 
@@ -104,3 +104,74 @@ def creature_ignite(rng):
     thump = np.sin(phase(55 + 50 * np.exp(-np.clip(t - 0.07, 0, None) * 25))) * hump(length, 0.09, 2, 6) * 0.45
     fire = roar(rng, length) * np.clip((t - 0.06) / 0.1, 0, 1) * np.exp(-t / 0.5) * 0.8
     return whoosh * swell + thump + fire + crackles(rng, length, 70, lambda times: np.clip((times - 0.08) / 0.1, 0, 1)) * 0.5
+
+
+def ward_hum(rng):
+    """A knot holding: a low cold drone that breathes, a little frost crackle in it."""
+    length, blend = 2.4, 0.6
+    total = length + blend
+    t = seconds(total)
+    breath = 0.65 + 0.35 * np.sin(2 * np.pi * t / 2.4)
+    tone = sum(np.sin(phase(np.full(len(t), f))) * a for f, a in ((196.0, 1.0), (293.7, 0.6), (392.0, 0.35), (587.3, 0.15)))
+    air = band(rng.standard_normal(len(t)), 1800, 7000) * flutter(rng, total, 1, 4) * 0.12
+    frost = grains(rng, total, density_times(rng, total, 12, lambda times: np.ones_like(times)),
+                   crunch_grain(3500, 11000, 0.0003, 0.001)) * 0.2
+    return make_loop((tone * 0.1 + air) * breath + frost, length, blend)
+
+
+def ward_bind(rng):
+    """A creature steps into a knot: a cold downward chime and a tightening creak."""
+    length = 0.9
+    t = seconds(length)
+    out = silence(length)
+    add(out, chime(rng, 1318.5, 0.8) * 0.5, 0.0)
+    add(out, chime(rng, 987.8, 0.8) * 0.45, 0.06)
+    pull = shape(band(rng.standard_normal(len(t)), 200, 3000), sweep_band(lambda times: 1800 * np.exp(-times * 4) + 250, 0.4))
+    return out + pull * hump(length, 0.12, 1.5, 3) * 0.35 + _bloom(length, 0.1, (98.0, 146.8)) * 0.06
+
+
+def ward_bell(rng):
+    """A star pushes: a struck bell and a short shove of air outward."""
+    length = 1.4
+    t = seconds(length)
+    out = silence(length)
+    add(out, chime(rng, 1568.0, 1.3) * 0.7, 0.0)
+    add(out, chime(rng, 2349.3, 1.1) * 0.4, 0.0)
+    shove = shape(band(rng.standard_normal(len(t)), 80, 6000), sweep_band(lambda times: 300 + 2200 * np.exp(-times * 12), 0.8))
+    return out + shove * hump(length, 0.03, 2, 4) * 0.5 + burst(rng, length, 50, 300, 0.03) * 0.5
+
+
+def ward_erase(rng):
+    """A grey wash creeping over the paint: a dry rasp of a rag, a low falling whine."""
+    length = 1.2
+    t = seconds(length)
+    rag = band(rng.standard_normal(len(t)), 900, 6000) * (0.5 + 0.5 * flutter(rng, length, 3, 9)) * 0.35
+    whine = np.sin(phase(440.0 * np.exp(-t * 0.6))) * hump(length, 0.4, 1.5, 1.5) * 0.06
+    return (rag + whine) * hump(length, 0.3, 1.2, 1.6)
+
+
+def ward_wash(rng):
+    """Water over limewash: a splash, the paint running off in a hiss."""
+    length = 1.0
+    t = seconds(length)
+    splash = burst(rng, length, 200, 5000, 0.05) * 1.2
+    run = band(rng.standard_normal(len(t)), 1500, 9000) * np.exp(-t / 0.4) * hump(length, 0.1, 1, 1) * 0.4
+    return splash + run + _bloom(length, 0.02, (110.0,)) * np.exp(-t / 0.2) * 0.04
+
+
+def ward_smear(rng):
+    """Claws dragged through wet paint: a slick squelch and a scratch."""
+    length = 0.6
+    t = seconds(length)
+    slick = shape(band(rng.standard_normal(len(t)), 150, 2500), sweep_band(lambda times: 400 + 600 * times, 0.5))
+    scratch = band(rng.standard_normal(len(t)), 2500, 9000) * (0.5 + 0.5 * flutter(rng, length, 20, 60)) * 0.25
+    return (slick * 0.6 + scratch) * hump(length, 0.15, 1.5, 2)
+
+
+def pickup_ward(rng):
+    length = 1.0
+    out = silence(length)
+    add(out, chime(rng, 880.0, 0.9) * 0.5, 0.0)
+    add(out, chime(rng, 1318.5, 0.8) * 0.45, 0.06)
+    add(out, chime(rng, 1760.0, 0.7) * 0.4, 0.12)
+    return out + _bloom(length, 0.25, (73.4, 110.0)) * 0.08

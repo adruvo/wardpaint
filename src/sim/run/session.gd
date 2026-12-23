@@ -7,11 +7,14 @@ var player: PlayerState
 var motor: PlayerMotor
 var weapons: WeaponState
 var wards: WardField
+var projectiles: ProjectileSystem
 var roster: CreatureRoster
 var director: EncounterDirector
 var run: RunState
 var rng: SimRng
 var pickups: Dictionary[StringName, PickupDef] = {}
+## The difficulty in force; changeable at any time (apply_difficulty).
+var difficulty: DifficultyDef
 
 var _level_id: StringName = &""
 var _markers: Dictionary[StringName, Vector3] = {}
@@ -22,6 +25,7 @@ func _init(level_id: StringName, seed_value: int, markers: Dictionary[StringName
 	_markers = markers
 	motor = PlayerMotor.new(ContentLibrary.motor())
 	pickups = ContentLibrary.pickups()
+	difficulty = Difficulty.by_level(DifficultyDef.Level.SHEPHERD)
 	reset(seed_value)
 
 
@@ -33,10 +37,12 @@ func reset(seed_value: int) -> void:
 	player = PlayerState.new()
 	weapons = WeaponState.new(ContentLibrary.weapons())
 	wards = WardField.new(ContentLibrary.wards())
+	projectiles = ProjectileSystem.new()
 	roster = CreatureRoster.new(ContentLibrary.creatures(), rng)
 	director = EncounterDirector.new(_markers)
 	run = RunState.new(_level_id)
 	run.time_trial = time_trial
+	apply_difficulty(difficulty)
 
 
 ## Back to a checkpoint stored by RunState.checkpoint_data: everything as at that moment,
@@ -46,6 +52,7 @@ func restore(checkpoint: Dictionary, seed_value: int) -> void:
 	run = RunState.from_checkpoint(checkpoint, player)
 	for encounter: StringName in run.finished_encounters:
 		director.mark_finished(encounter)
+	apply_difficulty(Difficulty.by_level(run.difficulty as DifficultyDef.Level))
 	arm_best()
 
 
@@ -75,6 +82,20 @@ func arm_best() -> void:
 		weapons.select(best, player)
 	if wards.selected == &"" and not player.wards.is_empty():
 		wards.selected = player.wards[0]
+
+
+## Sets the difficulty for everything that reads it: damage taken, creature projectile
+## speed, ward cost, the limewash floor and which spawns the encounters let through. The
+## run remembers the lowest level played, for the level record (docs/gdd.md "Difficulty").
+func apply_difficulty(def: DifficultyDef) -> void:
+	difficulty = def
+	roster.damage_factor = def.damage_taken
+	projectiles.creature_speed_factor = def.projectile_speed
+	wards.cost_factor = def.limewash_cost
+	player.limewash_floor_refill = def.limewash_floor
+	director.difficulty = def.level
+	run.difficulty = def.level
+	run.lowest_difficulty = mini(run.lowest_difficulty, def.level)
 
 
 ## Damage from creature attacks this tick, after the difficulty factor.

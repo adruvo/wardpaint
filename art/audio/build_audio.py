@@ -17,6 +17,7 @@ import zlib
 import numpy as np
 import soundfile
 
+import arsenal
 import bubak
 import music
 import player
@@ -66,6 +67,34 @@ EFFECTS = {
     "ward_fade": (wards.ward_fade, -11.0, False),
     "ward_invalid": (wards.ward_invalid, -13.0, False),
     "creature_ignite": (wards.creature_ignite, -6.0, False),
+    "ward_hum": (wards.ward_hum, -12.0, True),
+    "ward_bind": (wards.ward_bind, -8.0, False),
+    "ward_bell": (wards.ward_bell, -6.0, False),
+    "ward_erase": (wards.ward_erase, -9.0, False),
+    "ward_wash": (wards.ward_wash, -8.0, False),
+    "ward_smear": (wards.ward_smear, -9.0, False),
+    "pickup_ward": (wards.pickup_ward, -6.0, False),
+    "revolver_fire": (arsenal.revolver_fire, -2.0, False),
+    "revolver_tail_yard": (arsenal.revolver_tail_yard, -12.0, False),
+    "revolver_tail_house": (arsenal.revolver_tail_house, -13.0, False),
+    "revolver_turn": (arsenal.revolver_turn, -14.0, False),
+    "revolver_empty": (arsenal.revolver_empty, -14.0, False),
+    "nail_fire": (arsenal.nail_fire, -6.0, False),
+    "crank_spin": (arsenal.crank_spin, -12.0, True),
+    "crank_empty": (arsenal.crank_empty, -14.0, False),
+    "sling_throw": (arsenal.sling_throw, -8.0, False),
+    "sling_load": (arsenal.sling_load, -14.0, False),
+    "sling_empty": (arsenal.sling_empty, -15.0, False),
+    "pot_bounce": (arsenal.pot_bounce, -8.0, False),
+    "pot_burst": (arsenal.pot_burst, -3.0, False),
+    "rifle_fire": (arsenal.rifle_fire, -0.5, False),
+    "rifle_tail_yard": (arsenal.rifle_tail_yard, -7.0, False),
+    "rifle_tail_house": (arsenal.rifle_tail_house, -8.0, False),
+    "rifle_bolt": (arsenal.rifle_bolt, -11.0, False),
+    "rifle_empty": (arsenal.rifle_empty, -14.0, False),
+    "pickup_bullets": (arsenal.pickup_bullets, -7.0, False),
+    "pickup_nails": (arsenal.pickup_nails, -7.0, False),
+    "pickup_pots": (arsenal.pickup_pots, -7.0, False),
     "bubak_idle_1": (bubak.bubak_idle(0), -13.0, False),
     "bubak_idle_2": (bubak.bubak_idle(1), -13.0, False),
     "bubak_alert": (bubak.bubak_alert, -6.0, False),

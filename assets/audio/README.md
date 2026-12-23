@@ -34,6 +34,8 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | bubak_step_2 | 0.30 | no | Straw shuffle in snow |
 | bubak_windup | 0.60 | no | Rising rasping inhale, loudest bubák sound |
 | checkpoint | 1.50 | no | Small church bell far away and a warm D major chord |
+| crank_empty | 0.35 | no | Crank turned dry: ratchet clacks, no nails (stereo) |
+| crank_spin | 1.00 | yes | Nail crank drum turning: gear teeth 32 times a second over a low wooden rumble (stereo) |
 | creature_ignite | 0.80 | no | Whoosh as a creature catches fire |
 | dog_bark_far | 1.00 | no | Two barks of a dog far down the valley |
 | door_creak | 1.50 | no | Wooden door creaking open |
@@ -54,17 +56,34 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | land_soft | 0.30 | no | Small landing in snow |
 | lantern | 3.00 | yes | Lantern hiss and flicker |
 | level_exit | 2.00 | no | Drum, two bells, rising warm chord |
+| nail_fire | 0.20 | no | One nail driven out by the spring: dull thwack, iron hiss, rattle (stereo) |
 | pickup_armour | 0.80 | no | Wool and creaking leather, low chime |
+| pickup_bullets | 0.80 | no | Paper cartridge pack picked up: rustle and brass clink |
 | pickup_health | 0.80 | no | Clay bottle clink, slosh, two-note chime |
 | pickup_key | 0.60 | no | Iron keys jingling, chime |
 | pickup_limewash | 0.80 | no | Liquid slosh with bubbles, bright chime |
+| pickup_nails | 0.80 | no | Box of nails picked up: loose metal rattle |
+| pickup_pots | 0.80 | no | Salt pots picked up: clay knock and a salt hiss |
 | pickup_shells | 0.80 | no | Two shells clack, pouch, bright chime |
+| pickup_ward | 1.00 | no | A new ward shape learned: soft bell over a brush stroke |
 | pickup_weapon | 1.00 | no | Weapon handled, rising four-bell chime over a warm low drone |
 | player_death | 1.50 | no | Hit, falling groan, knees and body into snow |
 | player_hurt_1 | 0.45 | no | Pained exhale and a body thud |
 | player_hurt_2 | 0.45 | no | Pained exhale and a body thud, other vowel |
+| pot_bounce | 0.30 | no | Salt pot off a wall: hollow clay knock |
+| pot_burst | 0.90 | no | Salt pot breaking: shards, a dry hiss of grains, a soft thump |
 | results_stamp | 0.70 | no | Wooden stamp thud with a bright ring |
 | results_tick | 0.08 | no | Brush tick for counting numbers |
+| revolver_empty | 0.20 | no | Pepperbox hammer on a spent barrel (stereo) |
+| revolver_fire | 0.40 | no | Pepperbox shot: dry crack, lighter than the shotgun (stereo) |
+| revolver_tail_house | 0.70 | no | Pepperbox shot tail between houses (stereo) |
+| revolver_tail_yard | 1.60 | no | Pepperbox shot tail over open snow (stereo) |
+| revolver_turn | 0.30 | no | Pepperbox barrel cluster turning one chamber: ratchet and lock click (stereo) |
+| rifle_bolt | 0.75 | no | Bear rifle bolt timed to the view model: lift, back with the case thrown, forward, down (stereo) |
+| rifle_empty | 0.25 | no | Bear rifle trigger on an empty chamber (stereo) |
+| rifle_fire | 0.70 | no | Bear rifle shot: deep boom with a long low end (stereo) |
+| rifle_tail_house | 1.10 | no | Bear rifle tail between houses (stereo) |
+| rifle_tail_yard | 2.80 | no | Bear rifle tail over open snow, a long roll (stereo) |
 | secret_found | 1.50 | no | Cimbalom run up the D dorian scale with a bell |
 | shotgun_empty | 0.20 | no | Dry hammer click, no shells (stereo) |
 | shotgun_fire | 0.50 | no | Double shotgun near layer: hammer click, broadband crack, low body thump, short iron ring (stereo) |
@@ -72,6 +91,9 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | shotgun_tail_house | 0.90 | no | Indoor tail played with shotgun_fire: small log room (stereo) |
 | shotgun_tail_yard | 2.20 | no | Outdoor tail played with shotgun_fire: ground bounce, house and hill slaps, each duller (stereo) |
 | slide | 0.60 | no | Snow spray slide |
+| sling_empty | 0.30 | no | Sling swung with no pot: leather whoosh only (stereo) |
+| sling_load | 0.40 | no | Salt pot taken from the bag into the pouch: cloth and a clay knock (stereo) |
+| sling_throw | 0.45 | no | Sling throw: rising whoosh and the snap of the cord (stereo) |
 | step_snow_1 | 0.36 | no | Footstep in cold crunchy snow |
 | step_snow_2 | 0.36 | no | Footstep in cold crunchy snow |
 | step_snow_3 | 0.36 | no | Footstep in cold crunchy snow |
@@ -83,12 +105,18 @@ Loops are seamless: import WAV loops with loop mode Forward and OGG music with l
 | ui_confirm | 0.60 | no | Wood block and small bell |
 | ui_error | 0.30 | no | Two muffled low knocks |
 | ui_hover | 0.07 | no | Tiny high wood tick |
+| ward_bell | 1.40 | no | Star ward push: a struck bell and a short shove of air |
+| ward_bind | 0.90 | no | A creature steps into a knot: cold falling chime and a tightening creak |
 | ward_brush | 0.50 | no | Wet limewash brush stroke |
 | ward_burn | 2.00 | yes | Sun ward fire roar with crackle |
+| ward_erase | 1.20 | no | A striga erasing a ward: dry rag rasp and a low falling whine |
 | ward_fade | 1.00 | no | Ward fizzles out |
+| ward_hum | 2.40 | yes | A knot holding: low cold breathing drone with a little frost crackle |
 | ward_invalid | 0.32 | no | Muffled two-knock denial |
 | ward_live | 1.20 | no | Ward goes live: bright chime over a low warm bloom |
+| ward_smear | 0.60 | no | A mora dragging claws through wall paint: slick squelch and a scratch |
 | ward_warm | 0.90 | no | Soft warm whoosh, player standing in their own sun |
+| ward_wash | 1.00 | no | Water over limewash: a splash, the paint running off in a hiss |
 | weapon_raise | 0.40 | no | Cloth and a metal clack when a weapon comes up |
 | wind | 12.00 | yes | Cold mountain wind with gusts and whistle (stereo) |
 | wolf_alert | 0.50 | no | Short bark |

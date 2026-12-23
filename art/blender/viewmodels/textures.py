@@ -115,6 +115,11 @@ def hand(fingers, thumb, size=1024, seed=11):
         for jy in (fy - 0.012, joints[1], joints[2]):
             crease += line(y - jy, 0.0008) * (np.abs(x - fx) < radius * 1.1) * palm * 1.2
     base, way, lengths = thumb
+    flush = np.zeros(shape)
+    for fx, fy, lengths_f, radius in fingers.values():
+        near = np.abs(x - fx) < radius * 1.3
+        flush += np.exp(-((y - fy) / 0.012) ** 2) * near * 0.8
+        flush += _smooth(fy + sum(lengths_f) - 0.03, fy + sum(lengths_f), y) * near
     for along in (lengths[0], lengths[0] + lengths[1]):
         jx, jy = base[0] + way[0] * along, base[1] + way[1] * along
         across = line((x - jx) * way[0] + (y - jy) * way[1], 0.0006)
@@ -131,9 +136,15 @@ def hand(fingers, thumb, size=1024, seed=11):
     crease += (life + head + heart) * palm
     ridge *= ~palm
     vein *= ~palm
-    colour = _mix(hexcolour("#E3BBA3"), hexcolour("#EECAB4"), mottle)
-    colour = _mix(colour, hexcolour("#DA9A88"), blotch * 0.25)
-    colour = _mix(colour, hexcolour("#B8A4B4"), vein * 0.12)
+    # A shepherd's hands out in the cold: the back weathered a warm tan, the palm paler and
+    # pinker, knuckles and finger ends flushed red with the frost, never the flat beige of
+    # clay. Blood shows under the thin skin over the joints; the veins read blue-grey.
+    back = _mix(hexcolour("#C48A69"), hexcolour("#D39C7B"), mottle)
+    inner = _mix(hexcolour("#D9A188"), hexcolour("#E3B097"), mottle)
+    colour = np.where(palm[..., None], inner, back)
+    colour = _mix(colour, hexcolour("#B8604E"), blotch * 0.3)
+    colour = _mix(colour, hexcolour("#B5604F"), np.clip(flush, 0, 1) * 0.45)
+    colour = _mix(colour, hexcolour("#8C8AA6"), vein * 0.22)
     colour = colour * (0.97 + pores[..., None] * 0.05) * (1 - np.clip(crease, 0, 1)[..., None] * 0.22)
     colour = colour * (1 + ridge[..., None] * 0.06)
     specks = _smooth(0.86, 0.92, noise(shape, (40, 80), seed + 4, 2)) * _smooth(0.62, 0.72, noise(shape, (4, 8), seed + 5))
@@ -242,18 +253,19 @@ def case_hardened(size=256, seed=81):
             "height": fine * 0.15}
 
 
-def engraving(width, height, seed, draw, steel=case_hardened):
-    """Bright cut lines on steel (case hardened unless another maker is given). draw(u, v)
-    gives 0..1 line strength."""
+def engraving(width, height, seed, draw, steel=case_hardened, ink="#E4DDCC", grime=-0.08):
+    """Cut lines on steel (case hardened unless another maker is given). draw(u, v) gives 0..1
+    line strength. ink is the colour of the cuts (bright on steel; dark on brass, where the
+    cuts hold old oil and soot) and grime how much rougher the cuts are than the metal."""
     v, u = np.mgrid[0:height, 0:width]
     u, v = (u + 0.5) / width, 1 - (v + 0.5) / height
     lines = np.clip(draw(u, v), 0, 1)
     base = steel(max(width, height), seed)
     colour = base["colour"][:height, :width] * 0.8
-    colour = _mix(colour, hexcolour("#E4DDCC"), lines * 0.9)
+    colour = _mix(colour, hexcolour(ink), lines * 0.9)
     cut = _smooth(0.0, 0.6, lines)
-    return {"colour": colour, "rough": base["rough"][:height, :width] - lines * 0.08,
-            "metal": base["metal"][:height, :width], "height": -cut}
+    return {"colour": colour, "rough": base["rough"][:height, :width] + lines * grime,
+            "metal": base["metal"][:height, :width] * (1 - lines * max(grime, 0.0)), "height": -cut}
 
 
 def outline_distance(u, v, outline, aspect):

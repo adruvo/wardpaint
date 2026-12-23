@@ -9,12 +9,31 @@ extends Node
 const OUT_DIR: String = "res://out/autoplay"
 const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
+const ARENA: String = "res://content/levels/arena.json"
 
-## Scenario from --autoplay=NAME: "smoke" (menus) or "level" (level 1 played by the bot,
-## with frame sequences of shots, kills and wards; run it with --fixed-fps 60).
+## Scenario from --autoplay=NAME: "smoke" (menus), "level" (level 1 played by the bot,
+## with frame sequences of shots, kills and wards) or "arena" (the proving yard: every
+## weapon, the three wards and the creatures' counters to them). Run the last two with
+## --fixed-fps 60.
 var argument: String = "smoke"
 ## Frame bursts left per kind of moment, so the sheets show the first few of each.
-var _bursts: Dictionary[String, int] = {"shot": 3, "swing": 2, "kill": 3, "ward": 1, "hurt": 1}
+var _bursts: Dictionary[String, int] = {
+	"shot": 3,
+	"swing": 2,
+	"kill": 3,
+	"ward": 1,
+	"hurt": 1,
+	"shot_revolver": 2,
+	"shot_nail_crank": 1,
+	"shot_sling": 2,
+	"shot_rifle": 2,
+	"shot_shotgun": 1,
+	"burst": 2,
+	"ward_knot": 1,
+	"ward_star": 1,
+	"bound": 1,
+	"repelled": 2,
+}
 var _bursting: bool = false
 
 var _shot_index: int = 0
@@ -35,6 +54,8 @@ func _ready() -> void:
 	Save.use_path(SAVE_PATH)
 	if argument == "level":
 		await _level()
+	elif argument == "arena":
+		await _arena()
 	else:
 		await _smoke()
 	if _failed:
@@ -90,32 +111,17 @@ func _level() -> void:
 	_expect_scene("MainMenu")
 	await _shot("menu")
 	await _key(KEY_ENTER)
+	await _wait(0.5)
+	_expect_node("DifficultyDialog")
+	await _shot("difficulty")
+	await _key(KEY_ENTER)
 	var runner: LevelRunner = await _level_runner()
 	if runner == null:
 		_fail("the level did not start")
 		return
 	await _wait(0.5)
 	await _shot("level_start")
-	var pilot: BotPilot = BotPilot.new()
-	pilot.start(runner)
-	runner.add_child(pilot)
-	runner.loop.weapon_fired.connect(
-		func(event: WeaponEvent, _impacts: Array[HitInfo]) -> void:
-			_burst("shot" if event.kind == WeaponEvent.Kind.SHOT else "swing", 14)
-	)
-	runner.loop.creature_happened.connect(
-		func(event: CreatureEvent) -> void:
-			if event.kind == CreatureEvent.Kind.DIED:
-				_burst("kill", 24)
-	)
-	runner.loop.ward_happened.connect(
-		func(event: WardEvent) -> void:
-			if event.kind == WardEvent.Kind.STARTED:
-				_burst("ward", 40)
-	)
-	runner.loop.player_hurt.connect(
-		func(_amount: float, _from: Vector3) -> void: _burst("hurt", 12)
-	)
+	var pilot: BotPilot = _watch(runner)
 	var paused: bool = false
 	var since_shot: float = 0.0
 	while (
@@ -144,6 +150,86 @@ func _level() -> void:
 	if not _failed:
 		print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
 	get_tree().quit(0 if not _failed else 1)
+
+
+## The proving yard: the bot takes every weapon and ward from the bench and plays the
+## fights; then the creatures' counters are shown on wards painted for them, and the
+## difficulty is changed mid run.
+func _arena() -> void:
+	LevelLaunch.start(ARENA, LevelLaunch.Mode.NEW)
+	LevelLaunch.difficulty = DifficultyDef.Level.SHEPHERD
+	get_tree().change_scene_to_file(LevelLaunch.SCENE)
+	var runner: LevelRunner = await _level_runner()
+	if runner == null:
+		_fail("the arena did not start")
+		return
+	await _wait(0.5)
+	await _shot("arena_start")
+	# The yard is about the weapons and wards: no kill sheets (level 1 has them).
+	_bursts["kill"] = 0
+	_bursts["shot"] = 0
+	_bursts["shot_revolver"] = 1
+	_bursts["shot_sling"] = 1
+	var pilot: BotPilot = _watch(runner)
+	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 300.0:
+		await get_tree().process_frame
+		if runner.session.director.is_finished(&"pack"):
+			break
+	pilot.stop()
+	print(pilot.report.text())
+	var used: Array[StringName] = pilot.report.weapons_used
+	for weapon: StringName in [&"revolver", &"nail_crank", &"sling", &"rifle", &"shotgun"]:
+		if not used.has(weapon):
+			_fail("the bot never fired the %s in the arena" % weapon)
+	await ArenaCounters.new().show_all(runner, self)
+	runner.set_difficulty(DifficultyDef.Level.HOLLOW_NIGHT)
+	await _wait(0.3)
+	await _shot("difficulty_changed")
+	if runner.session.run.lowest_difficulty != DifficultyDef.Level.SHEPHERD:
+		_fail("the run forgot that Shepherd was played")
+	if not _failed:
+		print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
+	get_tree().quit(0 if not _failed else 1)
+
+
+## A bot playing the runner's level, with frame bursts on the moments worth a sheet.
+func _watch(runner: LevelRunner) -> BotPilot:
+	var pilot: BotPilot = BotPilot.new()
+	pilot.start(runner)
+	runner.add_child(pilot)
+	runner.loop.weapon_fired.connect(
+		func(event: WeaponEvent, _impacts: Array[HitInfo]) -> void:
+			if event.kind == WeaponEvent.Kind.SHOT:
+				var own: String = "shot_%s" % event.weapon.id
+				_burst(own if _bursts.get(own, 0) > 0 else "shot", 14)
+			elif event.kind == WeaponEvent.Kind.SWING:
+				_burst("swing", 14)
+	)
+	runner.loop.projectile_happened.connect(
+		func(event: ProjectileEvent) -> void:
+			if event.kind == ProjectileEvent.Kind.BURST:
+				_burst("burst", 16)
+	)
+	runner.loop.creature_happened.connect(
+		func(event: CreatureEvent) -> void:
+			if event.kind == CreatureEvent.Kind.DIED:
+				_burst("kill", 24)
+	)
+	runner.loop.ward_happened.connect(
+		func(event: WardEvent) -> void:
+			match event.kind:
+				WardEvent.Kind.STARTED:
+					var own: String = "ward_%s" % event.ward.def.id
+					_burst(own if _bursts.get(own, 0) > 0 else "ward", 40)
+				WardEvent.Kind.BOUND:
+					_burst("bound", 20)
+				WardEvent.Kind.REPELLED:
+					_burst("repelled", 14)
+	)
+	runner.loop.player_hurt.connect(
+		func(_amount: float, _from: Vector3) -> void: _burst("hurt", 12)
+	)
+	return pilot
 
 
 func _level_runner() -> LevelRunner:
@@ -191,6 +277,11 @@ func _pad(button: JoyButton) -> void:
 	await _wait(0.12)
 
 
+## A screenshot named by label (ArenaCounters calls this too).
+func shot(label: String) -> void:
+	await _shot(label)
+
+
 func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	var image: Image = get_viewport().get_texture().get_image()
@@ -211,6 +302,11 @@ func _expect_node(node_name: String) -> void:
 	var scene: Node = get_tree().current_scene
 	if scene == null or scene.find_child(node_name, true, false) == null:
 		_fail("expected node %s on screen" % node_name)
+
+
+## Marks the run failed (ArenaCounters calls this too).
+func fail(message: String) -> void:
+	_fail(message)
 
 
 func _fail(message: String) -> void:

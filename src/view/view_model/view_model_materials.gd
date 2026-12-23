@@ -1,7 +1,8 @@
 class_name ViewModelMaterials
 extends RefCounted
 ## Swaps the imported materials of a view model for the view model shader, keeping the
-## textures and numbers of the original.
+## textures and numbers of the original. The material named "skin" gets the shader's skin
+## light (subsurface warmth and red edges).
 
 const SHADER: Shader = preload("res://assets/shaders/view_model.gdshader")
 
@@ -37,6 +38,8 @@ static func to_view_model(source: Material) -> ShaderMaterial:
 			material.set_shader_parameter(&"normal_texture", base.normal_texture)
 			material.set_shader_parameter(&"use_normal", true)
 			material.set_shader_parameter(&"normal_scale", base.normal_scale)
+		if base.resource_name == "skin":
+			material.set_shader_parameter(&"skin", 1.0)
 		if base.emission_enabled:
 			material.set_shader_parameter(
 				&"emission", base.emission * base.emission_energy_multiplier

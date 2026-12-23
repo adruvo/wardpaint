@@ -38,3 +38,30 @@ func test_wrong_value_types_are_kept_for_the_reader_to_check() -> void:
 	var data: Dictionary = SaveMigrations.migrate({"version": 1, "levels": "broken"})
 	assert_str(str(data["levels"])).is_equal("broken")
 	assert_dict(data["run"]).is_empty()
+
+
+func test_v1_run_gets_its_difficulty_as_the_lowest_played() -> void:
+	var source: Dictionary = {
+		"version": 1, "levels": {}, "run": {"level": "c1_l1", "difficulty": 2}
+	}
+	var data: Dictionary = SaveMigrations.migrate(source)
+	var run: Dictionary = data["run"]
+	assert_int(SaveMigrations.version_of(data)).is_equal(2)
+	var lowest: float = run["lowest_difficulty"]
+	assert_float(lowest).is_equal(2.0)
+	var empty: Dictionary = SaveMigrations.migrate({"version": 1, "levels": {}, "run": {}})
+	var no_run: Dictionary = empty["run"]
+	assert_bool(no_run.has("lowest_difficulty")).is_false()
+
+
+func test_v2_fixture_loads_unchanged() -> void:
+	var text: String = FileAccess.get_file_as_string("res://test/fixtures/saves/v2.json")
+	var parsed: Variant = JSON.parse_string(text)
+	assert_bool(parsed is Dictionary).is_true()
+	var source: Dictionary = parsed
+	var data: Dictionary = SaveMigrations.migrate(source)
+	var run: Dictionary = data["run"]
+	var lowest: float = run["lowest_difficulty"]
+	var difficulty: float = run["difficulty"]
+	assert_float(lowest).is_equal(1.0)
+	assert_float(difficulty).is_equal(2.0)

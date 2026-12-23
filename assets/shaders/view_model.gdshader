@@ -16,6 +16,9 @@ uniform bool use_normal = false;
 uniform float normal_scale = 1.0;
 uniform vec3 emission : source_color = vec3(0.0);
 uniform float vertical_fov = 50.0;
+// 1 on skin: light scatters under it (subsurface) and shows warm red at the thin edges and
+// against the light, the way fingers glow in front of a lamp.
+uniform float skin : hint_range(0.0, 1.0) = 0.0;
 
 void vertex() {
 	vec4 view_position = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
@@ -36,6 +39,12 @@ void fragment() {
 	ROUGHNESS = roughness * texture(roughness_texture, UV).g;
 	METALLIC = metallic * texture(metallic_texture, UV).b;
 	EMISSION = emission;
+	if (skin > 0.0) {
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		SSS_STRENGTH = 0.45 * skin;
+		BACKLIGHT = vec3(0.55, 0.18, 0.1) * skin;
+		EMISSION += albedo.rgb * vec3(0.5, 0.12, 0.06) * edge * 0.25 * skin;
+	}
 	if (use_normal) {
 		NORMAL_MAP = texture(normal_texture, UV).rgb;
 		NORMAL_MAP_DEPTH = normal_scale;

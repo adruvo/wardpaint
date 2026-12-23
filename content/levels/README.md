@@ -49,9 +49,9 @@ a hill the flat's `height` is the hill's height there.
 | `zones` | Trigger boxes: `id`, `at`, `y`, `size`; conditions `requires_ward`, `requires_weapon`, `requires_item`, `requires_encounter` (ignored in a time trial); actions `start`, `prompt` + `action`, `keeper_ward`, `checkpoint`, `secret`, `exit` |
 | `spawns` | Player spawns: `start` and one per checkpoint id |
 | `markers` | Named points the encounters spawn creatures at |
-| `encounters` | `id`, `waves` [{`after_left`, `delay`, `spawns` [{`creature`, `marker`, `pack`, `delay`}]}] |
+| `encounters` | `id`, `waves` [{`after_left`, `delay`, `spawns` [{`creature`, `marker`, `pack`, `delay`, `alerted`, `from`}]}]. `from` is the easiest difficulty the spawn appears on (`shepherd`, `night_watch`, `hollow_night`; missing means every level): Pilgrim meets fewer creatures, the two hard levels more (docs/gdd.md "Difficulty") |
 | `views` | Viewpoints for `tools\level_preview.cmd`: `id`, `at` [x, y, z] (y above the snow), `look` |
-| `bot_route` | The bot's waypoints (docs/testing.md): `to`, `straight`, `jump_at`, `look`, `use`, `ward_at`, `wait` (an encounter), `resume` (a checkpoint id the route continues from) |
+| `bot_route` | The bot's waypoints (docs/testing.md): `to`, `straight`, `jump_at`, `look`, `use`, `ward_at`, `ward_slot` (the ward shape to paint with), `weapon` (the weapon the bot prefers from here on), `wait` (an encounter; a step with `wait` does not walk, put the walk in the step before), `resume` (a checkpoint id the route continues from) |
 
 `test/unit/level_data_test.gd` checks that everything a layout names exists: pickups,
 creatures, markers, encounters, input actions of prompts and their texts in both languages.

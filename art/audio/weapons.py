@@ -41,8 +41,11 @@ def shotgun_fire(rng):
 
 def shotgun_tail_yard(rng):
     """The valley answers: a ground bounce, houses near, hills far, each duller than the last."""
-    length = 2.2
-    dry = blast(rng, 0.4)
+    return tail_yard(rng, blast(rng, 0.4))
+
+
+def tail_yard(rng, dry, length=2.2):
+    """The outdoor echo of any shot: slaps off the houses and hills, then the valley's wash."""
     sides = [silence(length), silence(length)]
     slaps = ((0.012, 0.55, 3800, 0), (0.16, 0.42, 2600, 1), (0.29, 0.34, 2100, 0), (0.52, 0.3, 1400, 1),
              (0.78, 0.2, 1100, 0), (1.07, 0.14, 800, 1), (1.42, 0.08, 600, 0))
@@ -62,8 +65,10 @@ def shotgun_tail_yard(rng):
 
 def shotgun_tail_house(rng):
     """A small log room: dense early reflections and a short woody boom."""
-    length = 0.9
-    dry = blast(rng, 0.4)
+    return tail_house(rng, blast(rng, 0.4))
+
+
+def tail_house(rng, dry, length=0.9):
     sides = []
     for channel in range(2):
         early = tuple((at + channel * 0.0007, size) for at, size in

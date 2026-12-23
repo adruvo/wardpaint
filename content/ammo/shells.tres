@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="AmmoDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/ammo_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"shells"
+name_key = "AMMO_SHELLS"
+max_amount = 40
+icon = 0

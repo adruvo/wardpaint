@@ -1,0 +1,32 @@
+class_name ProjectileDef
+extends Resource
+## Something thrown or shot that flies through the world for a while: the nail crank's
+## nails, the salt pots, later the creatures' sparks and curse bolts (docs/architecture.md,
+## "Projectiles"). The damage comes from whoever launched it.
+
+@export var id: StringName = &""
+## Launch speed in metres per second and gravity in metres per second squared.
+@export var speed: float = 100.0
+@export var gravity: float = 0.0
+## Radius of the flying body against creatures, the player and walls, metres.
+@export var radius: float = 0.02
+## Bounces off the world before the next touch stops it, and the share of speed kept.
+@export var bounces: int = 0
+@export var bounce_keep: float = 0.45
+## Seconds it flies before it bursts or drops: nothing flies forever.
+@export var lifetime: float = 2.0
+## Splash: full damage at the centre falling to splash_min at the radius (0: no splash).
+@export var splash_radius: float = 0.0
+@export var splash_min: float = 1.0
+## Speed given outward to light creatures by a full splash, metres per second.
+@export var splash_knockback: float = 0.0
+## True when a lifetime ending in the air still bursts (a pot), false when it just drops.
+@export var bursts_on_expiry: bool = false
+## What the view draws in flight, and the sounds of a bounce and a burst.
+@export var look: StringName = &""
+@export var bounce_sound: StringName = &""
+@export var burst_sound: StringName = &""
+
+
+func splashes() -> bool:
+	return splash_radius > 0.0

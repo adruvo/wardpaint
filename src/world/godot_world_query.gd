@@ -2,9 +2,6 @@ class_name GodotWorldQuery
 extends WorldQuery
 ## Answers the rules' geometry questions with the physics server of the running level.
 
-const WORLD_MASK: int = 1
-const CREATURE_MASK: int = 1 << 2
-
 var _space: PhysicsDirectSpaceState3D
 
 
@@ -44,6 +41,7 @@ func ray(from: Vector3, to: Vector3, mask: int, exclude: Array[RID] = []) -> Hit
 	if collider is Node:
 		var node: Node = collider
 		hit.collider_path = node.get_path()
+	hit.rid = result["rid"]
 	return hit
 
 
@@ -54,4 +52,5 @@ func surface(from: Vector3, direction: Vector3, reach: float) -> SurfaceReport:
 		return SurfaceReport.new()
 	var report: SurfaceReport = SurfaceReport.at(hit.point, hit.normal, hit.distance)
 	report.paintable = hit.matter != Matter.Kind.ICE
+	report.aim = direction
 	return report

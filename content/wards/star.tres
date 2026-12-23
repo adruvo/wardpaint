@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WardDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/ward_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"star"
+name_key = "WARD_STAR"
+motif = &"star"
+slot = 3
+effect = 2
+shape = 1
+cost = 30.0
+lifetime = 30.0
+size = 2.4
+width = 0.8
+paint_seconds = 0.5
+max_distance = 4.0
+charges = 8
+push_speed = 9.0
+warn_seconds = 1.0
+glow_color = Color(1, 0.95, 0.84, 1)
+effect_sound = &"ward_bell"

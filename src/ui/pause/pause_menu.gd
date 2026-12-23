@@ -1,13 +1,20 @@
 class_name PauseMenu
 extends Control
-## The pause menu over a running level: resume, restart from the checkpoint, settings,
-## back to the main menu. Pauses the tree while open; works on keyboard, pad and mouse.
+## The pause menu over a running level: resume, restart from the checkpoint, difficulty
+## (changeable at any time), settings, back to the main menu. Pauses the tree while open;
+## works on keyboard, pad and mouse.
 
 signal resumed
 signal restart_requested
 signal quit_requested
+signal difficulty_chosen(level: int)
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+
+## The difficulty in force, for the dialog's focus.
+var difficulty: int = 1
+## False in a time trial, which always runs on Shepherd.
+var allow_difficulty: bool = true
 
 var _panel: OrnamentPanel
 var _resume: Button
@@ -36,6 +43,8 @@ func _ready() -> void:
 	column.add_child(title)
 	_resume = _button(column, "PAUSE_RESUME", func() -> void: close())
 	_button(column, "PAUSE_RESTART", func() -> void: restart_requested.emit())
+	if allow_difficulty:
+		_button(column, "DIFFICULTY_OPTION", _on_difficulty)
 	_button(column, "MENU_SETTINGS", _on_settings)
 	_button(column, "PAUSE_QUIT", func() -> void: quit_requested.emit())
 	UiOverlay.focus(_resume)
@@ -52,6 +61,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func close() -> void:
 	resumed.emit()
 	queue_free()
+
+
+func _on_difficulty() -> void:
+	var dialog: DifficultyDialog = DifficultyDialog.create(difficulty, false)
+	UiOverlay.open(_panel, dialog, self)
+	dialog.chosen.connect(
+		func(level: int) -> void:
+			difficulty = level
+			difficulty_chosen.emit(level)
+	)
 
 
 func _on_settings() -> void:

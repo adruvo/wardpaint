@@ -1,7 +1,8 @@
 class_name LevelLaunch
 extends RefCounted
-## What the next level scene should start: which level, and whether it is a new
-## campaign run, a run continued from its checkpoint, or a time trial.
+## What the next level scene should start: which level, whether it is a new campaign
+## run, a run continued from its checkpoint, or a time trial, and on which difficulty a new
+## one starts (a continued run keeps its own).
 
 enum Mode { NEW, CONTINUE, TIME_TRIAL }
 
@@ -12,6 +13,7 @@ const TIME_TRIAL_SEED: int = 1913
 
 static var level_path: String = FIRST_LEVEL
 static var mode: Mode = Mode.NEW
+static var difficulty: int = 1
 
 
 static func start(path: String, launch_mode: Mode) -> void:

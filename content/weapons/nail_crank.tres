@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/weapon_def.gd" id="1"]
+[ext_resource type="Resource" path="res://content/projectiles/nail.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"nail_crank"
+name_key = "WEAPON_NAIL_CRANK"
+slot = 4
+fire_kind = 3
+damage = 14.0
+spread_degrees = 1.4
+max_range = 135.0
+refire_seconds = 0.1
+spin_up_seconds = 0.15
+ammo_type = &"nails"
+ammo_per_shot = 1
+knockback = 0.7
+projectile = ExtResource("2")
+raise_seconds = 0.28
+lower_seconds = 0.14
+recoil_pitch_degrees = 0.25
+recoil_recover_seconds = 0.08
+noise_radius = 30.0
+muzzle_flash = 0.35
+view_model = "res://assets/models/viewmodels/nail_crank.glb"
+fire_sound = &"nail_fire"
+spin_sound = &"crank_spin"
+empty_sound = &"crank_empty"

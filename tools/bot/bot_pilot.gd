@@ -2,8 +2,9 @@ class_name BotPilot
 extends Node
 ## Plays a running level with real input actions (docs/testing.md, "Bot playthroughs"):
 ## follows the level's authored route over the navigation mesh, aims at visible creatures
-## with a human-like reaction (180 ms) and turn speed, fights with the best weapon it has,
-## presses use, jump and the ward where the route says. Never teleports.
+## with a human-like reaction (180 ms) and turn speed, fights with the weapon that fits
+## (BotArms), keeps off walls, presses use, jump and the ward (of a chosen shape) where the
+## route says. Never teleports.
 
 signal finished(report: BotReport)
 
@@ -18,7 +19,6 @@ const GIVE_UP_SECONDS: float = 1200.0
 const HUNT_AFTER: float = 6.0
 ## After this long fighting from range the bot walks in, as a player does with a circling pack.
 const CLOSE_IN_AFTER: float = 6.0
-const MOVES: Array[StringName] = [&"move_up", &"move_down", &"move_left", &"move_right"]
 const STICK_ACTIONS: Array[StringName] = [
 	&"move_up",
 	&"move_down",
@@ -49,6 +49,8 @@ var _waited: float = 0.0
 var _last_health: float = 0.0
 var _done: bool = false
 var _was_dead: bool = false
+## The weapon the route asks for (proving yard), empty when the bot chooses alone.
+var _prefer: StringName = &""
 
 
 func start(level_runner: LevelRunner) -> void:
@@ -59,6 +61,20 @@ func start(level_runner: LevelRunner) -> void:
 	_last_health = runner.session.player.health
 	_resume()
 	runner.loop.player_died.connect(func() -> void: report.deaths += 1)
+	runner.loop.weapon_fired.connect(
+		func(event: WeaponEvent, _impacts: Array[HitInfo]) -> void:
+			var fired: bool = (
+				event.kind == WeaponEvent.Kind.SHOT or event.kind == WeaponEvent.Kind.SWING
+			)
+			if fired and not report.weapons_used.has(event.weapon.id):
+				report.weapons_used.append(event.weapon.id)
+	)
+
+
+## Lets go of every control and stops playing (a script takes over the player).
+func stop() -> void:
+	_done = true
+	BotKeys.release_all()
 
 
 func _physics_process(dt: float) -> void:
@@ -83,14 +99,14 @@ func _physics_process(dt: float) -> void:
 		return
 	if runner.state != LevelRunner.State.PLAYING:
 		_was_dead = _was_dead or runner.state == LevelRunner.State.DEAD
-		_release()
+		BotKeys.release_all()
 		return
 	if _was_dead:
 		_was_dead = false
 		passive_at = ""
 		_resume()
 	if _is_passive():
-		_release()
+		BotKeys.release_all()
 		return
 	_target = _pick_target()
 	if _target != null:
@@ -101,7 +117,7 @@ func _physics_process(dt: float) -> void:
 	if _step >= _route.size():
 		_waited += dt
 		if _waited < HUNT_AFTER or not _hunt(dt):
-			_release()
+			BotKeys.release_all()
 		return
 	_follow(dt, _route[_step])
 
@@ -133,23 +149,23 @@ func _is_passive() -> bool:
 
 
 func _follow(dt: float, step: Dictionary) -> void:
-	_release_fire()
+	BotKeys.release_fire()
 	if step.has("wait"):
 		var encounter: StringName = StringName(LevelData.text(step, "wait"))
 		_waited += dt
 		if runner.session.director.is_finished(encounter) or _waited > 60.0:
 			_next()
-		elif _waited > HUNT_AFTER and not _hunt(dt):
-			_release()
+		elif _waited > HUNT_AFTER and not _hunt(dt, encounter):
+			BotKeys.release_all()
 		return
 	var goal: Vector3 = _ground(LevelData.vec3(step, "to"))
 	var me: Vector3 = runner.player.global_position
 	if _flat(goal - me).length() < ARRIVE:
-		_release()
+		BotKeys.release_all()
 		_arrive(step, dt)
 		return
 	if step.has("jump_at") and _flat(LevelData.vec3(step, "jump_at") - me).length() < 1.3:
-		_tap(&"jump")
+		BotKeys.tap(&"jump")
 	if _path.is_empty():
 		# A straight step that keeps sticking (a fight pushed the bot off its line) is walked
 		# along the navigation mesh instead.
@@ -160,7 +176,10 @@ func _follow(dt: float, step: Dictionary) -> void:
 		_path_index += 1
 		point = _path[_path_index]
 	_look_toward(Vector3(point.x, runner.player.eye().y, point.z), dt)
-	_drive(_flat(point - me).normalized())
+	var way: Vector3 = _flat(point - me).normalized()
+	# Keep off walls, unless the bot is already stuck: in a tight gap the feelers on both
+	# sides would hold it in place.
+	_drive(way if _stuck_times > 0 else BotArms.clearance(runner.loop.query, me, way))
 	_unstick(dt)
 
 
@@ -171,15 +190,32 @@ func _arrive(step: Dictionary, dt: float) -> void:
 	if step.has(look_key) and _look_toward(LevelData.vec3(step, look_key), dt) > deg_to_rad(2.0):
 		return
 	if LevelData.flag(step, "use", false):
-		_tap(&"use")
+		BotKeys.tap(&"use")
+	if step.has("ward_slot") and not _ward_selected(int(LevelData.num(step, "ward_slot", 1.0))):
+		return
 	if step.has("ward_at"):
-		_tap(&"ward")
+		BotKeys.tap(&"ward")
 		report.wards += 1
 	_next()
 
 
+## True when the ward of the slot is selected; otherwise asks for it (Shift+number) and
+## the paint waits a tick.
+func _ward_selected(slot: int) -> bool:
+	var field: WardField = runner.session.wards
+	var def: WardDef = field.defs.get(field.selected, null)
+	if def != null and def.slot == slot:
+		return true
+	BotKeys.tap(StringName("ward_%d" % slot))
+	return false
+
+
+## Moves on to the next route step; its weapon wish counts at once, also in a fight that
+## started before the bot walked there.
 func _next() -> void:
 	_step += 1
+	if _step < _route.size() and _route[_step].has("weapon"):
+		_prefer = StringName(LevelData.text(_route[_step], "weapon"))
 	_waited = 0.0
 	_stuck_times = 0
 	_path = PackedVector3Array()
@@ -205,7 +241,7 @@ func _unstick(dt: float) -> void:
 	var speed: float = _flat(runner.player.velocity).length()
 	_stuck = _stuck + dt if speed < 0.6 else 0.0
 	if _stuck > STUCK_SECONDS:
-		_tap(&"jump")
+		BotKeys.tap(&"jump")
 		_stuck = 0.0
 		_stuck_times += 1
 		_path = PackedVector3Array()
@@ -215,11 +251,15 @@ func _fight(dt: float) -> void:
 	var core: Vector3 = _target.core()
 	var me: Vector3 = runner.player.global_position
 	var distance: float = _flat(core - me).length()
-	var weapon: StringName = _best_weapon()
+	var crowd: int = BotArms.crowd_at(runner.session.roster, _target.position, 3.0)
 	var weapons: WeaponState = runner.session.weapons
+	var prefer: WeaponDef = weapons.defs.get(_prefer, null)
+	var weapon: StringName = BotArms.best_weapon(runner.session.player, distance, crowd, prefer)
 	if weapon != weapons.current and weapons.is_ready():
-		_tap(StringName("weapon_%d" % weapons.defs[weapon].slot))
-	var error: float = _look_toward(core, dt)
+		BotKeys.tap(StringName("weapon_%d" % weapons.defs[weapon].slot))
+	var aim: Vector3 = BotArms.aim_point(weapons.defs[weapon], core, runner.player.eye())
+	var error: float = _look_toward(aim, dt)
+	var reach: float = clampf(weapons.defs[weapon].falloff_start, 12.0, 30.0)
 	var away: Vector3 = _flat(me - core).normalized()
 	var side: Vector3 = away.cross(Vector3.UP)
 	if weapon == &"axe":
@@ -228,12 +268,16 @@ func _fight(dt: float) -> void:
 		# Back off, unless a wall or a doorway is right behind (it would back into a house).
 		var waist: Vector3 = me + Vector3.UP
 		var behind: HitInfo = runner.loop.query.ray(
-			waist, waist + away * 2.5, GodotWorldQuery.WORLD_MASK
+			waist, waist + away * 2.5, WorldQuery.WORLD_MASK
 		)
 		_drive((away + side * 0.4).normalized() if behind == null else side)
-	elif distance > 12.0 or _seen > CLOSE_IN_AFTER:
-		# Far off, or a long fight at range (wolves circle out of reach): close in.
+	elif distance > reach or (_seen > CLOSE_IN_AFTER and reach < 20.0):
+		# Out of the weapon's reach, or a long fight at range with a short weapon (wolves
+		# circle out of shotgun reach): close in. A long gun holds its ground.
 		_drive(_toward(core))
+	elif reach > 12.0:
+		# A long gun steps from side to side around where it stands instead of circling.
+		_drive(side * signf(sin(report.seconds * 2.5)))
 	else:
 		_drive(side)
 	_unstick(dt)
@@ -241,16 +285,9 @@ func _fight(dt: float) -> void:
 	var in_reach: bool = weapon != &"axe" or distance < 2.4
 	if ready and in_reach:
 		Input.action_press(&"fire")
-		_tap(&"fire")
+		BotKeys.tap(&"fire")
 	else:
-		_release_fire()
-
-
-func _best_weapon() -> StringName:
-	var player: PlayerState = runner.session.player
-	if player.weapons.has(&"shotgun") and player.ammo_of(&"shells") > 0:
-		return &"shotgun"
-	return &"axe"
+		BotKeys.release_fire()
 
 
 func _pick_target() -> CreatureState:
@@ -284,47 +321,6 @@ func _angles_to(point: Vector3) -> Vector2:
 	return Vector2(atan2(-direction.x, -direction.z), asin(clampf(direction.y, -1.0, 1.0)))
 
 
-## Presses the move actions so the player walks along a world direction.
-func _drive(direction: Vector3) -> void:
-	var yaw: float = runner.sampler.yaw
-	var forward: Vector3 = Vector3(-sin(yaw), 0.0, -cos(yaw))
-	var right: Vector3 = Vector3(cos(yaw), 0.0, -sin(yaw))
-	var local: Vector2 = Vector2(direction.dot(right), direction.dot(forward))
-	_axis(&"move_right", &"move_left", local.x)
-	_axis(&"move_up", &"move_down", local.y)
-
-
-func _axis(positive: StringName, negative: StringName, value: float) -> void:
-	if value > 0.05:
-		Input.action_press(positive, clampf(value, 0.0, 1.0))
-		Input.action_release(negative)
-	elif value < -0.05:
-		Input.action_press(negative, clampf(-value, 0.0, 1.0))
-		Input.action_release(positive)
-	else:
-		Input.action_release(positive)
-		Input.action_release(negative)
-
-
-## A press as an input event, so the sampler latches it like a real key.
-func _tap(action: StringName) -> void:
-	for pressed: bool in [true, false]:
-		var event: InputEventAction = InputEventAction.new()
-		event.action = action
-		event.pressed = pressed
-		Input.parse_input_event(event)
-
-
-func _release_fire() -> void:
-	Input.action_release(&"fire")
-
-
-func _release() -> void:
-	for action: StringName in MOVES:
-		Input.action_release(action)
-	_release_fire()
-
-
 func _track(dt: float) -> void:
 	var player: PlayerState = runner.session.player
 	if player.health < _last_health:
@@ -342,7 +338,7 @@ func _arena() -> String:
 
 func _finish(success: bool) -> void:
 	_done = true
-	_release()
+	BotKeys.release_all()
 	report.finished = success
 	var run: RunState = runner.session.run
 	report.secrets_missed = LevelRunner.SECRET_TOTAL - run.secrets.size()
@@ -351,13 +347,21 @@ func _finish(success: bool) -> void:
 	finished.emit(report)
 
 
-## Walks toward the nearest creature still in the fight; false when there is none.
-func _hunt(dt: float) -> bool:
+## Walks toward the nearest creature still in the fight (of the encounter the bot waits
+## for, when one of its creatures is left: a straggler of an old fight stuck behind a fence
+## would otherwise pull the bot away from the fight that holds the exit); false when there
+## is none.
+func _hunt(dt: float, encounter: StringName = &"") -> bool:
 	var me: Vector3 = runner.player.global_position
 	var nearest: CreatureState = null
-	for creature: CreatureState in runner.session.roster.creatures:
-		if not creature.is_alive() or creature.fled:
-			continue
+	var prefix: String = String(encounter) + "/"
+	var fighting: Array[CreatureState] = runner.session.roster.creatures.filter(
+		func(creature: CreatureState) -> bool: return creature.is_alive() and not creature.fled
+	)
+	var own: Array[CreatureState] = fighting.filter(
+		func(creature: CreatureState) -> bool: return String(creature.spawn_id).begins_with(prefix)
+	)
+	for creature: CreatureState in own if not own.is_empty() else fighting:
 		if nearest == null or me.distance_to(creature.position) < me.distance_to(nearest.position):
 			nearest = creature
 	if nearest == null:
@@ -397,6 +401,10 @@ func _left() -> String:
 
 func _ground(at: Vector3) -> Vector3:
 	return Vector3(at.x, runner.world.terrain.height_at(at.x, at.z), at.z)
+
+
+func _drive(direction: Vector3) -> void:
+	BotKeys.drive(runner.sampler.yaw, direction)
 
 
 static func _flat(vector: Vector3) -> Vector3:

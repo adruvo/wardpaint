@@ -27,6 +27,8 @@ var stagger_left: float = 0.0
 var hit_left: float = 0.0
 ## Speed the world layer should add to the body this tick (knockback), then clear.
 var push: Vector3 = Vector3.ZERO
+## Share of its speed it may use this tick: below 1 inside a knot ward (set by WardEffects).
+var slow: float = 1.0
 
 var _pack: WeakRef = null
 
@@ -48,6 +50,17 @@ func is_burning() -> bool:
 
 func core() -> Vector3:
 	return position + Vector3.UP * def.core_height
+
+
+## True when a hit at the point lands on the weak point (docs/gdd.md, revolver x1.5).
+func is_weak_point(point: Vector3) -> bool:
+	if def.weak_point_radius <= 0.0:
+		return false
+	var ahead: Vector3 = Vector3(facing.x, 0.0, facing.z).normalized()
+	var side: Vector3 = ahead.cross(Vector3.UP)
+	var offset: Vector3 = def.weak_point_offset
+	var centre: Vector3 = position + side * offset.x + Vector3.UP * offset.y + ahead * offset.z
+	return centre.distance_to(point) <= def.weak_point_radius
 
 
 ## Applies a hit. Returns the events it caused (hurt, staggered, died).

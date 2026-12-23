@@ -71,12 +71,14 @@ func test_action_text_by_device() -> void:
 
 
 ## Looking is the mouse on a desk, so look_* are pad only; slot keys are keyboard only (the
-## pad steps through weapons). Everything else is on both.
+## pad steps through weapons and ward shapes). Everything else is on both.
 func test_every_gameplay_action_has_keyboard_and_gamepad_binding() -> void:
 	var pad_only: Array[StringName] = [&"look_left", &"look_right", &"look_up", &"look_down"]
 	var desk_only: Array[StringName] = [&"weapon_last"]
 	for slot: int in range(1, 7):
 		desk_only.append(StringName("weapon_%d" % slot))
+	for slot: int in range(1, 4):
+		desk_only.append(StringName("ward_%d" % slot))
 	for action: StringName in Settings.REMAPPABLE_ACTIONS:
 		var desk: String = InputGlyphs.action_text(action, InputGlyphs.Device.KEYBOARD)
 		var pad: String = InputGlyphs.action_text(action, InputGlyphs.Device.GAMEPAD)

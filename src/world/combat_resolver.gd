@@ -1,10 +1,11 @@
 class_name CombatResolver
 extends RefCounted
-## Turns weapon events into rays and hits: pellets fan out from the eye, the axe sweeps
-## its arc, damage per creature is summed so a shotgun blast is one hit with one
-## knockback. Returns what the view needs to show (impacts) and what the rules said.
+## Turns weapon events into rays and hits: pellets fan out from the eye, a piercing round
+## passes through creatures, the axe sweeps its arc, damage per creature is summed so a
+## shotgun blast is one hit with one knockback. Returns what the view needs to show
+## (impacts) and what the rules said.
 
-const SHOT_MASK: int = GodotWorldQuery.WORLD_MASK | GodotWorldQuery.CREATURE_MASK
+const SHOT_MASK: int = WorldQuery.WORLD_MASK | WorldQuery.CREATURE_MASK
 
 var impacts: Array[HitInfo] = []
 var creature_events: Array[CreatureEvent] = []
@@ -48,29 +49,37 @@ func _shoot(
 	var directions: Dictionary[int, Vector3] = {}
 	var nearest: float = 1000.0
 	for offset: Vector2 in event.offsets:
-		var aim: Vector3 = -aim_basis.z
-		var bent: Vector3 = magnet.call(aim)
-		var spread: Basis = Basis.looking_at(bent, aim_basis.y)
-		spread = spread.rotated(spread.y, deg_to_rad(-offset.x)).rotated(
-			spread.x, deg_to_rad(offset.y)
-		)
-		var direction: Vector3 = -spread.z
-		var hit: HitInfo = query.ray(eye, eye + direction * def.max_range, SHOT_MASK, exclude)
-		if hit == null:
-			continue
-		impacts.append(hit)
-		if hit.hits_creature():
+		var bent: Vector3 = magnet.call(-aim_basis.z)
+		var direction: Vector3 = spread_direction(bent, aim_basis.y, offset)
+		var passed: Array[RID] = exclude.duplicate()
+		for _through: int in def.pierce + 1:
+			var hit: HitInfo = query.ray(eye, eye + direction * def.max_range, SHOT_MASK, passed)
+			if hit == null:
+				break
+			impacts.append(hit)
+			if not hit.hits_creature():
+				break
+			var creature: CreatureState = session.roster.by_id(hit.creature_id)
+			hit.weak_point = creature != null and creature.is_weak_point(hit.point)
 			totals[hit.creature_id] = (
 				totals.get(hit.creature_id, 0.0) + DamageModel.damage_of(def, event.damage, hit)
 			)
 			directions[hit.creature_id] = direction
 			nearest = minf(nearest, hit.distance)
+			passed.append(hit.rid)
 	for creature_id: int in totals:
 		_damage(creature_id, totals[creature_id], directions[creature_id], def, session, eye)
-	if nearest <= 3.0:
+	if nearest <= 3.0 and def.point_blank_pause:
 		for result: CreatureEvent in creature_events:
 			point_blank_kill = point_blank_kill or result.kind == CreatureEvent.Kind.DIED
 	creature_events.append_array(session.roster.noise(eye, def.noise_radius))
+
+
+## The aim bent by a pellet's offset in degrees (x yaw, y pitch).
+static func spread_direction(aim: Vector3, up: Vector3, offset: Vector2) -> Vector3:
+	var spread: Basis = Basis.looking_at(aim, up)
+	spread = spread.rotated(spread.y, deg_to_rad(-offset.x)).rotated(spread.x, deg_to_rad(offset.y))
+	return -spread.z
 
 
 func _chop(
@@ -112,9 +121,7 @@ func _chop(
 		impacts.append(hit)
 		_damage(best.id, event.damage, flat_aim, def, session, eye)
 	else:
-		var wall: HitInfo = query.ray(
-			eye, eye + aim * def.reach, GodotWorldQuery.WORLD_MASK, exclude
-		)
+		var wall: HitInfo = query.ray(eye, eye + aim * def.reach, WorldQuery.WORLD_MASK, exclude)
 		if wall != null:
 			impacts.append(wall)
 			if not wall.collider_path.is_empty():

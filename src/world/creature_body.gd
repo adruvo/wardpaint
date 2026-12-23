@@ -61,7 +61,7 @@ func advance(dt: float) -> void:
 	var direction: Vector3 = Vector3.ZERO
 	if intent.move != Intent.Move.STAND:
 		direction = _direction_to(intent)
-	var wanted: Vector3 = direction * intent.speed
+	var wanted: Vector3 = direction * intent.speed * state.slow
 	var push: Vector3 = state.push
 	state.push = push.move_toward(Vector3.ZERO, PUSH_DECAY * dt)
 	velocity.x = wanted.x + push.x
@@ -72,7 +72,7 @@ func advance(dt: float) -> void:
 	_turn(intent, direction, dt)
 	state.position = global_position
 	state.facing = -global_basis.z
-	view.animate(intent.animation, _speed)
+	view.animate(intent.animation, _speed, state.slow)
 
 
 func _direction_to(intent: Intent) -> Vector3:

@@ -32,8 +32,12 @@ tools\run_tests.cmd --headless                              all tests, no window
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 ```
 
-Exit code 0 means all passed. Today: 147 tests (template systems: save, settings, platform,
-Steam adapter, input glyphs, theme and locale, menus). Reports go to `reports/`.
+Exit code 0 means all passed. Milestone 2a: 403 tests (unit and integration together),
+including the arsenal (spin-up, ammunition per shot, the design table, weak points),
+things in flight (nails, salt pots, bounce, splash through no wall, creature shots slowed
+by difficulty and knots), the knot, the star and the counters, the difficulty levels with
+their spawn masks and save migration, and nails through the real physics in level 1.
+Reports go to `reports/`.
 
 What the shooter adds, all against sim classes without a level running:
 
@@ -94,8 +98,14 @@ teleporting):
 - It reports: finished or not, time, deaths, damage taken per arena, ammo and limewash over
   time, secrets missed. A level that the bot cannot finish on Shepherd fails.
 - Run per level on every difficulty before a chapter milestone; the length table in gdd.md is
-  checked against bot time x 1.6 and against real playtests. Milestone 1 has only Shepherd
-  (difficulty selection is milestone 2), so the tool takes no difficulty yet.
+  checked against bot time x 1.6 and against real playtests. `tools\bot.cmd [level]
+  [difficulty]` takes the difficulty id as its second argument (`pilgrim`, `shepherd`,
+  `night_watch`, `hollow_night`; Shepherd when left out).
+- The bot carries every weapon it has picked up and chooses by range and crowd
+  (`BotArms`): salt pots into a crowd, the rifle at range, the crank and the revolver in
+  between, the shotgun close; it lifts its aim for the sling's arc. Wall feelers steer it
+  off walls and fences it would otherwise scrape along. Route steps can choose a ward
+  shape (`ward_slot`) before painting.
 - Milestone 1 result, level 1 on Shepherd, final bot: four full runs finished in 356.2,
   407.7, 468.8 and 479.4 s (random seeds), no deaths, 146 to 150 of 159 creatures killed
   (the rest fled or never left their pack), 6 wards painted, 88 route steps, secrets missed
@@ -103,6 +113,12 @@ teleporting):
   par is 410 s (fastest plus 30 s). Bot time x 1.6 is 9.5 to 13 minutes against the 16
   minutes gdd.md plans for level 1: the level is long enough in content, the bot plays it
   faster than a first-time player; the planned length is still to be checked with people.
+- Milestone 2a, level 1 with spawn masks, final bot: Pilgrim finished in 508 s (121 of 129
+  creatures), Shepherd 408 s (152 of 159), Night Watch 388 s (158 of 169), all without a
+  death. Hollow Night does not finish: two runs timed out at 1200 s (21 and 2 deaths), the
+  bot with only the axe and the shotgun of level 1 is overrun by the wolf packs at double
+  damage. This is the level meant not to be a first play; whether a person can finish it
+  is still to be checked, and the bot needs pack tactics (wards in front of a pack) first.
 - The end-to-end run passed twice in a row on the final build (one death in the pack fight
   on purpose, restart at the lodge, then the whole level).
 - When it waits for a fight to end and nothing is in sight, the bot walks to the nearest
@@ -135,6 +151,15 @@ pause menu, and saves a still every 3 s plus frame sequences of every frame afte
 shots, axe swings, kills, the first ward and the first hit taken. `tools\contact_sheet.py`
 turns a sequence into one sheet. Under a script the mouse is not captured, so the real
 cursor cannot turn the camera.
+
+The `arena` scenario (`tools\autoplay.cmd 1920x1080 arena`, fixed 60 fps) plays the proving
+yard (content/levels/arena.json): the bot picks up every weapon and ward, fights five set
+pieces each made for one weapon (the route's `weapon` field), paints a star and a knot, and
+the run fails unless every weapon fired. Then `tools/arena_counters.gd` shows the counters
+through the ward field (a striga's erase with its recede, a vodník's wash, a mora's smear
+on a wall) and switches the difficulty to Hollow Night, checking the run keeps Shepherd as
+the lowest played. Sheets of each weapon's first shots, salt bursts and every counter
+stage are saved.
 
 Golden shots: HUD states and menus rendered at fixed sizes on the CI renderer (lavapipe
 Vulkan under xvfb) and compared with approved images by a per-channel tolerance and a

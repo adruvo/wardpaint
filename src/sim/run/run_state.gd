@@ -5,6 +5,9 @@ extends RefCounted
 
 var level_id: StringName = &""
 var difficulty: int = 1
+## The easiest level played in this run (difficulty can change at any time); the level
+## record counts this one.
+var lowest_difficulty: int = 3
 var time_trial: bool = false
 ## Time in seconds, advanced by fixed ticks only.
 var elapsed: float = 0.0
@@ -52,6 +55,7 @@ func checkpoint_data(player: PlayerState) -> Dictionary:
 		"level": String(level_id),
 		"checkpoint": String(checkpoint),
 		"difficulty": difficulty,
+		"lowest_difficulty": lowest_difficulty,
 		"player": player.snapshot(),
 		"level_state":
 		{
@@ -73,6 +77,9 @@ static func from_checkpoint(data: Dictionary, player: PlayerState) -> RunState:
 	var run: RunState = RunState.new(StringName(str(data.get("level", ""))))
 	run.checkpoint = StringName(str(data.get("checkpoint", "")))
 	run.difficulty = clampi(_int(data.get("difficulty"), 1), 0, 3)
+	run.lowest_difficulty = clampi(
+		_int(data.get("lowest_difficulty"), run.difficulty), 0, run.difficulty
+	)
 	run.elapsed = float(maxi(_int(data.get("elapsed_ms"), 0), 0)) / 1000.0
 	var player_data: Variant = data.get("player")
 	if player_data is Dictionary:

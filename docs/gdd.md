@@ -329,7 +329,15 @@ that it is not meant for a first play, as DUSK does [S2].
 | Pilgrim | 50 % | fewer (data marks spawns as Shepherd+) | 85 % | 75 % | Aim assist on pad at 100 % |
 | Shepherd (default) | 100 % | all spawns of Shepherd | 100 % | 100 % | |
 | Night Watch | 135 % | adds Night Watch spawns | 110 % | 100 % | |
-| Hollow Night | 200 % | adds Night Watch spawns, elites more often | 120 % | 150 % | No limewash floor refill |
+| Hollow Night | 200 % | adds Night Watch and Hollow Night spawns | 120 % | 150 % | No limewash floor refill |
+
+Spawn masks: each spawn of an encounter names the lowest level it appears on (`"from"` in
+the level file: Pilgrim, Shepherd, Night Watch or Hollow Night). Hollow Night adds its own
+extra spawns, mostly more of the fast and the ranged creatures of a fight, instead of a
+separate "elite" creature variant: one rule, all in data, readable in the level file, and no
+second set of creature art or numbers to balance. Changing the level takes effect at once
+for damage, projectile speed and limewash, and for spawns from the next wave on; the level
+record keeps the easiest level that was played in the run.
 
 ## Time trial
 

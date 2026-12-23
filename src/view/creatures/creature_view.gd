@@ -1,9 +1,10 @@
 class_name CreatureView
 extends Node3D
 ## The look of one creature: its model and clips, a short warm glint where a hit lands,
-## fire while it burns, eyes that glow warm during a wind-up (art bible: warm means about
-## to hurt), and a death that is a material event (straw burns, fur smokes) instead of a
-## body: the body is gone a fraction of a second after the burst starts.
+## fire while it burns, a cold blue rim while a knot ward holds it, eyes that glow warm
+## during a wind-up (art bible: warm means about to hurt), and a death that is a material
+## event (straw burns, fur smokes) instead of a body: the body is gone a fraction of a
+## second after the burst starts.
 
 const BLEND: float = 0.12
 const LOOPS: Array[StringName] = [&"idle", &"move", &"run", &"burn"]
@@ -36,6 +37,8 @@ var _eyes: Array[StandardMaterial3D] = []
 var _clip: StringName = &""
 var _flash: float = 0.0
 var _warm: float = 0.0
+var _bind: float = 0.0
+var _slow: float = 1.0
 var _died_burning: bool = false
 
 
@@ -67,16 +70,19 @@ func setup(creature: CreatureState, model: PackedScene) -> void:
 
 
 ## Plays a clip by name with a short blend; move clips follow the actual ground speed.
-func animate(clip: StringName, speed: float) -> void:
+## slow is the knot's hold (1 free); it shows as the blue rim, and the move clips slow with
+## the ground speed it causes. Attack clips keep their pace: the rules' timings do too.
+func animate(clip: StringName, speed: float, slow: float = 1.0) -> void:
+	_slow = slow
 	if _player == null:
 		return
 	if clip != _clip and _player.has_animation(clip):
 		_clip = clip
 		_player.play(clip, BLEND)
 	if clip == &"move" or clip == &"burn":
-		_player.speed_scale = clampf(speed / maxf(def.walk_speed, 0.1), 0.6, 1.6)
+		_player.speed_scale = clampf(speed / maxf(def.walk_speed, 0.1), 0.35, 1.6)
 	elif clip == &"run":
-		_player.speed_scale = clampf(speed / maxf(def.run_speed, 0.1), 0.6, 1.4)
+		_player.speed_scale = clampf(speed / maxf(def.run_speed, 0.1), 0.35, 1.4)
 	else:
 		_player.speed_scale = 1.0
 
@@ -115,6 +121,8 @@ func _process(delta: float) -> void:
 	var burning: float = 1.0 if state.is_burning() or _died_burning else 0.0
 	_set_overlays(&"flash", _flash)
 	_set_overlays(&"burn", burning)
+	_bind = move_toward(_bind, 1.0 if _slow < 1.0 else 0.0, delta * 4.0)
+	_set_overlays(&"bind", _bind)
 	for material: StandardMaterial3D in _eyes:
 		material.emission = EYES_COLD.lerp(EYES_WARM, _warm)
 		material.emission_energy_multiplier = lerpf(EYES_COLD_ENERGY, EYES_WARM_ENERGY, _warm)

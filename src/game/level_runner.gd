@@ -43,6 +43,8 @@ func _ready() -> void:
 		_markers[marker] = Vector3(at.x, world.terrain.surface_at(at.x, at.z) + 0.05, at.z)
 	session = Session.new(data.id, LevelLaunch.TIME_TRIAL_SEED if time_trial else randi(), _markers)
 	session.run.time_trial = time_trial
+	var level: int = DifficultyDef.Level.SHEPHERD if time_trial else LevelLaunch.difficulty
+	session.apply_difficulty(Difficulty.by_level(level as DifficultyDef.Level))
 	var creatures: Node3D = Node3D.new()
 	creatures.name = "Creatures"
 	add_child(creatures)
@@ -84,6 +86,7 @@ func _begin() -> void:
 	var continuing: bool = LevelLaunch.mode == LevelLaunch.Mode.CONTINUE
 	if continuing and str(saved.get("level", "")) == String(data.id):
 		_restore(saved)
+		LevelLaunch.difficulty = session.difficulty.level
 	else:
 		_spawn_at(&"start")
 		_checkpoint = session.run.checkpoint_data(session.player)
@@ -126,7 +129,21 @@ func _pause() -> void:
 			_restart()
 	)
 	menu.quit_requested.connect(_quit_to_menu)
+	menu.difficulty = session.difficulty.level
+	menu.allow_difficulty = not time_trial
+	menu.difficulty_chosen.connect(set_difficulty)
 	_menus.add_child(menu)
+
+
+## Changes the difficulty mid run (pause menu, bot): everything not spawned yet follows it,
+## the run remembers the easiest level played, the checkpoint keeps the new one. A time
+## trial always runs on Shepherd (gdd "Time trial"), so its pause menu has no choice.
+func set_difficulty(level: int) -> void:
+	session.apply_difficulty(Difficulty.by_level(level as DifficultyDef.Level))
+	LevelLaunch.difficulty = level
+	_checkpoint["difficulty"] = level
+	_checkpoint["lowest_difficulty"] = session.run.lowest_difficulty
+	Events.toast_requested.emit(tr("DIFFICULTY_CHANGED") % tr(session.difficulty.name_key))
 
 
 func _resume() -> void:

@@ -1,20 +1,11 @@
 class_name FeedbackHub
 extends Node
-## Turns what the rules report into what the player sees and hears: sounds, impact bursts,
-## the view model, camera kick and landing dip, the ward renderer, creature glints and
-## deaths, the HUD's hit markers and damage arcs, the hit pause. No rules of its own.
+## Turns what the rules report into what the player sees and hears: footsteps and
+## landings, the ward renderer and the wards' sounds, creature sounds, glints and deaths,
+## pickups, doors, secrets, the HUD's damage arcs, the hit pause. Weapons and things in
+## flight are CombatFeedback's. No rules of its own.
 
 const STEP_DISTANCE: float = 2.1
-const IMPACT_SOUNDS_PER_SHOT: int = 3
-const MATTER_SOUND: Dictionary[Matter.Kind, StringName] = {
-	Matter.Kind.STRAW: &"straw",
-	Matter.Kind.FUR: &"fur",
-	Matter.Kind.WOOD: &"wood",
-	Matter.Kind.STONE: &"wood",
-	Matter.Kind.SNOW: &"snow",
-	Matter.Kind.ICE: &"snow",
-	Matter.Kind.NONE: &"snow",
-}
 
 var loop: GameLoop
 var flow: LevelFlow
@@ -34,7 +25,6 @@ var _last_hit_pause: int = -100000
 func bind(game_loop: GameLoop, level_flow: LevelFlow) -> void:
 	loop = game_loop
 	flow = level_flow
-	loop.weapon_fired.connect(_on_weapon)
 	loop.ward_happened.connect(_on_ward)
 	loop.creature_happened.connect(_on_creature)
 	loop.player_hurt.connect(_on_hurt)
@@ -74,54 +64,6 @@ func _physics_process(_delta: float) -> void:
 	_last_position = here
 
 
-func _on_weapon(event: WeaponEvent, impacts: Array[HitInfo]) -> void:
-	view_model.on_weapon(event)
-	var def: WeaponDef = event.weapon
-	match event.kind:
-		WeaponEvent.Kind.SHOT:
-			cues.own(def.fire_sound)
-			cues.own(
-				StringName("%s_%s" % [def.tail_sound, "house" if _indoors() else "yard"]), -2.0
-			)
-			if def.reload_sound != &"":
-				_play_later(def.reload_sound, def.refire_seconds * 0.35)
-			rig.kick(def.recoil_pitch_degrees, def.recoil_recover_seconds)
-			effects.play(
-				ParticleKit.Kind.MUZZLE_SMOKE,
-				view_model.muzzle.global_position,
-				-loop.aim_basis().z
-			)
-			_impacts(impacts, &"impact")
-		WeaponEvent.Kind.SWING:
-			cues.own(def.fire_sound, -2.0, 0.08)
-		WeaponEvent.Kind.MELEE_HIT:
-			_impacts(impacts, &"axe_hit")
-		WeaponEvent.Kind.EMPTY:
-			cues.own(&"shotgun_empty")
-		WeaponEvent.Kind.LOWERED:
-			cues.own(&"weapon_raise", -6.0)
-
-
-## Bursts at every impact; a few sounds per shot so ten pellets do not stack ten sounds.
-func _impacts(impacts: Array[HitInfo], prefix: StringName) -> void:
-	var sounded: int = 0
-	var marked: bool = false
-	for hit: HitInfo in impacts:
-		effects.play(ImpactEffects.kind_for(hit.matter), hit.point, hit.normal)
-		if sounded < IMPACT_SOUNDS_PER_SHOT:
-			var matter: StringName = MATTER_SOUND.get(hit.matter, &"snow")
-			var sound: StringName = StringName("%s_%s" % [prefix, matter])
-			cues.at(sound, hit.point, -2.0 if prefix == &"impact" else 0.0)
-			sounded += 1
-		if hit.creature_id >= 0:
-			var body: CreatureBody = loop.body_of(hit.creature_id)
-			if body != null:
-				body.view.hit_flash(0.8, hit.point)
-			if not marked:
-				hud.hit_marker(hit.weak_point)
-				marked = true
-
-
 func _on_ward(event: WardEvent) -> void:
 	wards.on_event(event)
 	match event.kind:
@@ -130,24 +72,48 @@ func _on_ward(event: WardEvent) -> void:
 			view_model.paint(event.ward.def.paint_seconds)
 		WardEvent.Kind.LIVE:
 			cues.at(&"ward_live", event.ward.position)
-			if event.ward.def.effect == WardDef.Effect.BURN:
-				_burn_loops[event.ward.id] = cues.at(&"ward_burn", event.ward.position, -6.0, 0.0)
+			var live_sound: StringName = event.ward.def.live_sound
+			if live_sound != &"":
+				_burn_loops[event.ward.id] = cues.at(live_sound, event.ward.position, -6.0, 0.0)
 		WardEvent.Kind.WARNING:
 			cues.at(&"ward_warm", event.ward.position, -4.0)
-		WardEvent.Kind.IGNITED:
-			var body: CreatureBody = loop.body_of(event.creature_id)
-			cues.at(
-				&"creature_ignite", body.global_position if body != null else event.ward.position
-			)
+		WardEvent.Kind.IGNITED, WardEvent.Kind.BOUND, WardEvent.Kind.REPELLED:
+			_ward_touch(event)
+		WardEvent.Kind.ERASING:
+			cues.at(&"ward_erase", event.ward.position)
+		WardEvent.Kind.WASHED:
+			cues.at(&"ward_wash", event.ward.position)
+			_stop_loop(event.ward.id)
+		WardEvent.Kind.SMEARED:
+			cues.at(&"ward_smear", event.ward.position)
 		WardEvent.Kind.GONE:
 			cues.at(&"ward_fade", event.ward.position, -4.0)
-			var burn: AudioStreamPlayer3D = _burn_loops.get(event.ward.id, null)
-			if burn != null:
-				burn.stop()
-			_burn_loops.erase(event.ward.id)
+			_stop_loop(event.ward.id)
 		WardEvent.Kind.INVALID:
 			cues.own(&"ward_invalid")
 			hud.ward_refused(event.reason)
+
+
+## A ward acting on a creature: its effect sound where the creature is, and for a knot the
+## cold wisps, for a star the ring of light that pushes.
+func _ward_touch(event: WardEvent) -> void:
+	var body: CreatureBody = loop.body_of(event.creature_id)
+	var at: Vector3 = body.global_position if body != null else event.ward.position
+	cues.at(event.ward.def.effect_sound, at)
+	match event.kind:
+		WardEvent.Kind.BOUND:
+			effects.play(ParticleKit.Kind.BIND_WISPS, at + Vector3.UP * 0.4, Vector3.UP)
+		WardEvent.Kind.REPELLED:
+			effects.play(ParticleKit.Kind.STAR_PUSH, at + Vector3.UP * 0.5, event.ward.across())
+			if body != null:
+				body.view.hurt_flash()
+
+
+func _stop_loop(ward_id: int) -> void:
+	var sound: AudioStreamPlayer3D = _burn_loops.get(ward_id, null)
+	if sound != null:
+		sound.stop()
+	_burn_loops.erase(ward_id)
 
 
 func _on_creature(event: CreatureEvent) -> void:
@@ -231,20 +197,9 @@ func _refused_text(def: PickupDef) -> String:
 	return tr("HUD_FULL") % tr(def.name_key)
 
 
-func _play_later(sound: StringName, seconds: float) -> void:
-	await get_tree().create_timer(seconds, false).timeout
-	cues.own(sound, -3.0)
-
-
-## A roof within 5 m above the player: the shot's tail is the short room echo.
-func _indoors() -> bool:
-	var eye: Vector3 = loop.player.eye()
-	return loop.query != null and not loop.query.line_of_sight(eye, eye + Vector3.UP * 5.0)
-
-
 func _on_wood() -> bool:
 	if loop.query == null:
 		return false
 	var feet: Vector3 = loop.player.global_position + Vector3.UP * 0.2
-	var hit: HitInfo = loop.query.ray(feet, feet - Vector3.UP * 0.6, GodotWorldQuery.WORLD_MASK)
+	var hit: HitInfo = loop.query.ray(feet, feet - Vector3.UP * 0.6, WorldQuery.WORLD_MASK)
 	return hit != null and hit.matter == Matter.Kind.WOOD

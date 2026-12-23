@@ -48,7 +48,7 @@ func _is_blocked() -> bool:
 
 func _on_new_game() -> void:
 	if LevelLaunch.saved_run().is_empty():
-		_launch(LevelLaunch.Mode.NEW)
+		_choose_difficulty()
 		return
 	var dialog: ConfirmDialog = ConfirmDialog.create(
 		"NEW_GAME_TITLE", "NEW_GAME_TEXT", "NEW_GAME_CONFIRM"
@@ -57,7 +57,18 @@ func _on_new_game() -> void:
 	dialog.finished.connect(
 		func(confirmed: bool) -> void:
 			if confirmed:
-				_launch(LevelLaunch.Mode.NEW)
+				_choose_difficulty()
+	)
+
+
+## A new game starts on the difficulty picked here (default Shepherd).
+func _choose_difficulty() -> void:
+	var dialog: DifficultyDialog = DifficultyDialog.create(LevelLaunch.difficulty, true)
+	UiOverlay.open(_content, dialog, self)
+	dialog.chosen.connect(
+		func(level: int) -> void:
+			LevelLaunch.difficulty = level
+			_launch(LevelLaunch.Mode.NEW)
 	)
 
 

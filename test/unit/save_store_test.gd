@@ -45,10 +45,10 @@ func test_missing_file_gives_defaults() -> void:
 	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 
 
-func test_fixture_v1_loads_unchanged() -> void:
+func test_fixture_v1_loads_with_its_records_kept() -> void:
 	var store: SaveStore = _store_with("v1.json")
 	var data: Dictionary = store.load_data()
-	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	assert_int(_best_time(data, "c1_l1")).is_equal(412300)
 
 

@@ -1,7 +1,8 @@
 class_name WeaponState
 extends RefCounted
 ## The weapon in the hands: switching (lower, then raise), refire timing, ammo use, pellet
-## spread from SimRng, the axe's delayed hit and two-swing combo. No reloads (docs/gdd.md).
+## spread from SimRng, the axe's delayed hit and two-swing combo, the nail crank's spin-up.
+## No reloads (docs/gdd.md).
 
 enum Phase { NONE, READY, LOWERING, RAISING }
 
@@ -23,6 +24,7 @@ var _combo: int = 0
 var _since_swing: float = 1000.0
 var _melee_left: float = -1.0
 var _melee_combo: int = 0
+var _spin: float = 0.0
 
 
 func _init(weapon_defs: Array[WeaponDef]) -> void:
@@ -90,9 +92,43 @@ func step(input: TickInput, player: PlayerState, rng: SimRng, dt: float) -> Arra
 	_since_swing += dt
 	_advance_phase(dt, events)
 	_advance_melee(dt, events)
-	if input.fire_held and is_ready() and _refire <= EPSILON:
+	var wants: bool = input.fire_held and is_ready()
+	var def: WeaponDef = current_def()
+	if def != null and def.spin_up_seconds > 0.0:
+		wants = (
+			_advance_spin(def, wants and _has_ammo(def, player), dt, events)
+			or (wants and not _has_ammo(def, player))
+		)
+	if wants and _refire <= EPSILON:
 		_fire(input, player, rng, events)
 	return events
+
+
+## Seconds the crank has turned while the trigger is held, 0 when it stands still.
+func spin() -> float:
+	return _spin
+
+
+func _has_ammo(def: WeaponDef, player: PlayerState) -> bool:
+	return not def.uses_ammo() or player.ammo_of(def.ammo_type) >= def.ammo_per_shot
+
+
+## Winds the crank while the trigger is held; true once it turns fast enough to fire.
+func _advance_spin(def: WeaponDef, held: bool, dt: float, events: Array[WeaponEvent]) -> bool:
+	if not held:
+		_stop_spin(events)
+		return false
+	if _spin <= 0.0:
+		events.append(WeaponEvent.make(WeaponEvent.Kind.SPIN_START, def))
+	_spin += dt
+	return _spin >= def.spin_up_seconds - EPSILON
+
+
+func _stop_spin(events: Array[WeaponEvent]) -> void:
+	if _spin <= 0.0:
+		return
+	_spin = 0.0
+	events.append(WeaponEvent.make(WeaponEvent.Kind.SPIN_STOP, current_def()))
 
 
 func _handle_selection(input: TickInput, player: PlayerState) -> void:

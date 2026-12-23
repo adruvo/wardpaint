@@ -1,8 +1,10 @@
 extends GdUnitTestSuite
-## Level layout files: reading, typed helpers, and a check of level 1's references (every
-## pickup, creature, marker, prompt action and text key it names exists).
+## Level layout files: reading, typed helpers, and a check of the references of level 1
+## and the proving yard (every pickup, creature, marker, prompt action and text key they
+## name exists).
 
 const LEVEL: String = "res://content/levels/last_lantern.json"
+const ARENA: String = "res://content/levels/arena.json"
 
 var _data: LevelData
 
@@ -39,16 +41,39 @@ func test_helpers_read_typed_values_and_fall_back() -> void:
 	assert_int(LevelData.points({"l": [[1, 2], [3, 4]]}, "l").size()).is_equal(2)
 
 
-func test_every_pickup_and_creature_the_level_names_exists() -> void:
+func _levels() -> Array[LevelData]:
+	return [_data, LevelData.load_file(ARENA)]
+
+
+func test_the_proving_yard_has_every_weapon_and_ward_and_a_translated_name() -> void:
+	var arena: LevelData = LevelData.load_file(ARENA)
+	var grants: Array[StringName] = []
 	var pickups: Dictionary[StringName, PickupDef] = ContentLibrary.pickups()
-	for entry: Dictionary in _data.items("pickups"):
+	for entry: Dictionary in arena.items("pickups"):
+		grants.append(pickups[StringName(LevelData.text(entry, "pickup"))].grants)
+	for def: WeaponDef in ContentLibrary.weapons():
+		if def.id != &"axe":
+			assert_bool(grants.has(def.id)).override_failure_message(String(def.id)).is_true()
+	for ward: StringName in [&"knot", &"star"]:
+		assert_bool(grants.has(ward)).override_failure_message(String(ward)).is_true()
+	assert_str(tr(arena.name_key)).is_not_equal(arena.name_key)
+
+
+func test_every_pickup_and_creature_the_level_names_exists() -> void:
+	for level: LevelData in _levels():
+		_check_pickups_and_creatures(level)
+
+
+func _check_pickups_and_creatures(level: LevelData) -> void:
+	var pickups: Dictionary[StringName, PickupDef] = ContentLibrary.pickups()
+	for entry: Dictionary in level.items("pickups"):
 		var pickup: StringName = StringName(LevelData.text(entry, "pickup"))
 		assert_bool(pickups.has(pickup)).override_failure_message(String(pickup)).is_true()
 	var creatures: Array[StringName] = []
 	for def: CreatureDef in ContentLibrary.creatures():
 		creatures.append(def.id)
-	var markers: Dictionary[StringName, Vector3] = _data.markers()
-	for encounter: EncounterDef in _data.encounters().values():
+	var markers: Dictionary[StringName, Vector3] = level.markers()
+	for encounter: EncounterDef in level.encounters().values():
 		for wave: WaveDef in encounter.waves:
 			for spawn: SpawnDef in wave.spawns:
 				assert_bool(creatures.has(spawn.creature)).is_true()
@@ -77,24 +102,35 @@ func test_every_prompt_names_a_real_action_and_a_translated_text() -> void:
 
 
 func test_every_encounter_a_zone_or_pickup_starts_is_defined() -> void:
-	var encounters: Dictionary[StringName, EncounterDef] = _data.encounters()
-	var entries: Array[Dictionary] = []
-	entries.append_array(_data.items("pickups"))
-	entries.append_array(_data.items("zones"))
-	for entry: Dictionary in entries:
-		for key: String in ["start", "requires_encounter"]:
-			if entry.has(key):
-				var id: StringName = StringName(LevelData.text(entry, key))
-				assert_bool(encounters.has(id)).override_failure_message(String(id)).is_true()
+	for level: LevelData in _levels():
+		var encounters: Dictionary[StringName, EncounterDef] = level.encounters()
+		var entries: Array[Dictionary] = []
+		entries.append_array(level.items("pickups"))
+		entries.append_array(level.items("zones"))
+		for entry: Dictionary in entries:
+			for key: String in ["start", "requires_encounter"]:
+				if entry.has(key):
+					var id: StringName = StringName(LevelData.text(entry, key))
+					assert_bool(encounters.has(id)).override_failure_message(String(id)).is_true()
 
 
 func test_the_bot_route_uses_only_known_step_fields() -> void:
 	var known: Array[String] = [
-		"to", "straight", "jump_at", "look", "use", "ward_at", "wait", "resume"
+		"to",
+		"straight",
+		"jump_at",
+		"look",
+		"use",
+		"ward_at",
+		"ward_slot",
+		"weapon",
+		"wait",
+		"resume"
 	]
-	for step: Dictionary in _data.items("bot_route"):
-		for key: Variant in step.keys():
-			assert_bool(known.has(str(key))).override_failure_message(str(key)).is_true()
+	for level: LevelData in _levels():
+		for step: Dictionary in level.items("bot_route"):
+			for key: Variant in step.keys():
+				assert_bool(known.has(str(key))).override_failure_message(str(key)).is_true()
 
 
 func test_the_level_has_its_secrets_and_a_spawn_for_every_checkpoint() -> void:

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DifficultyDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/difficulty_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"hollow_night"
+level = 3
+name_key = "DIFFICULTY_HOLLOW_NIGHT"
+description_key = "DIFFICULTY_HOLLOW_NIGHT_TEXT"
+damage_taken = 2.0
+projectile_speed = 1.2
+limewash_cost = 1.5
+limewash_floor = false
+aim_assist_floor = 0
+warn_first_play = true

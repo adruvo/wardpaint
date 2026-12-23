@@ -16,7 +16,8 @@ var health: float = MAX_HEALTH
 var armour: float = 0.0
 var limewash: float = 0.0
 var ammo: Dictionary[StringName, int] = {}
-var ammo_max: Dictionary[StringName, int] = {&"shells": 40}
+## How much of each ammunition the painter can carry (content/ammo).
+var ammo_max: Dictionary[StringName, int] = {}
 var weapons: Array[StringName] = []
 var wards: Array[StringName] = []
 var keys: Array[StringName] = []
@@ -24,6 +25,12 @@ var keys: Array[StringName] = []
 var limewash_floor_refill: bool = true
 ## Seconds since the last damage, for the view (red vignette) and captions.
 var since_damage: float = 1000.0
+
+
+func _init() -> void:
+	var kinds: Dictionary[StringName, AmmoDef] = ContentLibrary.ammo()
+	for ammo_type: StringName in kinds:
+		ammo_max[ammo_type] = kinds[ammo_type].max_amount
 
 
 func is_alive() -> bool:

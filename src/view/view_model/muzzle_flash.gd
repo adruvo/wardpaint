@@ -13,6 +13,9 @@ const TEXTURES: Array[String] = [
 	"res://assets/textures/fx/muzzle_star_1.png", "res://assets/textures/fx/muzzle_star_2.png"
 ]
 
+## 1 for the shotgun's flash; smaller guns show a smaller burst and a dimmer light.
+var size: float = 1.0
+
 var _quad: MeshInstance3D
 var _light: OmniLight3D
 var _materials: Array[StandardMaterial3D] = []
@@ -23,7 +26,7 @@ var _light_left: float = 0.0
 func _ready() -> void:
 	_quad = MeshInstance3D.new()
 	var mesh: QuadMesh = QuadMesh.new()
-	mesh.size = Vector2(0.32, 0.32)
+	mesh.size = Vector2(0.32, 0.32) * size
 	_quad.mesh = mesh
 	_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_quad.layers = 1 << 1
@@ -41,7 +44,7 @@ func _ready() -> void:
 	add_child(_quad)
 	_light = OmniLight3D.new()
 	_light.light_color = Color("ffc070")
-	_light.omni_range = 11.0
+	_light.omni_range = 11.0 * sqrt(size)
 	_light.light_energy = 0.0
 	_light.shadow_enabled = false
 	add_child(_light)
@@ -52,7 +55,7 @@ func fire() -> void:
 	_quad.material_override = _materials[randi() % _materials.size()]
 	_quad.rotation.z = randf() * TAU
 	_quad.scale = Vector3.ONE * randf_range(0.85, 1.15)
-	_light.light_energy = LIGHT_ENERGY
+	_light.light_energy = LIGHT_ENERGY * size
 	_left = SECONDS
 	_light_left = LIGHT_SECONDS
 	_quad.visible = true
@@ -66,4 +69,4 @@ func _process(delta: float) -> void:
 	if _light_left > 0.0:
 		_light_left = maxf(_light_left - delta, 0.0)
 		var share: float = _light_left / LIGHT_SECONDS
-		_light.light_energy = LIGHT_ENERGY * share * share
+		_light.light_energy = LIGHT_ENERGY * size * share * share

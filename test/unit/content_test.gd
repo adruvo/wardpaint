@@ -78,3 +78,27 @@ func _assert_key(key: String) -> void:
 			. is_not_equal(key)
 		)
 	TranslationServer.set_locale("en")
+
+
+func test_every_ammunition_has_a_name_a_cap_and_a_pickup() -> void:
+	var granted: Array[StringName] = []
+	for pickup: PickupDef in ContentLibrary.pickups().values():
+		if pickup.kind == PickupDef.Kind.AMMO:
+			granted.append(pickup.ammo_type)
+	for ammo: AmmoDef in ContentLibrary.ammo().values():
+		assert_str(tr(ammo.name_key)).override_failure_message(ammo.name_key).is_not_equal(
+			ammo.name_key
+		)
+		assert_int(ammo.max_amount).is_greater(0)
+		assert_bool(granted.has(ammo.id)).override_failure_message(String(ammo.id)).is_true()
+
+
+func test_every_new_pickup_has_its_own_look() -> void:
+	for id: StringName in [&"revolver", &"nail_crank", &"sling", &"rifle", &"salt_pots"]:
+		var root: Node3D = Node3D.new()
+		assert_bool(PickupLooks.build(root, id)).override_failure_message(String(id)).is_true()
+		assert_int(root.get_child_count()).is_greater(0)
+		root.free()
+	var none: Node3D = Node3D.new()
+	assert_bool(PickupLooks.build(none, &"shells")).is_false()
+	none.free()

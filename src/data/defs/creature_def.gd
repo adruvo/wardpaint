@@ -17,6 +17,10 @@ enum SizeClass { LIGHT, MEDIUM, HEAVY, BOSS }
 @export var height: float = 1.8
 ## Height of the centre that aiming and aim assist use.
 @export var core_height: float = 1.0
+## The weak point (the head): centre from the feet (x right, y up, z ahead) and its radius;
+## hits inside take the weapon's weak point multiplier. Radius 0: none.
+@export var weak_point_offset: Vector3 = Vector3.ZERO
+@export var weak_point_radius: float = 0.0
 @export var sight_range: float = 40.0
 @export var view_cone_degrees: float = 140.0
 @export var hearing_range: float = 30.0

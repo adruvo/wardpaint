@@ -10,6 +10,8 @@ var wards: WardRenderer
 var music: MusicDirector
 var view_model: ViewModelRig
 var feedback: FeedbackHub
+var combat: CombatFeedback
+var projectiles: ProjectileView
 
 var _runner: LevelRunner
 var _veil: ColorRect
@@ -48,6 +50,7 @@ func build(runner: LevelRunner) -> void:
 	feedback.hud = runner.hud
 	add_child(feedback)
 	feedback.bind(runner.loop, runner.flow)
+	_build_combat(runner)
 	_build_veil()
 
 
@@ -56,8 +59,28 @@ func _process(_delta: float) -> void:
 		music.intensity = _runner.session.director.intensity
 
 
+func _build_combat(runner: LevelRunner) -> void:
+	projectiles = ProjectileView.new()
+	projectiles.session = runner.session
+	runner.add_child(projectiles)
+	var trails: ShotTrail = ShotTrail.new()
+	runner.add_child(trails)
+	combat = CombatFeedback.new()
+	combat.cues = cues
+	combat.effects = effects
+	combat.rig = runner.rig
+	combat.view_model = view_model
+	combat.projectiles = projectiles
+	combat.trails = trails
+	combat.hud = runner.hud
+	add_child(combat)
+	combat.bind(runner.loop)
+
+
+## Clears the wards' visuals and everything drawn in flight (checkpoint restart).
 func clear_wards() -> void:
 	wards.clear()
+	projectiles.clear()
 
 
 ## The screen goes dark red and says so; the runner restarts after the given seconds.
@@ -89,8 +112,15 @@ func results(run: RunState, par_ms: int, new_best: bool, record: Dictionary) -> 
 		["RESULTS_SECRETS", "%d / %d" % [run.secrets.size(), LevelRunner.SECRET_TOTAL]],
 		["RESULTS_SKETCH", tr("RESULTS_YES") if run.sketch else tr("RESULTS_NO")],
 		["RESULTS_DEATHS", str(run.deaths)],
+		["RESULTS_DIFFICULTY", tr(_played_difficulty(run).name_key)],
 	]
 	return card
+
+
+## The easiest difficulty played in the run, the one the record counts.
+static func _played_difficulty(run: RunState) -> DifficultyDef:
+	var level: int = mini(run.lowest_difficulty, run.difficulty)
+	return Difficulty.by_level(level as DifficultyDef.Level)
 
 
 func _build_veil() -> void:

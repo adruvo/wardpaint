@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ProjectileDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/projectile_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"salt_pot"
+speed = 23.0
+gravity = 18.0
+radius = 0.08
+bounces = 1
+bounce_keep = 0.45
+lifetime = 4.0
+splash_radius = 3.0
+splash_min = 0.35
+splash_knockback = 6.5
+bursts_on_expiry = true
+look = &"salt_pot"
+bounce_sound = &"pot_bounce"
+burst_sound = &"pot_burst"

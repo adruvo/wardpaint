@@ -1,9 +1,11 @@
 class_name HudCorners
 extends Control
-## The drawn parts of the HUD corners: the carved boards, the sheepskin and shell marks,
-## the limewash bucket that empties, and the keys as painted icons.
+## The drawn parts of the HUD corners: the carved boards, the sheepskin and the mark of
+## the ammunition in hand, the limewash bucket that empties, and the keys as painted icons.
 
 var session: Session
+
+var _ammo: Dictionary[StringName, AmmoDef] = ContentLibrary.ammo()
 
 
 func _ready() -> void:
@@ -30,8 +32,8 @@ func _draw() -> void:
 	var right: float = size.x
 	HudDraw.frame(self, Rect2(right - 460, bottom - 140, 420, 104))
 	var weapon: WeaponDef = session.weapons.current_def()
-	if weapon != null and weapon.uses_ammo():
-		HudDraw.shell(self, Vector2(right - 436, bottom - 114), 56.0)
+	if weapon != null and weapon.uses_ammo() and _ammo.has(weapon.ammo_type):
+		HudDraw.ammo(self, _ammo[weapon.ammo_type].icon, Vector2(right - 436, bottom - 114), 56.0)
 	var share: float = player.limewash / PlayerState.MAX_LIMEWASH
 	HudDraw.bucket(self, Rect2(right - 236, bottom - 128, 70, 80), share)
 	for index: int in player.keys.size():

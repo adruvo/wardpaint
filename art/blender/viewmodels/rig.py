@@ -132,7 +132,8 @@ class Skin:
     def triangles(self):
         return sum(len(face.verts) - 2 for face in self.mesh.faces)
 
-    def build(self, rig):
+    def build(self, rig=None):
+        """The mesh object, skinned to the rig; without a rig a plain static mesh."""
         for edge in self.mesh.edges:
             if len(edge.link_faces) == 2:
                 edge.smooth = edge.calc_face_angle(0.0) < SMOOTH_DEGREES * 0.0174533
@@ -145,6 +146,8 @@ class Skin:
             data.materials.append(materials.get(name))
         item = bpy.data.objects.new(self.name, data)
         bpy.context.scene.collection.objects.link(item)
+        if rig is None:
+            return item
         for bone in self.bones:
             item.vertex_groups.new(name=bone)
         item.parent = rig.object

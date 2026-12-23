@@ -26,18 +26,17 @@ void fragment() {
 	float path = COLOR.r;
 	vec3 base = mix(snow_shade, snow_lit, 0.55 + broad * 0.35 + ripple * 0.1);
 	base = mix(base, trodden, path * 0.55);
-	vec4 ward = ward_paint(world_position, world_normal);
-	ALBEDO = mix(base, limewash, ward.x);
-	ALBEDO = mix(ALBEDO, vec3(1.0), max(ward.w, 0.0) * 0.8);
-	ALBEDO = mix(ALBEDO, vec3(0.9, 0.25, 0.2), max(-ward.w, 0.0) * 0.8);
+	vec3 glow_color;
+	float hatch;
+	vec4 ward = ward_paint(world_position, world_normal, glow_color, hatch);
+	ALBEDO = ward_albedo(base, limewash, ward, hatch);
 	// Glints are tiny mirror facets: they flash only where the moon or a lantern catches
 	// them at the right angle, never in shadow.
 	float cell = orn_hash(floor(p * 70.0));
 	float glint = step(1.0 - glint_density * 0.03, cell) * (1.0 - path);
 	ROUGHNESS = mix(mix(0.82 - ripple * 0.12, 0.08, glint), 0.35, ward.y);
 	SPECULAR = mix(0.35, 1.0, glint) + ward.y * 0.3;
-	EMISSION = vec3(1.0, 0.72, 0.3) * ward.z * 2.2;
-	EMISSION += vec3(1.0) * max(abs(ward.w), 0.0) * 0.25;
+	EMISSION = ward_emission(ward, glow_color, hatch);
 	vec3 bump = vec3((ripple - 0.5) * 0.25, (broad - 0.5) * 0.15, 1.0);
 	NORMAL_MAP = normalize(bump) * 0.5 + 0.5;
 	NORMAL_MAP_DEPTH = 0.6 * (1.0 - path);
