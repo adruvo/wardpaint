@@ -2,12 +2,12 @@
 
 A gaunt pale woman crawling on all fours, contorted: human proportions (a torso about
 0.75 m long with the spine, ribs, shoulder blades and pelvis showing through the skin), arms
-and legs a little too long, bent so the elbows and knees stand high over the back, hands
+and legs of human length splayed out sideways, elbows and knees out and up beside the back, hands
 and feet flat on the ground with long fingers. The head hangs low under the shoulders with
 the face turned down to the ground; a curtain of very long pale hair falls from it to the
 ground and hides the face, and more hair runs back over the shoulders and trails behind
 her. In the shadow under the hair there are only two small cold eye points and a thin
-mouth. Footprint about 1.65 x 1.05 m, back about 0.57 m, elbows and knees higher.
+mouth. Footprint about 1.6 x 1.1 m, back about 0.46 m at the hips, lower at the shoulders.
 Faces +Y, origin on the ground under the middle of the torso, metres.
 """
 
@@ -45,10 +45,10 @@ def bend(start, end, upper, lower, pole):
 # length, pole of the elbow or knee, parent of the upper bone). The right side; the left
 # mirrors it.
 LIMB_SPECS = {
-    "front": (Vector((0.15, 0.3, 0.53)), Vector((0.42, 0.6, 0.032)), Vector((0.47, 0.69, 0.014)),
-              0.37, 0.41, Vector((1.0, -0.7, 1.3)), "chest"),
-    "hind": (Vector((0.12, -0.34, 0.47)), Vector((0.47, -0.76, 0.05)), Vector((0.52, -0.88, 0.014)),
-             0.5, 0.48, Vector((0.2, 0.2, 1.2)), "hips"),
+    "front": (Vector((0.15, 0.3, 0.38)), Vector((0.38, 0.42, 0.03)), Vector((0.43, 0.51, 0.013)),
+              0.3, 0.27, Vector((1.0, -0.2, 0.6)), "chest"),
+    "hind": (Vector((0.12, -0.3, 0.4)), Vector((0.4, -0.56, 0.04)), Vector((0.46, -0.68, 0.013)),
+             0.42, 0.4, Vector((1.0, 0.3, 1.2)), "hips"),
 }
 POLES = {kind: spec[5] for kind, spec in LIMB_SPECS.items()}
 # kind -> (shoulder or hip, elbow or knee, wrist or ankle, knuckles, parent of the upper bone)
@@ -65,7 +65,7 @@ FINGER_GAP = {"front": 0.012, "hind": 0.011}
 HEAD_PITCH = 62.0
 F = Vector((0.0, math.cos(math.radians(HEAD_PITCH)), -math.sin(math.radians(HEAD_PITCH))))
 U = Vector((0.0, math.sin(math.radians(HEAD_PITCH)), math.cos(math.radians(HEAD_PITCH))))
-HEAD_ROOT = Vector((0.0, 0.43, 0.44))
+HEAD_ROOT = Vector((0.0, 0.42, 0.33))
 
 
 def head_point(a, f, u):
@@ -101,17 +101,17 @@ def back_points(s):
     root = head_point(0.055 * s, 0.0 - 0.03 * side, 0.09 - 0.02 * side)
     if side < 0.6:
         return [root,
-                Vector((0.07 * s, 0.33, 0.61)),
-                Vector((0.1 * s, 0.08, 0.6)),
-                Vector((0.12 * s, -0.2, 0.575)),
-                Vector((0.14 * s, -0.45, 0.53)),
-                Vector((0.17 * s, -0.66, 0.2)),
+                Vector((0.07 * s, 0.32, 0.48)),
+                Vector((0.1 * s, 0.08, 0.475)),
+                Vector((0.12 * s, -0.2, 0.48)),
+                Vector((0.14 * s, -0.45, 0.49)),
+                Vector((0.17 * s, -0.64, 0.16)),
                 Vector((0.2 * s, -0.86, 0.01))]
     return [root,
-            Vector((0.11 * s, 0.31, 0.6)),
-            Vector((0.21 * s, 0.17, 0.57)),
-            Vector((0.29 * s, 0.02, 0.42)),
-            Vector((0.35 * s, -0.12, 0.2)),
+            Vector((0.11 * s, 0.3, 0.47)),
+            Vector((0.21 * s, 0.17, 0.44)),
+            Vector((0.29 * s, 0.02, 0.32)),
+            Vector((0.35 * s, -0.12, 0.16)),
             Vector((0.4 * s, -0.3, 0.03)),
             Vector((0.43 * s, -0.55, 0.008))]
 
@@ -154,9 +154,9 @@ def finger_rest(kind, sign, index):
 def build_skeleton():
     s = Skeleton()
     s.add("root", None, (0, 0, 0), (0, 0.3, 0))
-    s.add("hips", "root", (0, -0.36, 0.49), (0, -0.04, 0.51))
-    s.add("chest", "hips", (0, -0.04, 0.51), (0, 0.27, 0.53))
-    s.add("neck", "chest", (0, 0.27, 0.53), tuple(HEAD_ROOT))
+    s.add("hips", "root", (0, -0.36, 0.4), (0, -0.04, 0.39))
+    s.add("chest", "hips", (0, -0.04, 0.39), (0, 0.27, 0.375))
+    s.add("neck", "chest", (0, 0.27, 0.375), tuple(HEAD_ROOT))
     s.add("head", "neck", tuple(HEAD_ROOT), tuple(head_point(0.0, 0.2, 0.0)))
     s.add("jaw", "head", tuple(head_point(0.0, 0.05, -0.05)), tuple(head_point(0.0, 0.15, -0.105)))
     for kind, (shoulder, elbow, wrist, knuckles, parent) in JOINTS.items():

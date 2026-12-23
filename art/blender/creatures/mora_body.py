@@ -15,15 +15,15 @@ from .mora_model import (EYES, FINGERS, HAIR, HOLLOW_U, JOINTS, SKIN, SKIN_U, F,
                          head_point, limb_parts, LIMBS)
 
 TORSO = (  # y, centre height, half width, top (back), bottom (belly)
-    (-0.45, 0.47, 0.05, 0.035, 0.035), (-0.41, 0.475, 0.125, 0.06, 0.07), (-0.33, 0.48, 0.155, 0.07, 0.085),
-    (-0.24, 0.49, 0.15, 0.065, 0.075), (-0.15, 0.5, 0.11, 0.05, 0.06), (-0.05, 0.505, 0.12, 0.055, 0.075),
-    (0.05, 0.51, 0.14, 0.062, 0.1), (0.14, 0.515, 0.15, 0.065, 0.105), (0.22, 0.52, 0.165, 0.062, 0.09),
-    (0.29, 0.515, 0.15, 0.05, 0.07), (0.33, 0.5, 0.075, 0.04, 0.05),
+    (-0.45, 0.400, 0.05, 0.035, 0.035), (-0.41, 0.398, 0.125, 0.06, 0.07), (-0.33, 0.393, 0.155, 0.07, 0.085),
+    (-0.24, 0.388, 0.15, 0.065, 0.075), (-0.15, 0.383, 0.11, 0.05, 0.06), (-0.05, 0.377, 0.12, 0.055, 0.075),
+    (0.05, 0.371, 0.14, 0.062, 0.1), (0.14, 0.366, 0.15, 0.065, 0.105), (0.22, 0.361, 0.165, 0.062, 0.09),
+    (0.29, 0.357, 0.15, 0.05, 0.07), (0.33, 0.355, 0.075, 0.04, 0.05),
 )
-NECK = ((0.25, 0.53, 0.05), (0.33, 0.51, 0.037), (0.39, 0.475, 0.032), (0.43, 0.445, 0.036))
+NECK = ((0.25, 0.375, 0.05), (0.32, 0.37, 0.037), (0.38, 0.35, 0.032), (0.42, 0.335, 0.036))
 # Levels of the skull up its own U axis: (u, f of the centre, half width, back, front).
 SKULL = (
-    (-0.118, 0.125, 0.012, 0.012, 0.01), (-0.105, 0.115, 0.03, 0.035, 0.026), (-0.082, 0.105, 0.042, 0.06, 0.036),
+    (-0.118, 0.115, 0.022, 0.02, 0.012), (-0.105, 0.108, 0.036, 0.04, 0.024), (-0.082, 0.1, 0.046, 0.062, 0.034),
     (-0.055, 0.1, 0.052, 0.078, 0.042), (-0.028, 0.095, 0.062, 0.09, 0.047), (0.0, 0.092, 0.068, 0.1, 0.044),
     (0.022, 0.09, 0.07, 0.105, 0.04), (0.045, 0.09, 0.071, 0.108, 0.05), (0.075, 0.088, 0.068, 0.105, 0.05),
     (0.105, 0.085, 0.058, 0.09, 0.044), (0.13, 0.08, 0.036, 0.058, 0.028), (0.142, 0.078, 0.01, 0.014, 0.008),
@@ -32,10 +32,10 @@ EYE_LEVEL = 6
 MOUTH_LEVEL = 2
 # Limb rings: (share along the upper bone 0..1 or the lower 1..2, radius) per kind.
 LIMB_RINGS = {
-    "front": ((-0.08, 0.05), (0.1, 0.047), (0.3, 0.036), (0.55, 0.039), (0.8, 0.03), (0.95, 0.036), (1.05, 0.033),
-              (1.22, 0.035), (1.45, 0.029), (1.75, 0.021), (1.9, 0.017), (2.0, 0.02)),
-    "hind": ((-0.08, 0.07), (0.15, 0.064), (0.45, 0.052), (0.8, 0.04), (0.95, 0.046), (1.06, 0.04),
-             (1.22, 0.044), (1.45, 0.036), (1.75, 0.025), (1.9, 0.021), (2.0, 0.026)),
+    "front": ((-0.08, 0.046), (0.1, 0.042), (0.35, 0.031), (0.6, 0.033), (0.82, 0.026), (0.95, 0.033),
+              (1.05, 0.03), (1.2, 0.031), (1.45, 0.026), (1.75, 0.019), (1.9, 0.016), (2.0, 0.019)),
+    "hind": ((-0.08, 0.064), (0.15, 0.058), (0.45, 0.048), (0.78, 0.036), (0.93, 0.044), (1.06, 0.038),
+             (1.22, 0.04), (1.45, 0.033), (1.75, 0.023), (1.9, 0.019), (2.0, 0.024)),
 }
 
 
@@ -98,8 +98,8 @@ def torso(mesh, skeleton):
     mesh.bind(neck_start, skeleton.segments(["chest", "neck", "head"]), sharp=4.0)
     for side in (1.0, -1.0):
         # The tendons of the neck.
-        tendon = [Vector((0.022 * side, 0.27, 0.49)), Vector((0.02 * side, 0.36, 0.465)),
-                  Vector((0.026 * side, 0.43, 0.42))]
+        tendon = [Vector((0.022 * side, 0.27, 0.34)), Vector((0.02 * side, 0.35, 0.335)),
+                  Vector((0.026 * side, 0.42, 0.31))]
         tendon_start = len(mesh.co)
         g.loft(mesh, tendon, [(0.008, 0.008, 0.006)] * 3, 5, SKIN, SKIN_U)
         mesh.bind(tendon_start, skeleton.segments(["chest", "neck", "head"]), sharp=4.0)
@@ -147,7 +147,7 @@ def skull(mesh):
     mouth, mouth_normal, _ = surface.at(MOUTH_LEVEL + 0.35, 0.75)
     hollow(mesh, mouth + mouth_normal * 0.004, (mouth_normal + F).normalized(), 0.022, 0.16, "jaw", 0.004, U)
     nose, nose_normal, _ = surface.at(EYE_LEVEL - 2.0, 0.75)
-    g.spike(mesh, nose - nose_normal * 0.004, nose_normal + U * 0.5, 0.012, 0.009, SKIN, (0.4, 0.6), (0.41, 0.62),
+    g.spike(mesh, nose - nose_normal * 0.004, nose_normal + U * 0.8, 0.008, 0.009, SKIN, (0.4, 0.6), (0.41, 0.62),
             sides=4, thickness=0.8, weights={"head": 1.0}, normal=nose_normal)
 
 
@@ -178,8 +178,23 @@ def arm(mesh, skeleton, limb):
               + skeleton.segments([f"{kind}_upper{s}", f"{kind}_lower{s}"]), sharp=5.0)
     # The point of the elbow or the kneecap.
     outward = (elbow - shoulder).normalized() - (wrist - elbow).normalized()
-    g.spike(mesh, elbow + outward.normalized() * 0.018, outward, 0.02, 0.022, SKIN, (0.3, 0.2), (0.31, 0.25),
+    g.spike(mesh, elbow + outward.normalized() * 0.016, outward, 0.022, 0.026, SKIN, (0.3, 0.2), (0.31, 0.25),
             sides=5, thickness=0.8, weights={f"{kind}_upper{s}": 0.5, f"{kind}_lower{s}": 0.5})
+    # The knobs of the wrist (or ankle) on both sides, and tendons down the forearm or shin.
+    lower_dir = (wrist - elbow).normalized()
+    across_limb = lower_dir.cross(Vector((0.0, 0.0, 1.0)))
+    across_limb = across_limb.normalized() if across_limb.length > 1e-4 else Vector((1.0, 0.0, 0.0))
+    knob_at = wrist - lower_dir * 0.025
+    for side_sign in (1.0, -1.0):
+        g.spike(mesh, knob_at + across_limb * side_sign * 0.012, across_limb * side_sign, 0.012, 0.012, SKIN,
+                (0.3, 0.2), (0.31, 0.25), sides=5, thickness=0.9, weights={f"{kind}_lower{s}": 1.0})
+        up_side = lower_dir.cross(across_limb).normalized()
+        line = [elbow.lerp(wrist, 0.3) + (up_side * 0.6 + across_limb * side_sign * 0.5) * 0.024,
+                elbow.lerp(wrist, 0.65) + (up_side * 0.6 + across_limb * side_sign * 0.5) * 0.02,
+                elbow.lerp(wrist, 0.93) + (up_side * 0.6 + across_limb * side_sign * 0.5) * 0.015]
+        tendon_start = len(mesh.co)
+        g.loft(mesh, line, [(0.004, 0.004, 0.003)] * 3, 4, SKIN, SKIN_U)
+        mesh.bind(tendon_start, skeleton.segments([f"{kind}_lower{s}"]), sharp=6.0)
     hand_start = len(mesh.co)
     flat = knuckles - wrist
     across = Vector((-flat.y, flat.x, 0.0)).normalized()
@@ -195,6 +210,8 @@ def arm(mesh, skeleton, limb):
         tendon_start = len(mesh.co)
         g.loft(mesh, tendon, [(0.003, 0.003, 0.002)] * 3, 4, SKIN, SKIN_U)
         mesh.bind(tendon_start, skeleton.segments([f"{kind}_hand{s}"]), sharp=6.0)
+        g.spike(mesh, root + Vector((0.0, 0.0, 0.004)), Vector((0.0, 0.0, 1.0)), 0.008, 0.008, SKIN, (0.3, 0.2),
+                (0.31, 0.25), sides=5, thickness=0.9, weights={f"{kind}_hand{s}": 1.0})
     for index in range(len(FINGERS[kind])):
         finger(mesh, skeleton, f"{kind}_finger_{index + 1}{s}", f"{kind}_hand{s}", kind)
 
@@ -239,12 +256,18 @@ def scalp(mesh):
                     continue
                 v_low = 0.55 + 0.4 * i / (count - 1)
                 v_high = 0.55 + 0.4 * (i + 1) / (count - 1)
-                u_a, u_b = j / 16 * 0.9 + 0.05 * layer, (j + 1) / 16 * 0.9 + 0.05 * layer
-                mesh.face((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]),
-                          ((u_a, v_low), (u_b, v_low), (u_b, v_high), (u_a, v_high)), HAIR)
+                quad = (grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j])
+                vs = (v_low, v_low, v_high, v_high)
+                mesh.face(quad, tuple((across(mesh.co[k], layer), v) for k, v in zip(quad, vs)), HAIR)
         for j in range(16):
-            mesh.face((grid[-1][j], grid[-1][j + 1], crown), ((j / 16, 0.95), ((j + 1) / 16, 0.95), (j / 16, 1.0)),
-                      HAIR)
+            tri = (grid[-1][j], grid[-1][j + 1], crown)
+            mesh.face(tri, tuple((across(mesh.co[k], layer), v) for k, v in zip(tri, (0.95, 0.95, 1.0))), HAIR)
+
+
+def across(co, layer):
+    """Texture u of the scalp shell: straight across the head, so its strands run from the
+    crown down every side instead of fanning round it."""
+    return 0.5 + (co - head_point(0.0, 0.0, 0.0)).dot(X) * 4.5 + 0.13 * layer
 
 
 def chain_weights(bones, rows):
@@ -277,8 +300,9 @@ def locks(mesh, rng):
             spread = Vector((rng.uniform(-1.0, 1.0), rng.uniform(-1.0, 1.0), rng.uniform(-0.3, 0.6)))
             start_shift = Vector((rng.uniform(-0.012, 0.012), rng.uniform(-0.012, 0.012), 0.0))
             points = []
+            reach = rng.uniform(0.8, 1.0) if veil else 1.0
             for i in range(rows):
-                s = len(bones) * i / (rows - 1)
+                s = len(bones) * reach * i / (rows - 1)
                 fan = (i / (rows - 1)) ** 1.3
                 points.append(sample(joints, s) + start_shift + spread * (0.035 if veil else 0.05) * fan)
             width = rng.uniform(0.03, 0.045) if veil else rng.uniform(0.045, 0.07)

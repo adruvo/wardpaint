@@ -20,13 +20,14 @@ void fragment() {
 		discard;
 	}
 	float hidden = 1.0 - reveal;
-	vec2 bend = NORMAL.xy * 0.04 * hidden;
+	vec2 bend = NORMAL.xy * 0.06 * hidden;
 	vec3 behind = textureLod(screen, SCREEN_UV - bend, 1.5).rgb;
 	float rim = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 3.0);
 	ALBEDO = tex.rgb * reveal;
 	ROUGHNESS = roughness;
+	SPECULAR = 0.5 * reveal;
 	if (use_normal) {
 		NORMAL_MAP = texture(normal_texture, UV).rgb;
 	}
-	EMISSION = (behind * 0.4 + vec3(0.55, 0.62, 0.75) * rim * 0.05) * hidden;
+	EMISSION = (behind * 0.72 + vec3(0.55, 0.62, 0.75) * rim * 0.04) * hidden;
 }

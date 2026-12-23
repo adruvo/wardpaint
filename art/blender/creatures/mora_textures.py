@@ -21,7 +21,7 @@ def skin(seed):
     fine = noise(rng, size, size, 96, 96)
     ridge = np.abs(noise(rng, size, size, 10, 10) - 0.5)
     veins = np.clip(1.0 - ridge / 0.022, 0.0, 1.0) * (noise(rng, size, size, 4, 4) > 0.45)
-    pale = mix(colour("#A3ACB4"), colour("#CDD3D6"), fine * 0.45 + blotch * 0.55)
+    pale = mix(colour("#8F99A3"), colour("#CBD1D5"), fine * 0.4 + blotch * 0.6)
     # Blood showing faintly through thin skin: a cold lilac-grey wash in the blotches.
     pale = mix(pale, colour("#B4A8B0"), np.clip((blotch - 0.55) * 2.5, 0.0, 1.0) * 0.35)
     bruise = colour("#76839A")
@@ -30,7 +30,7 @@ def skin(seed):
     hollow = (u >= 0.84)[..., None]
     rgb = np.where(hollow, mix(colour("#060507"), colour("#15121A"), fine), rgb)
     bump = blotch * 0.5 + fine * 0.3 - veins * 0.25
-    return rgba(rgb), normal_map(bump, 2.2)
+    return rgba(rgb), normal_map(bump, 4.0)
 
 
 def hair(seed):

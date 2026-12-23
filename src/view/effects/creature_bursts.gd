@@ -6,7 +6,8 @@ extends RefCounted
 ## water at death, his soul pots' shards and the souls let out as cold lights, and the
 ## drops his coat sheds all the time.
 
-const HAIR: Color = Color("d9d4c7")
+## Pale hair as it reads at night (tinted particles ignore the moonlight).
+const HAIR: Color = Color("aaa79f")
 const WATER: Color = Color(0.62, 0.74, 0.8, 0.8)
 const SHARD: Color = Color("7a5a44")
 const SOUL: Color = Color(0.6, 0.9, 1.0)
@@ -15,11 +16,13 @@ const SOUL: Color = Color(0.6, 0.9, 1.0)
 static func make(kind: ParticleKit.Kind) -> GPUParticles3D:
 	match kind:
 		ParticleKit.Kind.HAIR_BURST:
-			return ParticleKit.spray(10, 0.9, "hair_strand.png", HAIR, 0.3, 2.5, 1.5, 0.0)
+			return ParticleKit.spray(
+				12, 0.9, "hair_strand.png", HAIR, 0.35, 2.5, 1.5, 0.0, ParticleKit.Look.TINT
+			)
 		ParticleKit.Kind.HAIR_DEATH:
 			# Long strands from all over her low body, drifting down slowly like cut hair.
 			var hair: GPUParticles3D = ParticleKit.spray(
-				70, 2.2, "hair_strand.png", HAIR, 0.45, 1.8, 0.6, 0.2
+				90, 2.2, "hair_strand.png", HAIR, 0.6, 1.8, 0.6, 0.2, ParticleKit.Look.TINT
 			)
 			var strands: ParticleProcessMaterial = hair.process_material
 			strands.spread = 80.0

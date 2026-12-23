@@ -120,7 +120,7 @@ def move(skeleton):
 
 def windup(skeleton):
     tips = rest_tips()
-    raised = {limb: at(limb, 0.46, 0.5, 0.44) for limb in ("front_r", "front_l")}
+    raised = {limb: at(limb, 0.42, 0.46, 0.34) for limb in ("front_r", "front_l")}
 
     def pose(t):
         s = smooth(t / 0.38)
@@ -149,12 +149,12 @@ def attack(skeleton):
                            "jaw": (-14.0, 0.0, 0.0), "@hips": (0.0, 0.4, -0.04)})
     settle = merge(NEUTRAL, {"@hips": (0.0, 0.22, -0.01)})
     keys = [(0.0, start), (0.1, launch), (0.22, flight), (0.33, grab), (0.45, settle)]
-    front = [(0.0, (0.46, 0.5, 0.44), 0.0, -25.0), (0.1, (0.34, 0.95, 0.52), 0.0, -10.0),
-             (0.22, (0.3, 1.2, 0.3), 0.0, 10.0), (0.33, (0.36, 1.08, 0.035), 0.4, 20.0),
-             (0.45, (0.42, 0.82, 0.032), 1.0, 0.0)]
-    hind = [(0.0, (0.44, -0.58, 0.05), 1.0, 0.0), (0.1, (0.44, -0.62, 0.05), 1.0, 0.0),
-            (0.22, (0.36, -0.36, 0.3), 0.0, 50.0), (0.33, (0.42, -0.24, 0.05), 0.7, 10.0),
-            (0.45, (0.44, -0.44, 0.05), 1.0, 0.0)]
+    front = [(0.0, (0.42, 0.46, 0.34), 0.0, -25.0), (0.1, (0.34, 0.8, 0.42), 0.0, -10.0),
+             (0.22, (0.3, 1.0, 0.26), 0.0, 10.0), (0.33, (0.36, 0.86, 0.03), 0.4, 20.0),
+             (0.45, (0.38, 0.64, 0.03), 1.0, 0.0)]
+    hind = [(0.0, (0.4, -0.52, 0.04), 1.0, 0.0), (0.1, (0.4, -0.58, 0.04), 1.0, 0.0),
+            (0.22, (0.36, -0.36, 0.3), 0.0, 50.0), (0.33, (0.4, -0.2, 0.04), 0.7, 10.0),
+            (0.45, (0.4, -0.34, 0.04), 1.0, 0.0)]
 
     def pose(t):
         tracks = {limb: [(k, at(limb, *p), g, h) for k, p, g, h in (front if limb.startswith("front") else hind)]
@@ -204,21 +204,21 @@ def stagger(skeleton):
 
 def death(skeleton):
     tips = rest_tips()
-    jolt = merge(NEUTRAL, {"hips": (10.0, 0.0, 0.0), "chest": (26.0, 0.0, 0.0), "neck": (20.0, 0.0, 0.0),
-                           "head": (30.0, 0.0, 0.0), "jaw": (-44.0, 0.0, 0.0), "@hips": (0.0, -0.04, 0.06)})
-    fall = merge(NEUTRAL, {"hips": (-4.0, 10.0, 0.0), "chest": (-6.0, 8.0, 0.0), "neck": (14.0, 0.0, 8.0),
-                           "head": (16.0, 12.0, 10.0), "jaw": (-30.0, 0.0, 0.0), "@hips": (0.02, -0.02, -0.26)})
-    flat = merge(fall, {"neck": (22.0, 0.0, 10.0), "head": (20.0, 16.0, 14.0), "@hips": (0.02, -0.02, -0.33)})
+    jolt = merge(NEUTRAL, {"hips": (3.0, 0.0, 0.0), "chest": (6.0, 0.0, 0.0), "neck": (2.0, 0.0, 0.0),
+                           "head": (-4.0, 0.0, 0.0), "jaw": (-44.0, 0.0, 0.0), "@hips": (0.0, -0.03, 0.02)})
+    fall = merge(NEUTRAL, {"hips": (-2.0, 6.0, 0.0), "chest": (-3.0, 4.0, 0.0), "neck": (5.0, 0.0, 6.0),
+                           "head": (2.0, 8.0, 8.0), "jaw": (-30.0, 0.0, 0.0), "@hips": (0.02, -0.02, -0.18)})
+    flat = merge(fall, {"neck": (9.0, 0.0, 8.0), "head": (4.0, 12.0, 10.0), "@hips": (0.02, -0.02, -0.25)})
     keys = [(0.0, NEUTRAL), (0.08, jolt), (0.32, fall), (0.6, flat)]
 
     def pose(t):
         tracks = {}
         for limb in LIMBS:
             rest = tips[limb]
-            spread = Vector((rest.x * 1.08, rest.y * 1.08, 0.3))
-            folded = Vector((rest.x * 0.45, rest.y * 0.5, 0.04))
-            tracks[limb] = [(0.0, rest, 1.0, 0.0), (0.1, spread, 0.0, 30.0), (0.34, folded, 0.4, 40.0),
-                            (0.6, folded, 0.2, 50.0)]
+            slip = Vector((rest.x * 1.08, rest.y * 1.04, 0.08))
+            out = Vector((rest.x * 1.3, rest.y * 1.12, 0.015))
+            tracks[limb] = [(0.0, rest, 1.0, 0.0), (0.12, slip, 0.5, 10.0), (0.36, out, 0.6, -5.0),
+                            (0.6, out, 0.5, -5.0)]
         targets, grip, hand = limbs(t, tracks)
         return solve(skeleton, make_pose(key_poses(t, keys), targets, grip, hand))
 
