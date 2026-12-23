@@ -31,6 +31,11 @@ func par_ms() -> int:
 	return TimeTrialRules.par_ms(roundi(num(root, "trial_fastest_seconds", 0.0) * 1000.0))
 
 
+## The least kit the level starts with ("loadout"); empty when the layout has none.
+func loadout() -> Loadout:
+	return Loadout.from_data(dict(root, "loadout"))
+
+
 func section(key: String) -> Dictionary:
 	return dict(root, key)
 

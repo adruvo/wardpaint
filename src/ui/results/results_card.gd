@@ -2,14 +2,15 @@ class_name ResultsCard
 extends Control
 ## The card after a level (art bible "Menus and motion"): time, par, kills, secrets,
 ## sketch and deaths count up one after another with a brush tick; the level's motif
-## stamps on the card when par or all secrets were reached. Continue goes to the menu.
+## stamps on the card when par or all secrets were reached. Continue goes on with the
+## campaign (LevelRunner).
 
 signal continue_requested
 signal retry_requested
 
 const COUNT_SECONDS: float = 0.45
-const ATLAS: Texture2D = preload("res://assets/textures/ornament/ornament_atlas.png")
-const ICON_SHADER: Shader = preload("res://assets/shaders/ornament_icon.gdshader")
+## The folk red of the stamp a level earns (par or all secrets).
+const STAMP_PAINT: Color = Color(0.85, 0.22, 0.2, 0.85)
 
 var rows: Array[Array] = []
 var title_key: String = ""
@@ -20,7 +21,7 @@ var board: TrialBoard
 
 var _values: Array[Label] = []
 var _continue: Button
-var _stamp: TextureRect
+var _stamp: MotifIcon
 var _board_panel: BoardPanel
 
 
@@ -85,18 +86,8 @@ func _ready() -> void:
 		buttons, "RESULTS_CONTINUE", func() -> void: continue_requested.emit()
 	)
 	PauseMenu._button(buttons, "RESULTS_RETRY", func() -> void: retry_requested.emit())
-	_stamp = TextureRect.new()
-	_stamp.texture = PlaceholderTexture2D.new()
-	var material: ShaderMaterial = ShaderMaterial.new()
-	material.shader = ICON_SHADER
-	material.set_shader_parameter(&"atlas", ATLAS)
-	material.set_shader_parameter(&"paint", Color(0.85, 0.22, 0.2, 0.85))
-	_stamp.material = material
-	_stamp.custom_minimum_size = Vector2(150, 150)
-	_stamp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_stamp.pivot_offset = Vector2(75, 75)
+	_stamp = MotifIcon.create(&"sun", STAMP_PAINT, 150.0)
 	_stamp.modulate.a = 0.0
-	_stamp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	heading.add_child(_stamp)
 	UiOverlay.focus(_continue)
 	_count_up.call_deferred()

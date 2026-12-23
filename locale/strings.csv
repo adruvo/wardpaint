@@ -367,3 +367,17 @@ SETTINGS_PAD_SENSITIVITY_Y,Vertical sensitivity,Zvislá citlivosť
 SETTINGS_INNER_DEADZONE,Inner dead zone,Vnútorná mŕtva zóna
 SETTINGS_OUTER_DEADZONE,Outer dead zone,Vonkajšia mŕtva zóna
 CAPTION_WITH_DIRECTION,"%s, %s","%s, %s"
+MENU_CHAPTERS,Chapters,Kapitoly
+CHAPTER_TITLE,Chapter %d,%d. kapitola
+CHAPTER_LEVEL,Level,Úroveň
+CHAPTER_LOCKED,The road has not led here yet,Cesta sem ešte neviedla
+CHAPTER_TRIAL_LOCKED,Finish it to race the clock,Dokonči ju a pretekaj s časom
+CHAPTER_TRIAL_FULL_GAME,Time trial in the full game,Časovka v plnej hre
+CHAPTER_NEW_RUN_TITLE,Start the run from this level?,Začať putovanie od tejto úrovne?
+CHAPTER_NEW_RUN_CONFIRM,Start here,Začať tu
+DEMO_END_TITLE,Thank you for playing,Vďaka za hru
+DEMO_END_TEXT,"The demo ends here, but the night does not. In the full game it goes on at %s, and your save comes with you: weapons, wards, records and all.","Demo sa tu končí, noc však nie. V plnej hre pokračuje v úrovni %s a tvoja uložená hra ide s tebou: zbrane, znaky aj rekordy."
+DEMO_END_NOTE,"Wishlisting tells us the village is worth painting to the last lantern.","Pridanie do zoznamu prianí nám povie, že dedinu sa oplatí domaľovať až po posledný lampáš."
+DEMO_END_WISHLIST,Wishlist on Steam,Do zoznamu prianí na Steame
+DEMO_END_MENU,Back to the menu,Späť do menu
+DEMO_STORE_UNAVAILABLE,The store page opens through Steam.,Stránka v obchode sa otvára cez Steam.

@@ -32,7 +32,8 @@ tools\run_tests.cmd --headless                              all tests, no window
 tools\run_tests.cmd --headless res://test/unit/save_store_test.gd
 ```
 
-Exit code 0 means all passed. Milestone 2b: 553 tests (unit and integration together).
+Exit code 0 means all passed. Milestone 3 campaign and demo: 588 tests (unit and integration
+together); milestone 2b had 553.
 2a brought the arsenal (spin-up, ammunition per shot, the design table, weak points),
 things in flight (nails, salt pots, bounce, splash through no wall, creature shots slowed
 by difficulty and knots), the knot, the star and the counters, the difficulty levels with
@@ -71,6 +72,10 @@ What the shooter adds, all against sim classes without a level running:
 - Encounters: waves follow difficulty masks; intensity rises and falls.
 - Run: checkpoint snapshot written and restored, unknown ids ignored and logged, timer.
 - Save: every format version has a fixture **(exists)**; migrations tested step by step.
+- Campaign rules **(exists)**: `Campaign` order, `after`, demo limits, open levels and time
+  trials; `RunCarry`; `Loadout` (`campaign_test.gd`). The demo save (`demo_save_test.gd`):
+  the demo's code path writes the committed fixture, the full game continues it, both builds
+  share the user folder, the demo presets exclude every non-demo level.
 
 Rules (exists): tests are typed; never touch real user files (`Settings.use_path`,
 `Save.use_path` with a temp dir); scene runner suites set reduced motion; no test is ever
@@ -88,7 +93,16 @@ used by content exists in English and Slovak. A content mistake fails CI, not a 
 Scene runner suites that load real scenes headless:
 
 - Menus **(exists)**: focus order, keyboard and pad navigation, settings apply live,
-  rebinding, the quit dialog.
+  rebinding, the quit dialog; Continue only for a run this build can play, the chapter screen
+  (open, close, focus to the time trial and back, a level from it asking before it replaces
+  the run, levels without a layout file not listed: `menu_navigation_test.gd`,
+  `chapter_screen_test.gd` with a campaign made for the test, demo rows included).
+- Campaign **(exists)** (`campaign_flow_test.gd`, real level scene, scene changes recorded
+  instead of `SceneRouter`): the results card's Continue saves the carried run and launches
+  the next level, which starts with the carried kit; the last built level goes to the menu
+  and keeps the run; the demo ends on its card (wishlist without Steam toasts, Escape goes to
+  the menu); a time trial leaves the run alone; a layout's `loadout` arms a fresh start, a
+  restart after death and a time trial, and a carried run keeps the more of each.
 - Level smoke per level: the scene loads, the navigation mesh is baked, every spawn marker
   has a path to the player start, every key opens its door, the exit trigger ends the level.
 - Weapon and ward in a test arena: a scripted player fires at a creature body and the sim
@@ -180,7 +194,10 @@ start, walk to the first checkpoint with the bot, save, quit to menu, continue, 
 restored state (health, ammo, opened doors, killed spawns), one real death (the bot stands
 still in the wolf fight) with the restart from the checkpoint timed (1.4 s of game time,
 limit 3 s), finish the level, check the results card numbers (the deaths counted must
-match the deaths the bot saw: it can die again in a later fight) and the save record, quit.
+match the deaths the bot saw: it can die again in a later fight), the save record and the
+run carried to level 2's start; Continue then starts level 2 with the carried weapons when
+its layout is in the build (pause, quit to the menu) or goes to the menu; the chapter screen
+shows level 1's time trial open.
 Exit code 0 and `E2E OK`. Runs in CI.
 
 ## Visual playtest and golden shots
@@ -198,6 +215,11 @@ pause menu, and saves a still every 3 s plus frame sequences of every frame afte
 shots, axe swings, kills, the first ward and the first hit taken. `tools\contact_sheet.py`
 turns a sequence into one sheet. Under a script the mouse is not captured, so the real
 cursor cannot turn the camera.
+
+The `campaign` scenario (`tools\autoplay.cmd 1920x1080 campaign`, also at 1280x800) seeds a
+run and a finished level in memory and shoots the menu with Continue and Chapters, the
+chapter screen as the build lists it, the same screen with all four levels of chapter 1 for
+a layout check, the demo's chapter screen and the demo end card (`AutoplayCampaign`).
 
 The `arena` scenario (`tools\autoplay.cmd 1920x1080 arena`, fixed 60 fps) plays the proving
 yard (content/levels/arena.json): the bot picks up every weapon and ward, fights five set

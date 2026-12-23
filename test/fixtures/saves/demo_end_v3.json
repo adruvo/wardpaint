@@ -1,0 +1,64 @@
+{
+	"levels": {
+		"last_lantern": {
+			"all_secrets": false,
+			"best_difficulty": 1,
+			"best_time_ms": 398250,
+			"finished": true,
+			"par_beaten": true,
+			"secrets": [
+				"hive"
+			],
+			"sketch": true
+		},
+		"painted_houses": {
+			"all_secrets": false,
+			"best_difficulty": 1,
+			"best_time_ms": 1210000,
+			"finished": true,
+			"par_beaten": false,
+			"secrets": [],
+			"sketch": false
+		}
+	},
+	"run": {
+		"checkpoint": "start",
+		"difficulty": 1,
+		"elapsed_ms": 0,
+		"level": "granary",
+		"level_state": {
+			"attacks_taken": {},
+			"burned": 0,
+			"creatures_met": 0,
+			"dead_spawns": [],
+			"deaths": 0,
+			"found_secrets": [],
+			"kills": 0,
+			"opened_doors": [],
+			"sketch": false,
+			"taken_items": [],
+			"wards_painted": 0,
+			"weapons_used": []
+		},
+		"lowest_difficulty": 1,
+		"player": {
+			"ammo": {
+				"bullets": 30,
+				"shells": 18
+			},
+			"armour": 25.0,
+			"health": 100.0,
+			"keys": [],
+			"limewash": 40.0,
+			"wards": [
+				"sun"
+			],
+			"weapons": [
+				"axe",
+				"shotgun",
+				"revolver"
+			]
+		}
+	},
+	"version": 3
+}

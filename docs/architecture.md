@@ -27,7 +27,9 @@ src/sim/        Rules. RefCounted only: no Node, no autoload, no Input, no Time,
   sim/wards/      WardField (paint, limits, erase, wash, smear), WardEffects (burn, bind,
                   repel on creatures)
   sim/ai/         Brain (state machine), states, Perception, AttackTokens, EncounterDirector
-  sim/run/        RunState (level, checkpoint, secrets, timer), TimeTrial, InputRecorder
+  sim/run/        RunState (level, checkpoint, secrets, timer), TimeTrial, InputRecorder,
+                  Campaign (story order, what this build plays, where Continue leads),
+                  RunCarry (the kit handed to the next level), Loadout (a level's least kit)
 src/data/       Plain data and file formats (exists): GameConfig, SaveStore, SaveMigrations,
                 SettingsData. Later: content resources (WeaponDef, CreatureDef, WardDef,
                 LevelDef, EncounterDef) and their loaders and validators.
@@ -41,7 +43,7 @@ src/game/       One level from start to results (exists): LevelRunner (scene, pa
                 restart, finish), LevelFlow (pickups, doors, zones, checkpoints, secrets,
                 exit), LevelViews, FeedbackHub (wards, creatures, pickups) and
                 CombatFeedback (weapons, projectiles) wire rules' signals to view, LevelLaunch,
-                GhostFigure, RunClock.
+                CampaignFlow (the campaign of this build, records), GhostFigure, RunClock.
 src/world/      Adapters from sim to Godot: PlayerBody (CharacterBody3D), physics queries,
                 navigation, creature bodies, projectile rendering. No rules.
 src/level/      Levels built from JSON layouts (exists): LevelData, LevelBuilder and the
@@ -245,6 +247,29 @@ Decisions:
 - Level ids are stable forever; a renamed level keeps its id.
 - The demo writes the same format, so a demo save continues in the full game.
 
+### Campaign progression (exists, milestone 3)
+
+- `Campaign` (sim) holds the chapters (`content/chapters`), the level ids whose layout file
+  exists in this build (`CampaignFlow.built`: a level another milestone has not made yet is
+  simply not there) and, in a demo build, the `DemoDef` (`content/demo/demo.tres`: levels 1
+  and 2, the time trial of level 1). `following` is the story order across chapters;
+  `after` says where Continue on a campaign results card leads: `NEXT_LEVEL`, `DEMO_END`
+  (the demo's last level) or `MENU` (the story ends, or the next level is not built).
+- At the level end `LevelRunner._finish` writes the run of the next level into the save:
+  `RunCarry.next_run` keeps weapons, wards, ammunition, limewash, armour and any overheal,
+  raises health to at least 100, drops the keys, keeps the difficulty, and puts the
+  checkpoint at `start` with an empty `level_state`. Quitting on the results card or in the
+  demo end card therefore continues at the next level. The format is the one above, so the
+  save version stays 3.
+- A level begins at `start` (new run, carried run, time trial, death before the first
+  checkpoint) by `Loadout.apply` of its layout's `loadout`: every weapon and ward of it, and
+  the more of each amount. Played on its own a level gets exactly its loadout; a carried run
+  is never lowered by it.
+- Continue on the results card launches the next level in `CONTINUE` mode through
+  `LevelRunner.change_scene` (`SceneRouter.go_to`; tests put a recorder there), shows the
+  `DemoEndCard`, or goes to the menu. A time trial always goes to the menu and never touches
+  the run.
+
 ## Determinism and replays
 
 Deterministic: the sim, given the same `TickInput` stream, the same seed and the same
@@ -383,8 +408,13 @@ is 9 px [S1]). Every screen works with keyboard, pad and mouse; focus is visible
 through `UiOverlay`. Texts are keys in `locale/strings.csv` with English and Slovak filled.
 The theme is built in code from `Palette` by `ThemeBuilder`.
 
-The main menu today has Settings and Quit only. The play entry, the pause menu and the HUD
-come with the first level in milestone 1, built whole, not as empty screens.
+The main menu **(exists)**: Continue (only when this build can play the saved run's level),
+New game (difficulty picker, then level 1), Chapters (once a level was finished), Settings,
+Quit. The `ChapterScreen` lists the playable levels of a chapter with best time, secrets of
+three and the par stamp; a finished level, the first one and the one after a finished level
+can be started (it asks before replacing a saved run, then the difficulty), a finished
+level's time trial too (in the demo only the demo's own). Up and down walk the levels,
+left and right go to the time trial, LB/RB or Q/E switch chapters when more have levels.
 
 Settings **(exists, milestone 2)**: the screen has six tabs (picture and sound,
 accessibility, HUD and crosshair, camera, aim, bindings) switched with LB/RB, Q/E or Page

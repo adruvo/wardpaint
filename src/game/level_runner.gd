@@ -20,6 +20,11 @@ var rig: CameraRig
 var hud: Hud
 var state: State = State.PLAYING
 var time_trial: bool = false
+## The campaign of this build: where Continue on the results card leads.
+var campaign: Campaign
+## Changes the scene (SceneRouter.go_to); tests put a recorder here, because a test scene
+## must not be replaced.
+var change_scene: Callable = SceneRouter.go_to
 
 var _markers: Dictionary[StringName, Vector3] = {}
 var _checkpoint: Dictionary = {}
@@ -38,6 +43,7 @@ func _ready() -> void:
 		SceneRouter.go_to_menu()
 		return
 	time_trial = LevelLaunch.mode == LevelLaunch.Mode.TIME_TRIAL
+	campaign = CampaignFlow.current()
 	world = LevelBuilder.new().build(data)
 	add_child(world)
 	world.bake_navigation()
@@ -107,8 +113,12 @@ func _begin() -> void:
 	if continuing and str(saved.get("level", "")) == String(data.id):
 		_restore(saved)
 		LevelLaunch.difficulty = session.difficulty.level
+		if RunCarry.at_start(session.run.checkpoint):
+			_arm_loadout()
+			_checkpoint = session.run.checkpoint_data(session.player)
 	else:
 		_spawn_at(&"start")
+		_arm_loadout()
 		_checkpoint = session.run.checkpoint_data(session.player)
 	if time_trial:
 		_start_time_trial()
@@ -189,7 +199,7 @@ func _quit_to_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_achievements.settle(_tally.tally, _records(), session.run, false)
 	Save.save_game()
-	SceneRouter.go_to_menu()
+	change_scene.call(SceneRouter.MAIN_MENU)
 
 
 func _on_died() -> void:
@@ -234,6 +244,7 @@ func _start_time_trial() -> void:
 	loop.clear_creatures()
 	_views.clear_wards()
 	session.reset(LevelLaunch.TIME_TRIAL_SEED)
+	_arm_loadout()
 	flow.arm_time_trial()
 	flow.reset_all()
 	_spawn_at(&"start")
@@ -246,6 +257,12 @@ func _start_time_trial() -> void:
 	_ghost.run = session.run
 	state = State.PLAYING
 	sampler.active = true
+
+
+## The level's least kit (its "loadout") at its start; a carried run keeps the more of each.
+func _arm_loadout() -> void:
+	data.loadout().apply(session.player)
+	session.arm_best()
 
 
 func _spawn_at(checkpoint: StringName) -> void:
@@ -274,7 +291,7 @@ func _finish() -> void:
 	levels[String(data.id)] = record
 	Save.data["levels"] = levels
 	if not time_trial:
-		Save.data["run"] = {}
+		Save.data["run"] = RunCarry.next_run(campaign, session.run, session.player)
 		_tally.tally.add(StatTally.LEVELS_FINISHED)
 	var beat_ghost: bool = time_trial and new_best and _ghost != null and _ghost.track != null
 	if time_trial and new_best and _recording != null:
@@ -283,7 +300,7 @@ func _finish() -> void:
 	_achievements.settle(_tally.tally, levels, session.run, true, beat_ghost)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var card: ResultsCard = _views.results(session.run, par_ms, new_best, record)
-	card.continue_requested.connect(_quit_to_menu)
+	card.continue_requested.connect(_on_continue)
 	card.retry_requested.connect(_retry)
 	var board: TrialBoard = TrialBoard.new(Platform.backend, data.id) if time_trial else null
 	card.board = board
@@ -323,6 +340,25 @@ func _on_setting_changed(key: StringName) -> void:
 		session.auto_switch = Settings.data.auto_weapon_switch
 
 
+## Continue on the results card: the next level of the campaign with the carried run (saved
+## at _finish), the demo's end card, or the menu.
+func _on_continue() -> void:
+	var after: Campaign.After = Campaign.After.MENU if time_trial else campaign.after(data.id)
+	if after == Campaign.After.NEXT_LEVEL:
+		var next: StringName = campaign.following(data.id)
+		LevelLaunch.start(CampaignFlow.path_of(next), LevelLaunch.Mode.CONTINUE)
+		change_scene.call(LevelLaunch.SCENE)
+	elif after == Campaign.After.DEMO_END:
+		for child: Node in _menus.get_children():
+			child.queue_free()
+		var card: DemoEndCard = DemoEndCard.new()
+		card.next_name_key = campaign.name_key_of(campaign.following(data.id))
+		card.back_requested.connect(_quit_to_menu)
+		_menus.add_child(card)
+	else:
+		_quit_to_menu()
+
+
 func _retry() -> void:
 	if time_trial:
 		for child: Node in _menus.get_children():
@@ -331,4 +367,4 @@ func _retry() -> void:
 		_start_time_trial()
 		return
 	LevelLaunch.start(LevelLaunch.level_path, LevelLaunch.Mode.NEW)
-	SceneRouter.go_to(LevelLaunch.SCENE)
+	change_scene.call(LevelLaunch.SCENE)

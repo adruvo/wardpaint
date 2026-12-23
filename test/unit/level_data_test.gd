@@ -164,3 +164,34 @@ func test_every_locked_door_and_gate_has_its_key_in_the_level() -> void:
 	assert_int(locks.size()).is_greater(1)
 	for lock: String in locks:
 		assert_bool(keys.has(lock)).override_failure_message(lock).is_true()
+
+
+## Every layout's "loadout" names weapons, wards and ammunition that exist; level 1 has none
+## (the painter arrives with nothing).
+func test_every_loadout_names_content_that_exists_and_level_one_has_none() -> void:
+	assert_bool(_data.root.has("loadout")).is_false()
+	assert_bool(_data.loadout().is_empty()).is_true()
+	var weapons: Array[StringName] = []
+	for def: WeaponDef in ContentLibrary.weapons():
+		weapons.append(def.id)
+	var wards: Array[StringName] = []
+	for def: WardDef in ContentLibrary.wards():
+		wards.append(def.id)
+	var ammo: Dictionary[StringName, AmmoDef] = ContentLibrary.ammo()
+	for file: String in DirAccess.get_files_at("res://content/levels"):
+		if not file.ends_with(".json"):
+			continue
+		var loadout: Loadout = LevelData.load_file("res://content/levels".path_join(file)).loadout()
+		for weapon: StringName in loadout.weapons:
+			assert_bool(weapons.has(weapon)).override_failure_message(file + " " + weapon).is_true()
+		for ward: StringName in loadout.wards:
+			assert_bool(wards.has(ward)).override_failure_message(file + " " + ward).is_true()
+		for ammo_type: StringName in loadout.ammo:
+			(
+				assert_bool(ammo.has(ammo_type))
+				. override_failure_message(file + " " + ammo_type)
+				. is_true()
+			)
+		assert_float(loadout.limewash).is_less_equal(PlayerState.MAX_LIMEWASH)
+		assert_float(loadout.armour).is_less_equal(PlayerState.MAX_ARMOUR)
+		assert_float(loadout.health).is_less_equal(PlayerState.MAX_HEALTH)

@@ -1,8 +1,10 @@
 extends Node
 ## End-to-end run (docs/testing.md): main menu, new game, level 1 to its checkpoint with the
 ## bot, pause and quit to the menu, continue, check the restored state, one real death and
-## the restart from the checkpoint (under 3 s), the rest of the level, the results card and
-## the save record, back to the menu. Real input events for every menu step.
+## the restart from the checkpoint (under 3 s), the rest of the level, the results card, the
+## save record and the run carried to level 2, Continue into level 2 when it is built (else
+## the menu), the chapter screen with the time trial open. Real input events for every menu
+## step.
 ##
 ## Run: tools\e2e.cmd   (headless, fixed 60 fps). Exit code 0 and "E2E OK".
 
@@ -87,12 +89,49 @@ func _run() -> void:
 	if card != null:
 		_check_card(card, runner, deaths_before + report.deaths)
 	_check(LevelLaunch.finished(&"last_lantern"), "level record saved as finished")
-	_check(LevelLaunch.saved_run().is_empty(), "finished run cleared from the save")
+	var carried: Dictionary = LevelLaunch.saved_run()
+	_check(str(carried.get("level", "")) == "painted_houses", "run carried to level 2")
+	_check(str(carried.get("checkpoint", "")) == "start", "carried run starts at level 2's start")
+	var weapons: Array[StringName] = runner.session.player.weapons.duplicate()
 	await _key(KEY_ENTER)
+	await _after_level_one(weapons)
+	await _open_time_trial()
+
+
+## Continue on level 1's results: level 2 with the carried weapons when its layout is in the
+## build (then back to the menu from its pause menu), else straight back to the menu.
+func _after_level_one(weapons: Array[StringName]) -> void:
+	if CampaignFlow.current().after(&"last_lantern") == Campaign.After.NEXT_LEVEL:
+		var next: LevelRunner = await _runner()
+		_check(next != null and next.data.id == &"painted_houses", "Continue starts level 2")
+		if next == null:
+			return
+		for weapon: StringName in weapons:
+			_check(next.session.player.weapons.has(weapon), "%s carried to level 2" % weapon)
+		_check(next.session.player.health >= 100.0, "level 2 starts with at least 100 health")
+		await _frames(30)
+		await _key(KEY_ESCAPE)
+		for step: int in 4:
+			await _key(KEY_DOWN)
+		await _key(KEY_ENTER)
 	await _frames(60)
-	_check(get_tree().current_scene.name == "MainMenu", "back to the menu after the results")
-	var trial: Button = get_tree().current_scene.find_child("TimeTrial", true, false)
-	_check(trial != null and trial.visible, "time trial unlocked")
+	_check(get_tree().current_scene.name == "MainMenu", "back in the menu")
+
+
+## The chapter screen lists level 1 with its time trial open.
+func _open_time_trial() -> void:
+	for step: int in 4:
+		if _focused() == "Chapters":
+			break
+		await _key(KEY_DOWN)
+	_check(_focused() == "Chapters", "menu offers the chapter screen")
+	await _key(KEY_ENTER)
+	await _frames(10)
+	var screen: ChapterScreen = get_tree().current_scene.find_child("ChapterScreen", true, false)
+	_check(screen != null, "chapter screen open")
+	if screen != null:
+		var trial: Button = screen.trial_button(&"last_lantern")
+		_check(trial != null and trial.visible, "time trial unlocked")
 
 
 func _check_restored(runner: LevelRunner, health: float) -> void:

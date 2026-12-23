@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="DemoDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/demo_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+levels = Array[StringName]([&"last_lantern", &"painted_houses"])
+time_trials = Array[StringName]([&"last_lantern"])

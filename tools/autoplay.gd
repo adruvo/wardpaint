@@ -14,8 +14,9 @@ const ARENA: String = "res://content/levels/arena.json"
 ## Scenario from --autoplay=NAME: "smoke" (menus), "level" (level 1 played by the bot,
 ## with frame sequences of shots, kills and wards), "arena" (the proving yard: every
 ## weapon, the three wards and the creatures' counters to them) or "viewmodels" (every
-## weapon idle and firing, for the framing sheet). Run all but the first with
-## --fixed-fps 60.
+## weapon idle and firing, for the framing sheet) or "campaign" (menu with a run, chapter
+## screens, the demo end card: AutoplayCampaign). Run "level", "arena" and "viewmodels"
+## with --fixed-fps 60.
 var argument: String = "smoke"
 ## Frame bursts left per kind of moment, so the sheets show the first few of each.
 var _bursts: Dictionary[String, int] = {
@@ -66,6 +67,11 @@ func _ready() -> void:
 		await _arena()
 	elif argument == "viewmodels":
 		await _viewmodels()
+	elif argument == "campaign":
+		await AutoplayCampaign.new().show_all(self)
+		if not _failed:
+			print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
+		get_tree().quit(0 if not _failed else 1)
 	else:
 		await _smoke()
 	if _failed:
@@ -112,7 +118,7 @@ func _smoke() -> void:
 	await _wait(0.5)
 	_expect_scene("MainMenu")
 	await _shot("menu_after_settings")
-	await _results_card()
+	await AutoplayResults.new().show_card(self)
 	await _key(KEY_ESCAPE)
 	await _wait(0.5)
 	_expect_node("ConfirmDialog")
@@ -331,48 +337,18 @@ func _pad(button: JoyButton) -> void:
 	await _wait(0.12)
 
 
-## The time trial results card with its board panel, over the menu: a local board seeded
-## with rivals in memory (nothing written), the run placed fourth.
-func _results_card() -> void:
-	var backend: NullBackend = NullBackend.new()
-	backend.initialize()
-	backend.define_board(TimeTrialRules.board_of(&"last_lantern"), true, true)
-	var rivals: PackedStringArray = ["Zuzka", "Matej", "Bohdana", "Ondrej", "Kvetka"]
-	for index: int in rivals.size():
-		backend.add_local_score(
-			TimeTrialRules.board_of(&"last_lantern"),
-			"r%d" % index,
-			rivals[index],
-			371_000 + index * 9_000
-		)
-	var card: ResultsCard = ResultsCard.new()
-	card.title_key = "LEVEL_LAST_LANTERN"
-	card.new_best = true
-	card.stamped = true
-	card.rows = [
-		["RESULTS_TIME", RunClock.format(394_250) + "  *"],
-		["RESULTS_BEST", RunClock.format(394_250)],
-		["RESULTS_PAR", RunClock.format(410_000)],
-		["RESULTS_KILLS", "31 / 34"],
-		["RESULTS_SECRETS", "2 / 3"],
-		["RESULTS_SKETCH", tr("RESULTS_YES")],
-		["RESULTS_DEATHS", "0"],
-		["RESULTS_DIFFICULTY", tr("DIFFICULTY_SHEPHERD")],
-	]
-	var board: TrialBoard = TrialBoard.new(backend, &"last_lantern")
-	card.board = board
-	get_tree().current_scene.add_child(card)
-	board.submit(394_250, 410_000, 1)
-	# The rows count up one after another; the stamp lands after the last.
-	await _wait(5.0)
-	await _shot("results_trial")
-	card.queue_free()
-	await _wait(0.3)
-
-
-## A screenshot named by label (ArenaCounters calls this too).
+## A screenshot named by label (ArenaCounters and AutoplayCampaign call this too).
 func shot(label: String) -> void:
 	await _shot(label)
+
+
+## A key or pad button press for AutoplayCampaign.
+func key(keycode: Key) -> void:
+	await _key(keycode)
+
+
+func pad(button: JoyButton) -> void:
+	await _pad(button)
 
 
 func _shot(label: String) -> void:
