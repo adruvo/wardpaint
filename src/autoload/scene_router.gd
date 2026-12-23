@@ -30,6 +30,8 @@ func _ready() -> void:
 	_layer.add_child(_fade)
 	Events.toast_requested.connect(_toast.show_message)
 	DevTools.attach_if_requested(self)
+	if PlaytestLog.requested(DevTools.user_arguments()):
+		add_child(PlaytestLog.new())
 
 
 func go_to_menu() -> void:

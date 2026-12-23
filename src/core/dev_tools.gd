@@ -7,6 +7,8 @@ extends RefCounted
 ##   --e2e              end-to-end run from the menu through level 1 (tools/e2e.gd)
 ##   --level-bench=deck level 1 bench at a quality preset (tools/level_bench.gd)
 ##   --creature-bench=deck  the same with every creature kind (tools/creature_bench.gd)
+##   --trailer=PATH     a level played by the bot for the trailer (tools/trailer_record.gd)
+##   --store-art        key art and capsules for the store page (tools/store_art.gd)
 ## The tools folder is not in release exports, so those ignore these arguments.
 
 const TOOLS: Dictionary[String, String] = {
@@ -16,6 +18,8 @@ const TOOLS: Dictionary[String, String] = {
 	"--e2e": "res://tools/e2e.gd",
 	"--level-bench": "res://tools/level_bench.gd",
 	"--creature-bench": "res://tools/creature_bench.gd",
+	"--trailer": "res://tools/trailer_record.gd",
+	"--store-art": "res://tools/store_art.gd",
 }
 
 ## Tests set this so a window that loses focus does not open the pause menu mid-test.
