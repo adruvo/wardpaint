@@ -1,17 +1,14 @@
 class_name FarmProps
 extends RefCounted
-## Farm and field things of a level, built into PropParts: haystack (a stack around a pole
-## with a snow cap), bare orchard tree, sledge with a load of logs, water trough, the mill
-## wheel that still turns and its millstones, and the straw effigy on a pole that looks
-## like a bubák from afar.
+## Farm things of a level, built into PropParts: bare orchard tree, sledge with a load of
+## logs, water trough, the mill wheel that still turns and its millstones, and the straw
+## effigy on a pole that looks like a bubák from afar.
 
 
 ## Builds the kind into the parts; false when the kind is not one of these.
 static func add(kind: String, entry: Dictionary, parts: PropParts) -> bool:
 	var seed_value: int = int(LevelData.num(entry, "seed", 1.0))
 	match kind:
-		"haystack":
-			_haystack(parts, seed_value)
 		"tree":
 			_tree(parts, seed_value, LevelData.num(entry, "height", 4.5))
 		"sledge":
@@ -27,50 +24,6 @@ static func add(kind: String, entry: Dictionary, parts: PropParts) -> bool:
 		_:
 			return false
 	return true
-
-
-static func _haystack(parts: PropParts, seed_value: int) -> void:
-	var lean: float = 0.03 * sin(seed_value * 1.7)
-	var profile: Array[Vector2] = [
-		Vector2(1.05, 0.0),
-		Vector2(1.45, 0.45),
-		Vector2(1.55, 1.1),
-		Vector2(1.35, 1.9),
-		Vector2(0.95, 2.6),
-		Vector2(0.5, 3.1),
-		Vector2(0.12, 3.35),
-		Vector2(0.0, 3.4),
-	]
-	PropParts.lathe(parts.tool(&"straw"), Vector3.ZERO, profile, 16, 0.07)
-	var cap: Array[Vector2] = [
-		Vector2(1.0, 2.55), Vector2(0.78, 2.85), Vector2(0.42, 3.2), Vector2(0.0, 3.47)
-	]
-	PropParts.lathe(parts.tool(&"fir_snow"), Vector3(lean, 0.02, 0.0), cap, 16, 0.12)
-	MeshKit.log_piece(
-		parts.tool(&"wood"),
-		Vector3(0, 3.0, 0),
-		Vector3(lean * 8.0, 4.1, 0),
-		0.05,
-		0.0,
-		0.0,
-		0,
-		Vector3.UP
-	)
-	for index: int in 3:
-		var angle: float = TAU * index / 3.0 + seed_value
-		var foot: Vector3 = Vector3(cos(angle), 0.0, sin(angle)) * 1.9
-		MeshKit.log_piece(
-			parts.tool(&"wood"),
-			foot,
-			foot * 0.45 + Vector3.UP * 1.9,
-			0.045,
-			0.0,
-			0.0,
-			0,
-			Vector3.UP
-		)
-	parts.size = Vector3(2.6, 2.6, 2.6)
-	parts.matter = Matter.Kind.STRAW
 
 
 ## A bare fruit tree: a leaning trunk that forks three times, twig ends turned up, snow

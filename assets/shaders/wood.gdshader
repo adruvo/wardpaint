@@ -26,12 +26,16 @@ void fragment() {
 	float streak = orn_noise(vec2(uv.x * 0.3, uv.y * 4.0));
 	vec3 wood = mix(color_dark, color_light, grain * 0.7 + streak * 0.3);
 	float up = smoothstep(0.45, 0.75, world_normal.y) * snow_on_top;
-	// Turned off the grid so the few bare patches are soft blobs, not squares.
+	// Snow lies everywhere that looks up; where the wind thinned it the wood shows through
+	// as a grey shadow under a thin crust, in soft streaks that run down the slope, never
+	// as bare holes.
 	vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * world_position.xz;
-	float drift = orn_noise(q * 0.35) * 0.65 + orn_noise(q * 1.7) * 0.35;
-	float cover = up * smoothstep(0.16, 0.3, drift);
+	float drift = orn_noise(q * vec2(0.9, 0.3)) * 0.6 + orn_noise(q * 2.3) * 0.4;
+	float thin = 1.0 - smoothstep(0.18, 0.42, drift);
+	float cover = up * (1.0 - thin * 0.3);
+	vec3 crust = mix(snow, snow * vec3(0.78, 0.8, 0.86), thin);
 	vec4 ward = ward_paint(world_position, world_normal);
-	ALBEDO = mix(wood, snow, cover);
+	ALBEDO = mix(wood, crust, cover);
 	ALBEDO = mix(ALBEDO, limewash, ward.x);
 	ALBEDO = mix(ALBEDO, vec3(1.0), max(ward.w, 0.0) * 0.8);
 	ALBEDO = mix(ALBEDO, vec3(0.9, 0.25, 0.2), max(-ward.w, 0.0) * 0.8);

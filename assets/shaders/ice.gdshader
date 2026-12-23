@@ -11,8 +11,11 @@ uniform vec3 dust : source_color = vec3(0.82, 0.87, 0.94);
 
 varying vec3 world_position;
 
+// No sin: it loses precision at world coordinates and draws the noise as blocks.
 float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
 }
 
 float noise(vec2 p) {

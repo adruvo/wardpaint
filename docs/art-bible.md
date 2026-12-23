@@ -195,7 +195,7 @@ Own, stylised PBR, made by Blender scripts and shaders; no photo textures, no st
 |---|---|
 | Logs | rounded beams with bevels in the mesh, grooves and cracks from a generated normal map, roughness 0.85 |
 | Limewash | roughness 0.95, slight subsurface of chalky paint, flakes |
-| Snow | white with a blue shade, sparkle glints in the shader that respond to the moon, footprints as decals |
+| Snow | white with a blue shade, sparkle glints in the shader that respond to the moon, footprints, paw prints, drag marks and sledge runners as decals; on roofs a full cover with thin wind-scoured streaks (never bare holes), a rounded cornice sagging over the eaves, a mound on the ridge and icicles; wind ridges (drifts) in open ground |
 | Ice | dark blue with depth (refraction cheap), cracks as lines, reflections of lanterns |
 | Straw | anisotropic strands, alpha-tested cards near, solid far |
 | Wool and cloth | indigo, red and white, woven pattern from a generated texture |
@@ -215,7 +215,7 @@ Own, stylised PBR, made by Blender scripts and shaders; no photo textures, no st
 | Knot bind | the lines glow pale blue and pulse; bound creatures leave slow afterimages | |
 | Star repel | a ring shockwave and a bell sound per push; charges shown as star points going dark | |
 | Erase (striga) | grey-violet wash creeping over the lines with a hatch pattern | |
-| Snow | screen-space snowfall near the camera, world particles far; wind gusts move it | |
+| Snow | screen-space snowfall near the camera, world particles far; wind gusts move it; spindrift: faint wisps the wind drives along the ground at knee height around the player | |
 | Pickups | glow and slow bob, a soft ring on the floor | |
 
 ## Typography

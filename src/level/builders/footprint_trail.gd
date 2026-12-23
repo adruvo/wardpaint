@@ -2,17 +2,21 @@ class_name FootprintTrail
 extends RefCounted
 ## Tracks pressed into the snow along a line, the story of who walked here before the
 ## player (gdd "Premise": footprints in the snow): the painter's boots, a wolf's paws in
-## single file, or the long drag marks of a bubák's straw. One mesh per trail, with a print
-## texture drawn by code once per kind.
+## single file, the long drag marks of a bubák's straw, or the two runner grooves of a
+## sledge hauled to the woodyard. One mesh per trail, with a print texture drawn by code
+## once per kind.
 ##
-## Layout entry ("trails"): id, kind ("boots", "wolf", "drag"), points [[x, z], ...], seed.
+## Layout entry ("trails"): id, kind ("boots", "wolf", "drag", "sledge"), points
+## [[x, z], ...], seed.
 
 const LIFT: float = 0.025
-## Stride, print size (width, length) and the side offset of left and right feet.
+## Stride, print size (width, length), the side offset of left and right feet and how much
+## each print wanders off the line (a sledge's runners run true).
 const KINDS: Dictionary[String, Array] = {
-	"boots": [0.72, Vector2(0.16, 0.32), 0.13],
-	"wolf": [0.62, Vector2(0.11, 0.13), 0.04],
-	"drag": [1.1, Vector2(0.22, 0.95), 0.2],
+	"boots": [0.72, Vector2(0.16, 0.32), 0.13, 1.0],
+	"wolf": [0.62, Vector2(0.11, 0.13), 0.04, 1.0],
+	"drag": [1.1, Vector2(0.22, 0.95), 0.2, 1.0],
+	"sledge": [0.8, Vector2(1.15, 0.86), 0.0, 0.0],
 }
 const COLOR: Color = Color(0.36, 0.43, 0.58, 0.85)
 
@@ -29,6 +33,7 @@ static func build(entry: Dictionary, terrain: Terrain) -> Node3D:
 	var stride: float = shape[0]
 	var size: Vector2 = shape[1]
 	var side: float = shape[2]
+	var wander: float = shape[3]
 	var points: PackedVector3Array = LevelData.points(entry, "points")
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = int(LevelData.num(entry, "seed", 1.0))
@@ -45,8 +50,8 @@ static func build(entry: Dictionary, terrain: Terrain) -> Node3D:
 		while travelled < length:
 			var foot: float = 1.0 if step % 2 == 0 else -1.0
 			var at: Vector3 = a + forward * travelled + right * side * foot
-			at += right * rng.randf_range(-0.03, 0.03)
-			var turn: float = rng.randf_range(-0.12, 0.12) + foot * 0.06
+			at += right * rng.randf_range(-0.03, 0.03) * wander
+			var turn: float = (rng.randf_range(-0.12, 0.12) + foot * 0.06) * wander
 			_print(st, terrain, at, forward.rotated(Vector3.UP, turn), size, foot)
 			travelled += stride * rng.randf_range(0.92, 1.08)
 			step += 1
@@ -133,6 +138,13 @@ static func _depth(kind: String, p: Vector2) -> float:
 				var across: float = absf(p.x - line - wobble) / 0.05
 				streaks = maxf(streaks, (1.0 - clampf(across, 0.0, 1.0)) * (0.5 + 0.5 * line))
 			return streaks * smoothstep(0.0, 0.15, p.y) * (1.0 - smoothstep(0.7, 1.0, p.y))
+		"sledge":
+			var groove: float = 0.0
+			for line: float in [0.1, 0.9]:
+				var across: float = absf(p.x - line) / 0.045
+				groove = maxf(groove, 1.0 - smoothstep(0.4, 1.0, across))
+			var steps: float = _blob(p, Vector2(0.5, 0.5), Vector2(0.09, 0.12)) * 0.55
+			return maxf(groove * 0.6, steps)
 	var sole: float = _blob(p, Vector2(0.5, 0.32), Vector2(0.36, 0.27))
 	var heel: float = _blob(p, Vector2(0.5, 0.78), Vector2(0.3, 0.17))
 	var tread: float = 1.0 if fposmod(p.y * 9.0, 1.0) > 0.5 else 0.75

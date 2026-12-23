@@ -5,7 +5,7 @@ extends Node
 ## A scene (tools/level_preview.tscn) so the autoloads exist.
 ## Run: tools\level_preview.cmd res://content/levels/last_lantern.json [quality]
 ## Shots go to out/level/<level>/<view>.png. Views: the layout's "views" list when there is
-## one, else a fixed set along the path.
+## one, else a fixed set along the path. --only=a,b renders just those views.
 
 const OUT_ROOT: String = "res://out/level"
 const DEFAULT_VIEWS: Array[Dictionary] = [
@@ -23,6 +23,7 @@ const DEFAULT_VIEWS: Array[Dictionary] = [
 ]
 
 var _level: String = ""
+var _only: PackedStringArray = []
 var _camera: Camera3D
 var _world: LevelWorld
 
@@ -31,6 +32,8 @@ func _ready() -> void:
 	for raw: String in OS.get_cmdline_user_args():
 		if raw.begins_with("--level="):
 			_level = raw.substr(8)
+		elif raw.begins_with("--only="):
+			_only = raw.substr(7).split(",", false)
 		elif raw.begins_with("--quality="):
 			Settings.data.quality = int(raw.substr(10)) as SettingsData.Quality
 	var data: LevelData = LevelData.load_file(_level)
@@ -56,6 +59,8 @@ func _run() -> void:
 	if views.is_empty():
 		views = DEFAULT_VIEWS
 	for view: Dictionary in views:
+		if not _only.is_empty() and not _only.has(LevelData.text(view, "id")):
+			continue
 		var at: Vector3 = LevelData.vec3(view, "at")
 		var look: Vector3 = LevelData.vec3(view, "look")
 		at.y += _world.terrain.height_at(at.x, at.z)

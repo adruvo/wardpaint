@@ -200,6 +200,10 @@ func test_every_prop_kind_builds_meshes_and_the_mill_wheel_turns() -> void:
 		"shelter",
 		"threshold",
 		"haystack",
+		"logs",
+		"branches",
+		"chips",
+		"signpost",
 		"tree",
 		"sledge",
 		"trough",
@@ -231,7 +235,37 @@ func test_every_prop_kind_builds_meshes_and_the_mill_wheel_turns() -> void:
 	await get_tree().process_frame
 	assert_bool(spinner.basis.is_equal_approx(before)).is_false()
 	assert_bool(FarmProps.add("no_such_kind", {}, PropParts.new())).is_false()
+	assert_bool(FieldProps.add("no_such_kind", {}, PropParts.new())).is_false()
 	assert_bool(InteriorProps.add("no_such_kind", {}, PropParts.new())).is_false()
+
+
+func test_a_signpost_has_a_board_per_arrow_and_roofs_wear_a_snow_cornice() -> void:
+	var one: PropParts = PropParts.new()
+	assert_bool(FieldProps.add("signpost", {"arrows": [0]}, one)).is_true()
+	var three: PropParts = PropParts.new()
+	assert_bool(FieldProps.add("signpost", {"arrows": [0, 90, 180]}, three)).is_true()
+	assert_int(_vertices(three, &"wood_plain")).is_greater(_vertices(one, &"wood_plain"))
+	assert_int(_vertices(three, &"iron")).is_equal(_vertices(one, &"iron") * 3)
+	var direct: PropParts = PropParts.new()
+	SignpostMesh.build(direct, {})
+	assert_vector(direct.size).is_equal(Vector3(0.3, SignpostMesh.HEIGHT, 0.3))
+	for mesh: MeshInstance3D in direct.meshes():
+		mesh.free()
+	var house: Node3D = auto_free(
+		LogHouseBuilder.new().build({"id": "h", "at": [0, 0], "size": [6, 5]}, 0.0)
+	)
+	var roof: Node = house.find_child("Roof", false, false)
+	assert_object(roof.find_child("RoofSnow", false, false)).is_not_null()
+	assert_object(roof.find_child("Icicles", true, false)).is_not_null()
+
+
+static func _vertices(parts: PropParts, material: StringName) -> int:
+	var total: int = 0
+	for mesh: MeshInstance3D in parts.meshes():
+		if mesh.name == String(material):
+			total = (mesh.mesh as ArrayMesh).surface_get_array_len(0)
+		mesh.free()
+	return total
 
 
 func test_prop_parts_keep_one_surface_per_material_and_turn_profiles() -> void:
