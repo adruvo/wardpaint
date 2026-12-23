@@ -15,6 +15,9 @@ var perception: Perception = Perception.new()
 var intent: Intent = Intent.new()
 var detour: WardDetour
 var state_name: StringName = &""
+## A wolf of a broken pack that could not get away (a fence, a corner) turns and fights to
+## the end instead of running on the spot forever.
+var cornered: bool = false
 ## Direction locked at the end of the wind-up, used by the attack.
 var attack_direction: Vector3 = Vector3.FORWARD
 ## Seconds before a striga whose erasing was broken off may erase again.
@@ -120,7 +123,7 @@ func _answer_call(context: BrainContext) -> void:
 func _override() -> StringName:
 	if not creature.is_alive():
 		return &"dead"
-	if creature.pack != null and creature.pack.fleeing:
+	if creature.pack != null and creature.pack.fleeing and not cornered:
 		return &"flee"
 	if creature.is_pinned():
 		return &"pinned"
