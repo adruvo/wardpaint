@@ -1,6 +1,7 @@
 """Builds the creatures of Wardpaint as rigged, animated glTF models, from nothing but code.
 
-Usage: blender -b --factory-startup -P art/blender/creatures.py -- assets/models/creatures [bubak] [wolf] [mora] [vodnik]
+Usage: blender -b --factory-startup -P art/blender/creatures.py -- assets/models/creatures [name ...]
+       (names: bubak, wolf, bludicka, striga, alpha_wolf, mora, vodnik; all when none is given)
        (or tools\\build_models.cmd creatures)
 
 Every creature faces +Y in Blender (-Z in Godot), stands with its origin on the ground
@@ -22,43 +23,55 @@ from creatures.motion import bake  # noqa: E402
 
 
 def bubak(folder):
-    scene.reset()
-    bubak_model.materials(scene)
-    skeleton = bubak_model.build_skeleton()
-    armature = skeleton.create("bubak")
-    body = bubak_body.build(skeleton, armature)
-    bake(armature, skeleton, bubak_model.chains(), bubak_clips.clips(skeleton))
-    report(scene.export(folder, "bubak"), body, skeleton)
+    build(folder, "bubak", bubak_model, bubak_body, bubak_clips)
 
 
 def wolf(folder):
+    build(folder, "wolf", wolf_model, wolf_body, wolf_clips)
+
+
+def bludicka(folder):
+    from creatures import bludicka_body, bludicka_clips, bludicka_model
+    build(folder, "bludicka", bludicka_model, bludicka_body, bludicka_clips)
+
+
+def striga(folder):
+    from creatures import striga_body, striga_clips, striga_model
+    build(folder, "striga", striga_model, striga_body, striga_clips)
+
+
+def alpha_wolf(folder):
+    """The alpha is the wolf's rig and clips, his own coat, icicle mane and scars, and a
+    whole-body scale (alpha_model.SCALE) on the armature."""
+    from creatures import alpha_body, alpha_model
     scene.reset()
-    wolf_model.materials(scene)
-    skeleton = wolf_model.build_skeleton()
-    armature = skeleton.create("wolf")
-    body = wolf_body.build(skeleton, armature)
-    bake(armature, skeleton, wolf_model.chains(), wolf_clips.clips(skeleton))
-    report(scene.export(folder, "wolf"), body, skeleton)
+    alpha_model.materials(scene)
+    skeleton = alpha_model.build_skeleton()
+    armature = skeleton.create("alpha_wolf")
+    body = alpha_body.build(skeleton, armature)
+    bake(armature, skeleton, alpha_model.chains(), wolf_clips.clips(skeleton))
+    armature.scale = (alpha_model.SCALE,) * 3
+    report(scene.export(folder, "alpha_wolf"), body, skeleton)
+
+
+def build(folder, name, model, body_module, clip_module):
+    """The common build of a creature from its model (materials, skeleton, chains), body
+    (the skinned meshes) and clips modules."""
+    scene.reset()
+    model.materials(scene)
+    skeleton = model.build_skeleton()
+    armature = skeleton.create(name)
+    body = body_module.build(skeleton, armature)
+    bake(armature, skeleton, model.chains(), clip_module.clips(skeleton))
+    report(scene.export(folder, name), body, skeleton)
 
 
 def mora(folder):
-    scene.reset()
-    mora_model.materials(scene)
-    skeleton = mora_model.build_skeleton()
-    armature = skeleton.create("mora")
-    body = mora_body.build(skeleton, armature)
-    bake(armature, skeleton, mora_model.chains(), mora_clips.clips(skeleton))
-    report(scene.export(folder, "mora"), body, skeleton)
+    build(folder, "mora", mora_model, mora_body, mora_clips)
 
 
 def vodnik(folder):
-    scene.reset()
-    vodnik_model.materials(scene)
-    skeleton = vodnik_model.build_skeleton()
-    armature = skeleton.create("vodnik")
-    body = vodnik_body.build(skeleton, armature)
-    bake(armature, skeleton, vodnik_model.chains(), vodnik_clips.clips(skeleton))
-    report(scene.export(folder, "vodnik"), body, skeleton)
+    build(folder, "vodnik", vodnik_model, vodnik_body, vodnik_clips)
 
 
 def report(path, body, skeleton):
@@ -70,9 +83,10 @@ def report(path, body, skeleton):
 def main():
     arguments = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if not arguments:
-        raise SystemExit("usage: blender -b --factory-startup -P creatures.py -- OUT_FOLDER [bubak] [wolf] [mora] [vodnik]")
+        raise SystemExit("usage: blender -b --factory-startup -P creatures.py -- OUT_FOLDER [name ...]")
     folder = arguments[0]
-    builders = {"bubak": bubak, "wolf": wolf, "mora": mora, "vodnik": vodnik}
+    builders = {"bubak": bubak, "wolf": wolf, "bludicka": bludicka, "striga": striga, "alpha_wolf": alpha_wolf,
+                "mora": mora, "vodnik": vodnik}
     for name in arguments[1:] or list(builders):
         builders[name](folder)
 

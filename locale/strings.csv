@@ -53,6 +53,9 @@ WEAPON_SHOTGUN,Hunter's shotgun,Poľovnícka dvojka
 WARD_SUN,Sun ward,Slnečný znak
 CREATURE_BUBAK,Bubák,Bubák
 CREATURE_WOLF,Wolf,Vlk
+CREATURE_BLUDICKA,Will-o'-wisp,Bludička
+CREATURE_STRIGA,Striga,Striga
+CREATURE_ALPHA_WOLF,Alpha wolf,Vodca svorky
 CREATURE_MORA,Mora,Mora
 CREATURE_VODNIK,Vodník,Vodník
 PICKUP_HERB,Herb bundle,Zväzok bylín
@@ -93,6 +96,18 @@ CAPTION_WOLF_BARK,Wolf barks,Vlk šteká
 CAPTION_WOLF_GROWL,Wolf growls,Vlk vrčí
 CAPTION_WOLF_HOWL,Wolf howls,Vlk zavýja
 CAPTION_WOLF_SNARL,Wolf snarls,Vlk cerí zuby
+CAPTION_WISP_HUM,A wisp hums,Bludička bzučí
+CAPTION_WISP_CHIME,A wisp chimes,Bludička zazvoní
+CAPTION_WISP_GATHER,A wisp gathers its light,Bludička zbiera svetlo
+CAPTION_STRIGA_MUTTER,The striga mutters,Striga mrmle
+CAPTION_STRIGA_HISS,The striga hisses,Striga syčí
+CAPTION_STRIGA_CHANT,The striga chants a curse,Striga drmolí kliatbu
+CAPTION_STRIGA_LEAP,Cloth snaps overhead,Nad hlavou pleskne látka
+CAPTION_WARD_ERASE,A ward is being scrubbed away,Niekto zotiera ochranný znak
+CAPTION_ALPHA_HOWL,The alpha howls the pack together,Vodca zvoláva svorku
+CAPTION_ALPHA_BARK,The alpha barks,Vodca šteká
+CAPTION_ALPHA_SNARL,The alpha snarls,Vodca cerí zuby
+CAPTION_ALPHA_GROWL,A deep growl,Hlboké vrčanie
 DEATH_TEXT,The night took you,Noc si ťa vzala
 HUD_BAD_SURFACE,Wards hold only on walls and doors,Znak drží len na stene alebo dverách
 HUD_CHECKPOINT,Checkpoint,Kontrolný bod

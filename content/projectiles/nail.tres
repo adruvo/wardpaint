@@ -9,3 +9,4 @@ speed = 900.0
 radius = 0.03
 lifetime = 0.15
 look = &"nail"
+pins = true

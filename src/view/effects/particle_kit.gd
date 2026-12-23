@@ -21,7 +21,16 @@ enum Kind {
 	SALT_CLOUD,
 	BIND_WISPS,
 	STAR_PUSH,
-	# Kinds of the later creatures (CreatureBursts), numbered apart so lists can grow.
+	# Kinds of the later creatures, numbered apart so lists can grow: the bludička's and
+	# the striga's (SpiritBursts), the mora's and the vodník's (CreatureBursts).
+	MOTE_BURST = 30,
+	MOTE_DEATH = 31,
+	SPARK_BURST = 32,
+	ASH_BURST = 33,
+	ASH_DEATH = 34,
+	CLOTH_SCRAPS = 35,
+	CURSE_BURST = 36,
+	BREATH = 37,
 	HAIR_BURST = 40,
 	HAIR_DEATH = 41,
 	WATER_SPLASH = 42,
@@ -49,6 +58,13 @@ const BURSTS: Array[Kind] = [
 	Kind.SALT_CLOUD,
 	Kind.BIND_WISPS,
 	Kind.STAR_PUSH,
+	Kind.MOTE_BURST,
+	Kind.MOTE_DEATH,
+	Kind.SPARK_BURST,
+	Kind.ASH_BURST,
+	Kind.ASH_DEATH,
+	Kind.CLOTH_SCRAPS,
+	Kind.CURSE_BURST,
 	Kind.HAIR_BURST,
 	Kind.HAIR_DEATH,
 	Kind.WATER_SPLASH,
@@ -79,6 +95,8 @@ const STAR_GLOW: Color = Color(1.0, 0.95, 0.84)
 static func make(kind: Kind) -> GPUParticles3D:
 	if kind >= Kind.HAIR_BURST:
 		return CreatureBursts.make(kind)
+	if kind >= Kind.MOTE_BURST:
+		return SpiritBursts.make(kind)
 	match kind:
 		Kind.SNOW_PUFF:
 			return _burst(10, 0.55, "snow_puff.png", SNOW, 0.28, 2.6, 3.0, 0.5)
@@ -126,9 +144,9 @@ static func make(kind: Kind) -> GPUParticles3D:
 		Kind.SALT_CLOUD:
 			return _burst(10, 1.5, "smoke.png", Color(0.86, 0.87, 0.9, 0.45), 1.2, 2.2, -0.2, 1.3)
 		Kind.BIND_WISPS:
-			return _glow_burst(16, 1.1, KNOT_GLOW, 0.06, 1.4, -1.2, 0.0)
+			return glow_burst(16, 1.1, KNOT_GLOW, 0.06, 1.4, -1.2, 0.0)
 		Kind.STAR_PUSH:
-			var ring: GPUParticles3D = _glow_burst(36, 0.45, STAR_GLOW, 0.07, 0.0, 0.0, 0.0)
+			var ring: GPUParticles3D = glow_burst(36, 0.45, STAR_GLOW, 0.07, 0.0, 0.0, 0.0)
 			var push: ParticleProcessMaterial = ring.process_material
 			push.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 			push.emission_ring_axis = Vector3(0.0, 0.0, 1.0)
@@ -198,8 +216,9 @@ static func spray(
 	return _burst(count, lifetime, texture, color, size, speed, gravity, growth, look)
 
 
-## A glowing burst in a colour of its own (the ward effects), not the warm default.
-static func _glow_burst(
+## A glowing burst in a colour of its own (the ward effects, SpiritBursts), not the warm
+## default.
+static func glow_burst(
 	count: int,
 	lifetime: float,
 	color: Color,

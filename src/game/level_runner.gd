@@ -46,6 +46,7 @@ func _ready() -> void:
 		_markers[marker] = Vector3(at.x, world.terrain.surface_at(at.x, at.z) + 0.05, at.z)
 	session = Session.new(data.id, LevelLaunch.TIME_TRIAL_SEED if time_trial else randi(), _markers)
 	session.run.time_trial = time_trial
+	session.perches = _perches()
 	var level: int = DifficultyDef.Level.SHEPHERD if time_trial else LevelLaunch.difficulty
 	session.apply_difficulty(Difficulty.by_level(level as DifficultyDef.Level))
 	var creatures: Node3D = Node3D.new()
@@ -89,6 +90,15 @@ func _ready() -> void:
 	flow.checkpoint_reached.connect(func(_id: StringName) -> void: _save_checkpoint())
 	_begin()
 	_capture_mouse()
+
+
+## The layout's perches ([x, height above the snow, z]: roof ridges, wall tops) in the
+## world, for the creatures that leap between them.
+func _perches() -> Array[Vector3]:
+	var result: Array[Vector3] = []
+	for at: Vector3 in LevelData.points(data.root, "perches"):
+		result.append(Vector3(at.x, world.terrain.surface_at(at.x, at.z) + at.y, at.z))
+	return result
 
 
 func _begin() -> void:

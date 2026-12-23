@@ -189,9 +189,13 @@ func _arena() -> void:
 	_bursts["shot_revolver"] = 1
 	_bursts["shot_sling"] = 1
 	var pilot: BotPilot = _watch(runner)
-	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 420.0:
+	_bursts.merge(ArenaSetPieces.BURSTS)
+	runner.loop.creature_happened.connect(
+		func(event: CreatureEvent) -> void: _burst(ArenaSetPieces.moment(runner, event), 24)
+	)
+	while runner.state == LevelRunner.State.PLAYING and pilot.report.seconds < 600.0:
 		await get_tree().process_frame
-		if runner.session.director.is_finished(&"vodnik"):
+		if runner.session.director.is_finished(&"alpha"):
 			break
 	pilot.stop()
 	print(pilot.report.text())
@@ -199,7 +203,7 @@ func _arena() -> void:
 	for weapon: StringName in [&"revolver", &"nail_crank", &"sling", &"rifle", &"shotgun"]:
 		if not used.has(weapon):
 			_fail("the bot never fired the %s in the arena" % weapon)
-	for encounter: StringName in [&"mora", &"vodnik"]:
+	for encounter: StringName in [&"mora", &"vodnik", &"wisps", &"striga", &"alpha"]:
 		if not runner.session.director.is_finished(encounter):
 			_fail("the bot did not win the %s fight" % encounter)
 	await ArenaCreatures.new().show_all(runner, self)

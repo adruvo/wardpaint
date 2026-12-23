@@ -3,7 +3,8 @@ extends RefCounted
 ## What live wards do to the creatures touching them each tick (docs/gdd.md, "Wards"):
 ## a sun sets them on fire, a knot binds them to 40 % speed, a star pushes them back to the
 ## side they came from and spends one of its charges per push. Bosses take the burn and the
-## bind at half strength and only half the push.
+## bind at half strength and only half the push. Flyers (the bludička) float over floor
+## wards: only wall and door wards touch them, and only near the ward's height (rule 2).
 
 ## Seconds a creature is left alone after a star pushed it, so one shove costs one charge.
 const PUSH_COOLDOWN: float = 0.45
@@ -36,12 +37,26 @@ static func apply(
 	return events
 
 
+## True when the ward touches the creature: walkers by their feet; flyers only on a wall,
+## with their body within the ward's reach up and down.
+static func reaches(ward: Ward, creature: CreatureState) -> bool:
+	if not creature.def.flies():
+		return ward.touches(creature.position, creature.def.radius)
+	if ward.surface != Ward.Surface.WALL:
+		return false
+	var rise: float = absf(creature.core().y - ward.position.y)
+	return (
+		rise <= ward.radius() + creature.def.radius
+		and ward.touches(creature.position, creature.def.radius)
+	)
+
+
 static func strength(creature: CreatureState) -> float:
 	return 0.5 if creature.def.size_class == CreatureDef.SizeClass.BOSS else 1.0
 
 
 static func _burn(ward: Ward, creature: CreatureState, events: Array[WardEvent]) -> void:
-	if not ward.touches(creature.position, creature.def.radius):
+	if not reaches(ward, creature):
 		return
 	var seconds: float = ward.def.burn_seconds * creature.def.burn_multiplier
 	if creature.ignite(seconds, ward.def.burn_dps * strength(creature)):
@@ -51,7 +66,7 @@ static func _burn(ward: Ward, creature: CreatureState, events: Array[WardEvent])
 
 
 static func _bind(ward: Ward, creature: CreatureState, was: bool, events: Array[WardEvent]) -> void:
-	if not ward.touches(creature.position, creature.def.radius):
+	if not reaches(ward, creature):
 		return
 	var slowed: float = lerpf(1.0, ward.def.bind_speed, strength(creature))
 	var fresh: bool = creature.slow >= 1.0 and not was
@@ -70,7 +85,7 @@ static func _repel(
 	var across: Vector3 = ward.across()
 	var offset: Vector3 = creature.position - ward.position
 	var side_now: float = 1.0 if offset.dot(across) >= 0.0 else -1.0
-	if not ward.touches(creature.position, creature.def.radius):
+	if not reaches(ward, creature):
 		ward.sides[creature.id] = side_now
 		return
 	if clock - ward.pushed_at.get(creature.id, -1000.0) < PUSH_COOLDOWN or ward.charges <= 0:

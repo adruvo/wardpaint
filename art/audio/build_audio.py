@@ -17,11 +17,14 @@ import zlib
 import numpy as np
 import soundfile
 
+import alpha
 import arsenal
+import bludicka
 import bubak
 import mora
 import music
 import player
+import striga
 import ui
 import vodnik
 import wards
@@ -117,6 +120,27 @@ EFFECTS = {
     "wolf_death": (wolf.wolf_death, -5.0, False),
     "wolf_step_1": (wolf.wolf_step, -18.0, False),
     "wolf_step_2": (wolf.wolf_step, -18.0, False),
+    "bludicka_idle_1": (bludicka.bludicka_idle(0), -14.0, False),
+    "bludicka_idle_2": (bludicka.bludicka_idle(1), -14.0, False),
+    "bludicka_alert": (bludicka.bludicka_alert, -6.0, False),
+    "bludicka_windup": (bludicka.bludicka_windup, -3.0, False),
+    "bludicka_attack": (bludicka.bludicka_attack, -6.0, False),
+    "bludicka_hit_1": (bludicka.bludicka_hit(0), -6.0, False),
+    "bludicka_hit_2": (bludicka.bludicka_hit(1), -6.0, False),
+    "bludicka_death": (bludicka.bludicka_death, -6.0, False),
+    "spark_burst": (bludicka.spark_burst, -8.0, False),
+    "impact_light_1": (bludicka.impact_light(0), -4.0, False),
+    "impact_light_2": (bludicka.impact_light(1), -4.0, False),
+    "axe_hit_light": (bludicka.axe_hit_light, -4.0, False),
+    "alpha_idle_1": (alpha.alpha_idle(0), -13.0, False),
+    "alpha_idle_2": (alpha.alpha_idle(1), -13.0, False),
+    "alpha_alert": (alpha.alpha_alert, -5.0, False),
+    "alpha_windup": (alpha.alpha_windup, -3.0, False),
+    "alpha_attack": (alpha.alpha_attack, -5.0, False),
+    "alpha_hit_1": (alpha.alpha_hit(0), -6.0, False),
+    "alpha_hit_2": (alpha.alpha_hit(1), -6.0, False),
+    "alpha_death": (alpha.alpha_death, -5.0, False),
+    "alpha_howl": (alpha.alpha_howl, -9.0, False),
     "mora_idle_1": (mora.mora_idle(0), -14.0, False),
     "mora_idle_2": (mora.mora_idle(1), -14.0, False),
     "mora_alert": (mora.mora_alert, -6.0, False),
@@ -154,6 +178,19 @@ EFFECTS = {
     "results_tick": (ui.results_tick, -15.0, False),
     "results_stamp": (ui.results_stamp, -10.0, False),
     "ui_hover": (ui.ui_hover, -16.0, False),
+    "striga_idle_1": (striga.striga_idle(0), -14.0, False),
+    "striga_idle_2": (striga.striga_idle(1), -14.0, False),
+    "striga_alert": (striga.striga_alert, -6.0, False),
+    "striga_windup": (striga.striga_windup, -3.0, False),
+    "striga_attack": (striga.striga_attack, -6.0, False),
+    "striga_hit_1": (striga.striga_hit(0), -6.0, False),
+    "striga_hit_2": (striga.striga_hit(1), -6.0, False),
+    "striga_death": (striga.striga_death, -6.0, False),
+    "striga_leap": (striga.striga_leap, -8.0, False),
+    "curse_burst": (striga.curse_burst, -5.0, False),
+    "impact_ash_1": (striga.impact_ash(0), -4.0, False),
+    "impact_ash_2": (striga.impact_ash(1), -4.0, False),
+    "axe_hit_ash": (striga.axe_hit_ash, -4.0, False),
     "ui_click": (ui.ui_click, -12.0, False),
     "ui_confirm": (ui.ui_confirm, -11.0, False),
     "ui_back": (ui.ui_back, -13.0, False),

@@ -18,7 +18,8 @@ extends Resource
 @export var cooldown_seconds: float = 1.0
 ## Closest distance it starts from (the hook is no use at arm's length).
 @export var min_range: float = 0.0
-## Thrown attacks: what flies (the vodník's water jet) and where it leaves the body, from
+## Thrown attacks: what flies (the vodník's water jet, the bludička's spark, the striga's
+## curse bolt) and where it leaves the body, from
 ## the feet in the creature's frame (x right, y up, z ahead).
 @export var projectile: ProjectileDef
 @export var launch_offset: Vector3 = Vector3.ZERO
@@ -28,3 +29,7 @@ extends Resource
 @export var push_lift: float = 0.0
 ## Damage per second while the attack holds the player down (the mora's pin).
 @export var hold_dps: float = 0.0
+
+
+func is_ranged() -> bool:
+	return projectile != null

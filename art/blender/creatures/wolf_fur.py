@@ -30,7 +30,20 @@ def frosted(normal, co):
     return normal.z > 0.55 and -0.45 < co.y < 0.42
 
 
+def hackled(point, weights):
+    """Tip weights of a back clump over a hackle bone (partly bound to it), or None."""
+    for bone, low, high in HACKLES:
+        if low < point.y < high:
+            share = 0.6 * math.sin(math.pi * (point.y - low) / (high - low))
+            tip = {name: w * (1.0 - share) for name, w in weights.items()}
+            tip[bone] = share
+            return tip
+    return None
+
+
 class Fur:
+    density = 1.0  # scales the clump count of every scatter
+
     def __init__(self, mesh, rng):
         self.mesh = mesh
         self.rng = rng
@@ -48,7 +61,7 @@ class Fur:
     def scatter(self, surface, count, rings, angles, comb, length, width, segments, tips=None):
         """`comb(point, normal)` gives the direction, `tips(point, weights)` the tip weights."""
         rng = self.rng
-        for _ in range(count):
+        for _ in range(round(count * self.density)):
             point, normal, _ = surface.at(rng.uniform(*rings), rng.uniform(*angles))
             weights = g.weights_at(point, segments, 3.0)
             tip = tips(point, weights) if tips else None
@@ -57,15 +70,6 @@ class Fur:
     def body(self, surface, segments):
         def ridge_length(point):
             return 1.3 if -0.05 < point.y < 0.38 else 1.0
-
-        def hackled(point, weights):
-            for bone, low, high in HACKLES:
-                if low < point.y < high:
-                    share = 0.6 * math.sin(math.pi * (point.y - low) / (high - low))
-                    tip = {name: w * (1.0 - share) for name, w in weights.items()}
-                    tip[bone] = share
-                    return tip
-            return None
 
         rng = self.rng
         for _ in range(170):

@@ -4,10 +4,14 @@ extends Node3D
 ## fire while it burns, a cold blue rim while a knot ward holds it, eyes that glow warm
 ## during a wind-up (art bible: warm means about to hurt), and a death that is a material
 ## event (straw burns, fur smokes) instead of a body: the body is gone a fraction of a
-## second after the burst starts.
+## second after the burst starts. A bludička's light (its glow materials and the light it
+## carries) takes the wisp colour of the palette, colour-safe or not; a creature inside its
+## shield gets a rim of that light; the alpha's breath fogs at his head.
 
 const BLEND: float = 0.12
-const LOOPS: Array[StringName] = [&"idle", &"move", &"run", &"burn", &"pin"]
+const LOOPS: Array[StringName] = [
+	&"idle", &"move", &"run", &"burn", &"pin", &"pinned", &"leap", &"erase"
+]
 const OVERLAY: Shader = preload("res://assets/shaders/creature_overlay.gdshader")
 const EYES_COLD: Color = Color(0.75, 0.86, 1.0)
 const EYES_WARM: Color = Color(1.0, 0.55, 0.18)
@@ -20,6 +24,11 @@ const DEATH_SHRINK_FROM: float = 0.02
 const DEATH_HIDE_AT: float = 0.1
 ## How long the glint of a hit lasts.
 const FLASH_SECONDS: float = 0.09
+## The carried light swells by this much during a wind-up.
+const LIGHT_WINDUP: float = 1.8
+const BREATH_BONE: String = "head"
+## The muzzle's tip from the head bone, along the bone (the wolf rig, before scaling).
+const BREATH_REACH: float = 0.45
 
 ## The socket materials without specular, shared by every creature of a kind.
 static var _mattes: Dictionary[Material, StandardMaterial3D] = {}
@@ -40,6 +49,9 @@ var _warm: float = 0.0
 var _bind: float = 0.0
 var _slow: float = 1.0
 var _died_burning: bool = false
+var _glows: Array[StandardMaterial3D] = []
+var _light: CarriedLight
+var _shield: float = 0.0
 
 
 func setup(creature: CreatureState, model: PackedScene) -> void:
@@ -67,6 +79,12 @@ func setup(creature: CreatureState, model: PackedScene) -> void:
 		mesh_instance.material_overlay = overlay
 		_overlays.append(overlay)
 		_prepare_surfaces(mesh_instance)
+	if def.light_energy > 0.0:
+		_light = CarriedLight.new()
+		add_child(_light)
+		_light.setup(def)
+	if def.breath_fog:
+		_breathe()
 	CreatureLook.attach(self, _model)
 
 
@@ -124,6 +142,9 @@ func _process(delta: float) -> void:
 	_set_overlays(&"burn", burning)
 	_bind = move_toward(_bind, 1.0 if _slow < 1.0 else 0.0, delta * 4.0)
 	_set_overlays(&"bind", _bind)
+	_shield = move_toward(_shield, 1.0 if state.shield < 1.0 else 0.0, delta * 3.0)
+	_set_overlays(&"shield", _shield)
+	_light_up()
 	for material: StandardMaterial3D in _eyes:
 		material.emission = EYES_COLD.lerp(EYES_WARM, _warm)
 		material.emission_energy_multiplier = lerpf(EYES_COLD_ENERGY, EYES_WARM_ENERGY, _warm)
@@ -136,6 +157,32 @@ func _process(delta: float) -> void:
 		_model.scale = Vector3.ONE * maxf(left, 0.001)
 		_model.position = Vector3.UP * def.core_height * (1.0 - left)
 		_model.visible = shrink < 1.0
+
+
+## The wisp's light in the palette's wisp colour (it follows the colour-safe setting),
+## brighter while it winds up.
+func _light_up() -> void:
+	var wisp: Color = Palette.role(Palette.Role.WISP)
+	_set_overlays(&"shield_color", Vector3(wisp.r, wisp.g, wisp.b))
+	for material: StandardMaterial3D in _glows:
+		material.emission = wisp
+	if _light != null:
+		_light.shine(wisp, lerpf(1.0, LIGHT_WINDUP, _warm), dying < 0.0)
+
+
+## Breath fog that puffs at the head bone, in the rhythm of the particles' cycle.
+func _breathe() -> void:
+	var found: Array[Node] = _model.find_children("*", "Skeleton3D", true, false)
+	var skeleton: Skeleton3D = found[0] as Skeleton3D if not found.is_empty() else null
+	if skeleton == null or skeleton.find_bone(BREATH_BONE) < 0:
+		push_error("Creature model %s has no %s bone for its breath" % [def.id, BREATH_BONE])
+		return
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	attachment.bone_name = BREATH_BONE
+	skeleton.add_child(attachment)
+	var breath: GPUParticles3D = ParticleKit.make(ParticleKit.Kind.BREATH)
+	breath.position = Vector3(0.0, BREATH_REACH, 0.0)
+	attachment.add_child(breath)
 
 
 func _set_overlays(parameter: StringName, value: Variant) -> void:
@@ -169,7 +216,12 @@ func _prepare_surfaces(mesh_instance: MeshInstance3D) -> void:
 		if not found is StandardMaterial3D:
 			continue
 		var material: StandardMaterial3D = found
-		if material.resource_name.contains("eyes"):
+		if material.resource_name.contains("glow"):
+			var lit: StandardMaterial3D = material.duplicate()
+			lit.emission_enabled = true
+			mesh_instance.set_surface_override_material(surface, lit)
+			_glows.append(lit)
+		elif material.resource_name.contains("eyes"):
 			var own: StandardMaterial3D = material.duplicate()
 			own.emission_enabled = true
 			mesh_instance.set_surface_override_material(surface, own)

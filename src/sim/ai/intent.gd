@@ -2,7 +2,9 @@ class_name Intent
 extends RefCounted
 ## What a brain wants its body to do until the next decision.
 
-enum Move { STAND, PATH, DIRECT }
+## PATH follows the navigation mesh, DIRECT goes straight (a flyer through the air), LEAP
+## bounds to the target on an arc that ignores the ground (a striga between perches).
+enum Move { STAND, PATH, DIRECT, LEAP }
 
 var move: Move = Move.STAND
 var target: Vector3 = Vector3.ZERO

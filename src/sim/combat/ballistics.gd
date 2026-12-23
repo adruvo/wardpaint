@@ -1,7 +1,8 @@
 class_name Ballistics
 extends RefCounted
 ## Aiming a throw that falls: the direction at a launch speed that lands on a point,
-## along the low arc (the vodník's water jet). The flight list scales speed and gravity
+## along the low arc (the vodník's water jet, the striga's curse bolt), straight at it
+## without gravity (the bludička's spark). The flight list scales speed and gravity
 ## together (difficulty, knots), so the arc keeps its shape.
 
 

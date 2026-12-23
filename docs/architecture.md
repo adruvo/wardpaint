@@ -142,7 +142,18 @@ CreatureBody (world)  ->  perception input  ->  Brain (sim)  ->  intent  ->  Cre
   `Circle` (wolves), `KeepDistance` (striga), `WindUp`, `Attack`, `Recover`, `Stagger`,
   `Burning`, `Bound`, `Repelled`, `Flee`, plus a few creature specials (`EraseWard`,
   `PinPlayer`, `WashWard`, `HookPull`). Each state is a class of about 50 to 120 lines; the
-  creature's data lists which states it uses and their parameters.
+  creature's data lists which states it uses and their parameters. As built: the chase
+  state follows the brain kind (`Circle` for pack hunters, `Hover` for flyers,
+  `KeepDistance` for skirmishers, `Approach` for walkers); `Leap` (a perch to perch arc,
+  intent move `LEAP`, drawn by the body without physics), `EraseWard`, `Pinned` (a nail
+  holds the creature) and `Call` (the pack leader's howl) are reusable specials; the
+  states only one brain kind adds or replaces (`Hover`, `KeepDistance`, `Leap`,
+  `EraseWard`, the mora's and the vodník's) are registered by `BrainSpecials`, which also
+  names each kind's chase state. A ranged attack launches its `ProjectileDef` from the
+  attack's `launch_offset` through `BrainContext.projectiles` on the low arc (`Ballistics`),
+  lists the shot in `BrainContext.launched` and starts the attack's cooldown
+  (`Brain.cool_down`); `Pack` holds the leader rules (no flight while he lives, lunges in
+  pairs, call back).
 - The navigation mesh is baked at load from the static colliders (`LevelWorld`). Doorways
   are narrower than the mesh keeps open, so every house doorway and fence gate carries a
   `NavigationLink3D` (`LevelBuilder`); a doorway with a door is enabled only while its door
@@ -175,7 +186,9 @@ gravity, a segment test against creature and player columns (`column_hit`) and o
 `ProjectileEvent`s (bounce, burst, hit creature, hit world, hit player, expired);
 `ProjectileRules` turns a player shot's event into damage (weak points for nails, splash
 with fall-off and knockback, stopped by walls, for salt pots). Creature shots are scaled by
-the difficulty and slowed inside a knot. The view (`ProjectileView`) draws nails as short
+the difficulty and slowed inside a knot; a homing shot (the spark) turns toward the
+player at its turn rate, and a shot with a patch (the curse bolt) leaves a `SlowPatches`
+entry where it lands. The view (`ProjectileView`) draws nails as short
 emissive streaks and salt pots as the tumbling glTF pot, each starting at the view model's
 muzzle and converging onto the true path within 0.1 s. Budget: 200 live projectiles, the
 oldest is dropped beyond.

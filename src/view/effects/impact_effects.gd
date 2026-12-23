@@ -12,6 +12,9 @@ const BIG: Array[ParticleKit.Kind] = [
 	ParticleKit.Kind.MUZZLE_SMOKE,
 	ParticleKit.Kind.SALT_BURST,
 	ParticleKit.Kind.SALT_CLOUD,
+	ParticleKit.Kind.MOTE_DEATH,
+	ParticleKit.Kind.ASH_DEATH,
+	ParticleKit.Kind.CLOTH_SCRAPS,
 	ParticleKit.Kind.HAIR_DEATH,
 	ParticleKit.Kind.WATER_DEATH,
 ]
@@ -56,21 +59,7 @@ static func toward_eye(from: Vector3, eye: Vector3) -> Vector3:
 	return (flat.normalized() + Vector3.UP * 0.4).normalized()
 
 
-## The bursts of a creature's death: it comes apart as what it is made of.
-static func death_kinds(matter: Matter.Kind) -> Array[ParticleKit.Kind]:
-	match matter:
-		Matter.Kind.STRAW:
-			return [
-				ParticleKit.Kind.STRAW_DEATH, ParticleKit.Kind.STRAW_SMOKE, ParticleKit.Kind.EMBERS
-			]
-		Matter.Kind.HAIR:
-			return [ParticleKit.Kind.HAIR_DEATH, ParticleKit.Kind.HAIR_BURST]
-		Matter.Kind.WATER:
-			return [ParticleKit.Kind.WATER_DEATH, ParticleKit.Kind.WATER_SPLASH]
-	return [ParticleKit.Kind.FUR_DEATH, ParticleKit.Kind.FUR_TUFT]
-
-
-## The burst that fits a matter (hits on snow, wood, straw, fur, hair, water).
+## The burst that fits a matter (hits on snow, wood, straw, fur, light, ash, hair, water).
 static func kind_for(matter: Matter.Kind) -> ParticleKit.Kind:
 	match matter:
 		Matter.Kind.HAIR:
@@ -83,4 +72,28 @@ static func kind_for(matter: Matter.Kind) -> ParticleKit.Kind:
 			return ParticleKit.Kind.STRAW_BURST
 		Matter.Kind.FUR:
 			return ParticleKit.Kind.FUR_TUFT
+		Matter.Kind.LIGHT:
+			return ParticleKit.Kind.MOTE_BURST
+		Matter.Kind.ASH:
+			return ParticleKit.Kind.ASH_BURST
 	return ParticleKit.Kind.SNOW_PUFF
+
+
+## The bursts that carry a creature's death, by what it is made of (art bible: straw
+## bursts and burns, a wolf falls into smoke and fur, a wisp shatters into motes, a striga
+## collapses into ash and cloth, the mora into hair, the vodník into water).
+static func death_kinds(matter: Matter.Kind) -> Array[ParticleKit.Kind]:
+	match matter:
+		Matter.Kind.STRAW:
+			return [
+				ParticleKit.Kind.STRAW_DEATH, ParticleKit.Kind.STRAW_SMOKE, ParticleKit.Kind.EMBERS
+			]
+		Matter.Kind.LIGHT:
+			return [ParticleKit.Kind.MOTE_DEATH, ParticleKit.Kind.SPARK_BURST]
+		Matter.Kind.ASH:
+			return [ParticleKit.Kind.ASH_DEATH, ParticleKit.Kind.CLOTH_SCRAPS]
+		Matter.Kind.HAIR:
+			return [ParticleKit.Kind.HAIR_DEATH, ParticleKit.Kind.HAIR_BURST]
+		Matter.Kind.WATER:
+			return [ParticleKit.Kind.WATER_DEATH, ParticleKit.Kind.WATER_SPLASH]
+	return [ParticleKit.Kind.FUR_DEATH, ParticleKit.Kind.FUR_TUFT]

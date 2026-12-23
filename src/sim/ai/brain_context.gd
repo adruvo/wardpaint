@@ -18,12 +18,16 @@ var player_damage_from: Vector3 = Vector3.ZERO
 var projectiles: ProjectileSystem
 var launched: Array[Projectile] = []
 ## The live wards, for creatures that read them (the vodník washes them out, the mora
-## stays in her keyhole behind a star).
+## stays in her keyhole behind a star, the striga erases them) and what the brains did to
+## them this tick.
 var ward_field: WardField
 ## Speed to add to the player this tick (a hook's pull).
 var player_push: Vector3 = Vector3.ZERO
 ## The creature holding the player down this tick (the mora's pin), -1 for none.
 var pinned_by: int = -1
+var ward_events: Array[WardEvent] = []
+## Roof ridges and wall tops a perching creature may leap to.
+var perches: Array[Vector3] = []
 
 
 func flat_distance(from: Vector3) -> float:

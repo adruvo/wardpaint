@@ -136,7 +136,7 @@ func _on_creature(event: CreatureEvent) -> void:
 		CreatureEvent.Kind.ALERTED:
 			cues.at(StringName("%s_alert" % prefix), at)
 		CreatureEvent.Kind.HOWL:
-			cues.at(&"wolf_howl", at, 2.0, 0.02)
+			cues.at(StringName("%s_howl" % prefix), at, 2.0, 0.02)
 		CreatureEvent.Kind.WINDUP:
 			cues.at(StringName("%s_windup" % prefix), at, 2.0)
 			body.view.set_warm_eyes(true)
@@ -154,6 +154,10 @@ func _on_creature(event: CreatureEvent) -> void:
 			for kind: ParticleKit.Kind in ImpactEffects.death_kinds(body.state.def.matter):
 				effects.play(kind, core, spray)
 			hud.kill_marker()
+		CreatureEvent.Kind.LEAPT:
+			cues.at(StringName("%s_leap" % prefix), at)
+		CreatureEvent.Kind.NAILED:
+			cues.at(StringName("%s_hit" % prefix), at, 2.0)
 		_:
 			creature_cues.on_event(event, body)
 

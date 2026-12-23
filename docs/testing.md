@@ -48,6 +48,12 @@ jet arc, salt, hook, washing wards), soul pots, smear by climbers, the low arc, 
 player, their particle kits and the veil's light share, and three scenes in the proving
 yard (`test/integration/creatures_test.gd`: a pot shot through the real physics, a pin
 broken by a shot, a climb over a wall).
+their spawn masks and save migration, and nails through the real physics in level 1.
+With the bludička, the striga and the alpha wolf: 440 tests, adding hovering and shying,
+homing sparks and the side step that beats them, the shield, nails pinning to walls,
+keeping distance, perches and leaps, erasing with its interruption and cooldown, curse bolt
+arcs and slow patches, the leader rules of a pack, and the three set pieces in the proving
+yard with real bodies (`test/integration/arena_creatures_test.gd`).
 Reports go to `reports/`.
 
 What the shooter adds, all against sim classes without a level running:

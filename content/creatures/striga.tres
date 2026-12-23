@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="CreatureDef" format=3]
+
+[ext_resource type="Script" path="res://src/data/defs/creature_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/data/defs/attack_def.gd" id="2"]
+[ext_resource type="Resource" path="res://content/projectiles/curse_bolt.tres" id="3"]
+
+[sub_resource type="Resource" id="curse"]
+script = ExtResource("2")
+id = &"curse"
+start_range = 30.0
+hit_range = 0.0
+windup_seconds = 0.6
+active_seconds = 0.15
+recovery_seconds = 0.7
+damage = 15.0
+cooldown_seconds = 3.05
+projectile = ExtResource("3")
+launch_offset = Vector3(0.3, 2.1, 0.45)
+
+[resource]
+script = ExtResource("1")
+id = &"striga"
+name_key = "CREATURE_STRIGA"
+brain = 3
+size_class = 1
+health = 180.0
+walk_speed = 3.0
+run_speed = 4.5
+turn_speed_degrees = 300.0
+radius = 0.4
+height = 2.3
+core_height = 1.4
+weak_point_offset = Vector3(0, 2.05, 0.25)
+weak_point_radius = 0.22
+sight_range = 45.0
+view_cone_degrees = 200.0
+hearing_range = 40.0
+attacks = Array[ExtResource("2")]([SubResource("curse")])
+stagger_threshold = 60.0
+stagger_seconds = 0.6
+hit_react_seconds = 0.3
+knockback_scale = 0.4
+matter = 17
+scene = "res://assets/models/creatures/striga.glb"
+sound_prefix = &"striga"
+keep_min = 15.0
+keep_max = 25.0
+leap_speed = 12.0
+erase_reach = 10.0
+erase_seconds = 2.0
+erase_cooldown = 2.0
+idle_sound_seconds = 4.5

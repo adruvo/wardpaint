@@ -15,6 +15,14 @@ var rng: SimRng
 var pickups: Dictionary[StringName, PickupDef] = {}
 ## The difficulty in force; changeable at any time (apply_difficulty).
 var difficulty: DifficultyDef
+## Patches the curse bolts leave that slow the player.
+var patches: SlowPatches
+## Roof ridges and wall tops of the level a perching creature may leap to.
+var perches: Array[Vector3] = []:
+	set(value):
+		perches = value
+		if roster != null:
+			roster.perches = value
 ## A weapon picked up goes into the hands (setting "auto weapon switch on pickup").
 var auto_switch: bool = true
 
@@ -41,6 +49,8 @@ func reset(seed_value: int) -> void:
 	wards = WardField.new(ContentLibrary.wards())
 	projectiles = ProjectileSystem.new()
 	roster = CreatureRoster.new(ContentLibrary.creatures(), rng)
+	roster.perches = perches
+	patches = SlowPatches.new()
 	roster.attach(projectiles, wards)
 	director = EncounterDirector.new(_markers)
 	run = RunState.new(_level_id)

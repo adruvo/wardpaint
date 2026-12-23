@@ -4,4 +4,4 @@ extends RefCounted
 
 ## Content stores the numbers: kinds added after the first set have fixed values of their
 ## own so lists merged from several branches never renumber them.
-enum Kind { NONE, SNOW, WOOD, STONE, STRAW, FUR, ICE, HAIR = 20, WATER = 21 }
+enum Kind { NONE, SNOW, WOOD, STONE, STRAW, FUR, ICE, LIGHT = 16, ASH = 17, HAIR = 20, WATER = 21 }

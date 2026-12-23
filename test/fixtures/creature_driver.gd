@@ -1,11 +1,15 @@
 class_name CreatureDriver
 extends RefCounted
 ## Moves creatures by their brains' intents on flat ground, without physics, so brain
-## tests can run thousands of ticks in milliseconds.
+## tests can run thousands of ticks in milliseconds. Flyers and leaps move in 3D, nailed
+## creatures go to their pin, perched ones hold still.
 
 const DT: float = 1.0 / 60.0
 
 var roster: CreatureRoster
+## The level's wards and flight list the brains are given (CreatureRoster.attach).
+var wards: WardField = WardField.new(ContentLibrary.wards())
+var projectiles: ProjectileSystem = ProjectileSystem.new()
 var query: GridWorldQuery = GridWorldQuery.new()
 var player: Vector3 = Vector3.ZERO
 var player_alive: bool = true
@@ -18,6 +22,7 @@ var most_lungers: int = 0
 
 func _init(seed_value: int = 1) -> void:
 	roster = CreatureRoster.new(ContentLibrary.creatures(), SimRng.new(seed_value))
+	roster.attach(projectiles, wards)
 
 
 func run(seconds: float) -> void:
@@ -35,7 +40,10 @@ func tick() -> void:
 	var lunging: int = 0
 	for creature: CreatureState in roster.creatures:
 		var brain: Brain = roster.brain_of(creature.id)
-		if brain.state_name == &"attack" and creature.def.id == &"wolf":
+		if (
+			brain.state_name == &"attack"
+			and creature.def.brain == CreatureDef.BrainKind.PACK_HUNTER
+		):
 			lunging += 1
 		_move(creature, brain.intent)
 	most_lungers = maxi(most_lungers, lunging)
@@ -52,13 +60,21 @@ func state_of(creature: CreatureState) -> StringName:
 func _move(creature: CreatureState, intent: Intent) -> void:
 	if not creature.is_alive():
 		return
-	if intent.move != Intent.Move.STAND:
+	if creature.is_pinned():
+		creature.position = creature.pin_point
+		return
+	var airborne: bool = creature.def.flies() or intent.move == Intent.Move.LEAP
+	var clinging: bool = creature.perched and intent.move != Intent.Move.LEAP
+	if intent.move != Intent.Move.STAND and not clinging:
 		var offset: Vector3 = intent.target - creature.position
-		offset.y = 0.0
+		if not airborne:
+			offset.y = 0.0
 		var step: float = minf(intent.speed * DT, offset.length())
 		if offset.length_squared() > 0.0001:
 			creature.position += offset.normalized() * step
-			creature.facing = offset.normalized()
+			var flat: Vector3 = Vector3(offset.x, 0.0, offset.z)
+			if flat.length_squared() > 0.0001:
+				creature.facing = flat.normalized()
 	creature.position += creature.push * DT
 	creature.push = creature.push.move_toward(Vector3.ZERO, 30.0 * DT)
 	if intent.has_face:

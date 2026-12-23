@@ -8,6 +8,10 @@ extends RefCounted
 ## How far off an idle sound is still played, and how much its gap varies.
 const IDLE_RANGE: float = 35.0
 const IDLE_JITTER: float = 0.35
+## The states a creature makes its idle sound in (not while it winds up or attacks).
+const IDLE_STATES: Array[StringName] = [
+	&"idle", &"lurk", &"chase", &"wade", &"creep", &"circle", &"hover", &"keep_distance"
+]
 ## Where the vodník holds the hook, in his own space (x right, y up, z ahead).
 const HOOK_HAND: Vector3 = Vector3(0.45, 1.6, 0.35)
 
@@ -64,7 +68,7 @@ func step(now: float) -> void:
 		if now >= due:
 			due = now + gap * randf_range(1.0 - IDLE_JITTER, 1.0 + IDLE_JITTER)
 			var near: bool = state.position.distance_to(ear) <= IDLE_RANGE
-			if near and body.brain.state_name in [&"idle", &"lurk", &"chase", &"wade", &"creep"]:
+			if near and body.brain.state_name in IDLE_STATES:
 				cues.at(StringName("%s_idle" % state.def.sound_prefix), state.core(), -2.0, 0.1)
 		_next_idle[state.id] = due
 

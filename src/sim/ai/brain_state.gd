@@ -46,3 +46,16 @@ func chase_state() -> StringName:
 	if creature().def.brain == CreatureDef.BrainKind.PACK_HUNTER:
 		return &"circle"
 	return &"approach"
+
+
+## Asks for a ranged wind-up: the attack is ready, the player is seen and in range, and an
+## attack token is free.
+func may_shoot(context: BrainContext) -> bool:
+	var attack: AttackDef = creature().def.first_attack()
+	if attack == null or not brain.is_ready(attack.id) or not context.player_alive:
+		return false
+	if not brain.perception.sees:
+		return false
+	if creature().position.distance_to(context.player_position) > attack.start_range:
+		return false
+	return context.tokens.take(creature().id)

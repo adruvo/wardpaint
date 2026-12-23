@@ -12,6 +12,7 @@ var view_model: ViewModelRig
 var feedback: FeedbackHub
 var combat: CombatFeedback
 var projectiles: ProjectileView
+var patches: SlowPatchView
 
 var _runner: LevelRunner
 var _veil: ColorRect
@@ -68,6 +69,13 @@ func _build_combat(runner: LevelRunner) -> void:
 	runner.add_child(projectiles)
 	var trails: ShotTrail = ShotTrail.new()
 	runner.add_child(trails)
+	patches = SlowPatchView.new()
+	patches.session = runner.session
+	runner.add_child(patches)
+	var creature_shots: CreatureShotFeedback = CreatureShotFeedback.new()
+	creature_shots.cues = cues
+	creature_shots.effects = effects
+	add_child(creature_shots)
 	combat = CombatFeedback.new()
 	combat.cues = cues
 	combat.effects = effects
@@ -76,6 +84,7 @@ func _build_combat(runner: LevelRunner) -> void:
 	combat.projectiles = projectiles
 	combat.trails = trails
 	combat.hud = runner.hud
+	combat.creature_shots = creature_shots
 	add_child(combat)
 	combat.bind(runner.loop)
 
@@ -84,6 +93,7 @@ func _build_combat(runner: LevelRunner) -> void:
 func clear_wards() -> void:
 	wards.clear()
 	projectiles.clear()
+	patches.clear()
 
 
 ## The screen goes dark red and says so; the runner restarts after the given seconds.
